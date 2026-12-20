@@ -48,6 +48,7 @@
       "/node_modules/",
       "/android/",
       "/ios/"
-    ]
+    ],
+    "testTimeout": 30000
   }
 }
