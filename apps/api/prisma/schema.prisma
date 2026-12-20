@@ -1,0 +1,529 @@
+// Domain model — see docs/PLAN.md §3.
+// Geometry columns are PostGIS types (SRID 4326) mapped as Unsupported: Prisma cannot read or
+// write them, so geo reads/writes go through raw SQL helpers in src/db/geo.ts. They are nullable
+// at the Prisma level for that reason (Prisma refuses `create` on required Unsupported fields).
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [postgis]
+}
+
+// ───────────────────────────── enums ─────────────────────────────
+
+enum Role {
+  rider
+  moderator
+  editor
+  superadmin
+}
+
+enum UserStatus {
+  active
+  suspended
+  banned
+}
+
+enum Moderation {
+  pending
+  approved
+  rejected
+}
+
+enum DataSource {
+  seed
+  osm
+  admin
+  user
+  mock
+}
+
+enum ParamSource {
+  manufacturer
+  estimate
+}
+
+enum RouteStatus {
+  draft
+  published
+  archived
+}
+
+enum HazardType {
+  gravel
+  oil
+  construction
+  animals
+  checkpoint // behind feature flag HAZARD_CHECKPOINT_ENABLED, default off (D-011)
+  closure
+}
+
+enum FuelType {
+  regular
+  super
+  cng
+  diesel
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  canceled
+  expired
+}
+
+enum Visibility {
+  private
+  link
+  public
+}
+
+// ───────────────────────────── users & auth ─────────────────────────────
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  phoneE164         String     @unique
+  displayName       String?
+  weightKg          Float?
+  role              Role       @default(rider)
+  status            UserStatus @default(active)
+  statusReason      String?
+  /// [{ name, phoneE164 }] — also cached on device for offline SOS
+  emergencyContacts Json       @default("[]")
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  motorcycles   UserMotorcycle[]
+  rides         Ride[]
+  routeReviews  RouteReview[]
+  placeReviews  PlaceReview[]
+  placePhotos   PlacePhoto[]
+  hazards       HazardReport[]
+  hazardVotes   HazardVote[]
+  plannedTrips  PlannedTrip[]
+  subscriptions Subscription[]
+  auditLogs     AuditLog[]
+  refreshTokens RefreshToken[]
+  routesCreated Route[]
+}
+
+model OtpChallenge {
+  id        String   @id @default(uuid()) @db.Uuid
+  phoneE164 String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([phoneE164, createdAt])
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?   @db.Uuid
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────────────────────────── bikes & fuel ─────────────────────────────
+
+model MotorcycleModel {
+  id              String      @id @default(uuid()) @db.Uuid
+  make            String
+  model           String
+  yearFrom        Int?
+  yearTo          Int?
+  category        String // adventure | dual-sport | touring | ...
+  tankL           Float
+  reserveFraction Float       @default(0.15)
+  massKg          Float // wet/curb mass as published
+  cdA             Float // m² — engineering estimate unless paramSource = manufacturer
+  crrAsphalt      Float
+  crrUnpaved      Float
+  etaEngine       Float // effective brake thermal efficiency at part load
+  etaDrivetrain   Float
+  auxPowerW       Float       @default(150)
+  idleLph         Float       @default(0.6)
+  paramSource     ParamSource @default(estimate)
+  /// citation for tank/mass (spec sheet URL or document name)
+  specSource      String?
+  notes           String?
+  source          DataSource  @default(seed)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  userBikes UserMotorcycle[]
+
+  @@unique([make, model, yearFrom])
+}
+
+model UserMotorcycle {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  modelId           String    @db.Uuid
+  nickname          String?
+  odometerKm        Float?
+  luggageKg         Float     @default(0)
+  /// per-bike overrides of MotorcycleModel params, e.g. { tankL: 30 } for a big aftermarket tank
+  overrides         Json      @default("{}")
+  calibrationFactor Float     @default(1)
+  calibrationN      Int       @default(0)
+  calibrationKm     Float     @default(0)
+  calibrationSpread Float?
+  archivedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  model    MotorcycleModel @relation(fields: [modelId], references: [id])
+  fuelLogs FuelLog[]
+  rides    Ride[]
+  trips    PlannedTrip[]
+
+  @@index([userId])
+}
+
+model FuelLog {
+  id               String   @id @default(uuid()) @db.Uuid // client-generated
+  userMotorcycleId String   @db.Uuid
+  liters           Float
+  odometerKm       Float
+  fullTank         Boolean
+  at               DateTime
+  /// model prediction for the interval since the previous full fill-up (audit of calibration)
+  predictedLiters  Float?
+  rejectedReason   String?
+  createdAt        DateTime @default(now())
+
+  bike UserMotorcycle @relation(fields: [userMotorcycleId], references: [id], onDelete: Cascade)
+
+  @@index([userMotorcycleId, at])
+}
+
+// ───────────────────────────── rides ─────────────────────────────
+
+model Ride {
+  id               String                                     @id @db.Uuid // client-generated UUID (offline-first, idempotent sync)
+  userId           String                                     @db.Uuid
+  userMotorcycleId String?                                    @db.Uuid
+  plannedTripId    String?                                    @db.Uuid
+  title            String?
+  startedAt        DateTime
+  endedAt          DateTime?
+  distanceM        Float                                      @default(0)
+  elapsedS         Int                                        @default(0)
+  movingS          Int                                        @default(0)
+  avgKph           Float?
+  maxKph           Float?
+  elevGainM        Float?
+  fuelEstL         Float?
+  fuelEstLowL      Float?
+  fuelEstHighL     Float?
+  geom             Unsupported("geometry(LineString, 4326)")?
+  visibility       Visibility                                 @default(private)
+  shareSlug        String?                                    @unique
+  createdAt        DateTime                                   @default(now())
+  updatedAt        DateTime                                   @updatedAt
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bike        UserMotorcycle?  @relation(fields: [userMotorcycleId], references: [id], onDelete: SetNull)
+  plannedTrip PlannedTrip?     @relation(fields: [plannedTripId], references: [id], onDelete: SetNull)
+  points      RideTrackPoint[]
+
+  @@index([userId, startedAt])
+  @@index([geom], type: Gist)
+}
+
+model RideTrackPoint {
+  rideId   String   @db.Uuid
+  seq      Int
+  t        DateTime
+  lat      Float
+  lon      Float
+  alt      Float?
+  accuracy Float?
+  speed    Float? // m/s
+  heading  Float?
+  ride     Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+
+  @@id([rideId, seq])
+}
+
+// ───────────────────────────── curated routes ─────────────────────────────
+
+model Route {
+  id                  String                                     @id @default(uuid()) @db.Uuid
+  slug                String                                     @unique
+  title               String
+  summary             String?
+  geom                Unsupported("geometry(LineString, 4326)")?
+  distanceM           Float?
+  tags                String[]
+  status              RouteStatus                                @default(draft)
+  premium             Boolean                                    @default(false)
+  difficultyAuto      Float?
+  difficultyBreakdown Json?
+  difficultyOverride  Float? // 1–10, admin manual override always wins
+  /// e.g. ["spring","summer"] — best seasons
+  seasons             String[]
+  source              DataSource                                 @default(admin)
+  createdById         String?                                    @db.Uuid
+  publishedAt         DateTime?
+  createdAt           DateTime                                   @default(now())
+  updatedAt           DateTime                                   @updatedAt
+
+  createdBy User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  photos    RoutePhoto[]
+  reviews   RouteReview[]
+
+  @@index([status])
+  @@index([geom], type: Gist)
+}
+
+model RoutePhoto {
+  id         String     @id @default(uuid()) @db.Uuid
+  routeId    String     @db.Uuid
+  storageKey String
+  caption    String?
+  order      Int        @default(0)
+  moderation Moderation @default(approved) // admin uploads
+  createdAt  DateTime   @default(now())
+  route      Route      @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([routeId, order])
+}
+
+model RouteReview {
+  id          String     @id @default(uuid()) @db.Uuid
+  routeId     String     @db.Uuid
+  userId      String     @db.Uuid
+  stars       Int // 1–5, enforced by Zod + CHECK constraint
+  text        String?
+  photoKey    String?
+  moderation  Moderation @default(pending)
+  moderatedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, userId])
+  @@index([moderation, createdAt])
+}
+
+// ───────────────────────────── places ─────────────────────────────
+
+model PlaceCategory {
+  key    String  @id // attraction | fuel | repair | rest | restaurant | hotel | hospital | camp
+  nameFa String
+  icon   String
+  order  Int     @default(0)
+  places Place[]
+}
+
+model Place {
+  id           String                                @id @default(uuid()) @db.Uuid
+  categoryKey  String
+  name         String // as known locally (usually Persian)
+  nameEn       String?
+  point        Unsupported("geometry(Point, 4326)")?
+  address      String?
+  phone        String?
+  /// OSM opening_hours syntax, e.g. "Mo-Su 07:00-22:00"
+  openingHours String?
+  priceRange   Int? // 1–4
+  premium      Boolean                               @default(false)
+  verified     Boolean                               @default(false)
+  /// INTERNAL — never exposed to riders. Required when premium = true (enforced in API).
+  testedNote   String?
+  source       DataSource
+  osmId        String?                               @unique // e.g. "node/123456"
+  verifiedAt   DateTime?
+  createdAt    DateTime                              @default(now())
+  updatedAt    DateTime                              @updatedAt
+
+  category    PlaceCategory @relation(fields: [categoryKey], references: [key])
+  photos      PlacePhoto[]
+  reviews     PlaceReview[]
+  fuelStation FuelStation?
+
+  @@index([categoryKey])
+  @@index([point], type: Gist)
+}
+
+model PlacePhoto {
+  id         String     @id @default(uuid()) @db.Uuid
+  placeId    String     @db.Uuid
+  storageKey String
+  caption    String?
+  uploadedBy String?    @db.Uuid
+  moderation Moderation @default(pending)
+  createdAt  DateTime   @default(now())
+
+  place    Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  uploader User? @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([placeId])
+  @@index([moderation, createdAt])
+}
+
+model PlaceReview {
+  id          String     @id @default(uuid()) @db.Uuid
+  placeId     String     @db.Uuid
+  userId      String     @db.Uuid
+  stars       Int
+  text        String?
+  photoKey    String?
+  moderation  Moderation @default(pending)
+  moderatedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([placeId, userId])
+  @@index([moderation, createdAt])
+}
+
+model FuelStation {
+  placeId             String     @id @db.Uuid
+  /// empty = unknown. Only filled when an admin verified it (D-012). No prices, ever, in v1.
+  fuelTypes           FuelType[]
+  fuelTypesVerifiedAt DateTime?
+  place               Place      @relation(fields: [placeId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── hazards ─────────────────────────────
+
+model HazardReport {
+  id         String                                @id @db.Uuid // client-generated
+  type       HazardType
+  point      Unsupported("geometry(Point, 4326)")?
+  headingDeg Float?
+  audioKey   String?
+  reporterId String                                @db.Uuid
+  confirms   Int                                   @default(0)
+  denies     Int                                   @default(0)
+  moderation Moderation                            @default(pending) // visible immediately while pending (D-008)
+  createdAt  DateTime                              @default(now())
+  expiresAt  DateTime
+
+  reporter User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  votes    HazardVote[]
+
+  @@index([expiresAt])
+  @@index([point], type: Gist)
+}
+
+model HazardVote {
+  hazardId  String       @db.Uuid
+  userId    String       @db.Uuid
+  vote      Int // +1 confirm, -1 deny
+  createdAt DateTime     @default(now())
+  hazard    HazardReport @relation(fields: [hazardId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([hazardId, userId])
+}
+
+// ───────────────────────────── trips & weather ─────────────────────────────
+
+model PlannedTrip {
+  id               String   @id @db.Uuid // client-generated
+  userId           String   @db.Uuid
+  userMotorcycleId String?  @db.Uuid
+  title            String?
+  waypoints        Json // LatLon[] incl. start and end
+  options          Json // { avoidHighways, allowUnpaved, preferCurvy, ... }
+  planSnapshot     Json? // full TripPlan at save time (offline trip pack source)
+  /// legs that could not be planned offline; planned when back online (user Q2 answer)
+  pendingLegs      Json     @default("[]")
+  shareSlug        String?  @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bike    UserMotorcycle?   @relation(fields: [userMotorcycleId], references: [id], onDelete: SetNull)
+  rides   Ride[]
+  weather WeatherSnapshot[]
+
+  @@index([userId, createdAt])
+}
+
+model WeatherSnapshot {
+  id            String       @id @default(uuid()) @db.Uuid
+  plannedTripId String?      @db.Uuid
+  provider      String
+  fetchedAt     DateTime
+  /// [{ point, etaIso, tempC, precipMm, precipProb, windKph, gustKph, windDirDeg, visibilityM }]
+  samples       Json
+  trip          PlannedTrip? @relation(fields: [plannedTripId], references: [id], onDelete: Cascade)
+
+  @@index([plannedTripId])
+}
+
+// ───────────────────────────── subscriptions ─────────────────────────────
+
+model Subscription {
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @db.Uuid
+  plan        String
+  status      SubscriptionStatus
+  provider    String // "stub" | "zarinpal" (later)
+  providerRef String?
+  periodStart DateTime
+  periodEnd   DateTime
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+// ───────────────────────────── admin ─────────────────────────────
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @db.Uuid
+  action     String // e.g. "route.publish", "place.update", "user.ban"
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  at         DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, at])
+}
+
+model OfflinePack {
+  regionKey  String   @id // e.g. "ir-gilan"
+  nameFa     String
+  /// [minLon, minLat, maxLon, maxLat]
+  bbox       Float[]
+  version    String
+  bytes      BigInt
+  sha256     String
+  storageKey String
+  minZoom    Int
+  maxZoom    Int
+  builtAt    DateTime
+}

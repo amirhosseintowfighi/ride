@@ -1,0 +1,49 @@
+{
+  "name": "@ride/mobile",
+  "version": "0.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@maplibre/maplibre-react-native": "^11.5.2",
+    "@op-engineering/op-sqlite": "^19.0.8",
+    "@ride/shared": "workspace:*",
+    "expo": "~58.1.4",
+    "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
+    "expo-localization": "~58.0.5",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@react-native/jest-preset": "~0.88.2",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.17",
+    "test-renderer": "^1.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "prebuild": "expo prebuild --platform android",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest"
+  },
+  "private": true,
+  "op-sqlite": {
+    "fts5": true,
+    "rtree": true
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/android/",
+      "/ios/"
+    ]
+  }
+}

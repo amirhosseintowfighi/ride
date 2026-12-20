@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: var(--font-vazirmatn), system-ui, sans-serif;
+}
+
+/* RTL by default (html dir="rtl"). Prefer logical utilities: ps-/pe-/ms-/me-/start-/end-. */

@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+**/generated/**
+**/migrations/**
+apps/mobile/android
+apps/mobile/ios
+**/.next
+**/storage
+docs/**/*.md
+*.md

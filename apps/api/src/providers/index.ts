@@ -1,0 +1,93 @@
+import type { AppConfig } from '../config';
+import {
+  MockElevationProvider,
+  OpenMeteoElevationProvider,
+  type ElevationProvider,
+} from './elevation';
+import {
+  MockGeocodingProvider,
+  NeshanGeocodingProvider,
+  type GeocodingProvider,
+} from './geocoding';
+import {
+  KavenegarNotificationProvider,
+  MockNotificationProvider,
+  type NotificationProvider,
+} from './notification';
+import { MockPaymentProvider, ZarinpalPaymentProvider, type PaymentProvider } from './payment';
+import {
+  MockRoadAttributesProvider,
+  PostgisOsmRoadAttributesProvider,
+  type RoadAttributesProvider,
+} from './roadAttributes';
+import { MockRoutingProvider, NeshanRoutingProvider, type RoutingProvider } from './routing';
+import { LocalStorageProvider, S3StorageProvider, type StorageProvider } from './storage';
+import { MockTileProvider, PmtilesTileProvider, type TileProvider } from './tile';
+import { MockWeatherProvider, OpenMeteoWeatherProvider, type WeatherProvider } from './weather';
+
+export interface Providers {
+  tiles: TileProvider;
+  geocoding: GeocodingProvider;
+  routing: RoutingProvider;
+  elevation: ElevationProvider;
+  roadAttributes: RoadAttributesProvider;
+  weather: WeatherProvider;
+  notification: NotificationProvider;
+  payment: PaymentProvider;
+  storage: StorageProvider;
+}
+
+/** Select every provider from env. Real-but-unbuilt providers throw here, at boot, not mid-request. */
+export function createProviders(
+  config: AppConfig,
+  log: (msg: string) => void = () => {},
+): Providers {
+  const storage: StorageProvider =
+    config.STORAGE_PROVIDER === 'local'
+      ? new LocalStorageProvider(config.LOCAL_STORAGE_DIR)
+      : new S3StorageProvider();
+
+  return {
+    storage,
+    tiles:
+      config.TILE_PROVIDER === 'mock' ? new MockTileProvider(storage) : new PmtilesTileProvider(),
+    geocoding:
+      config.GEOCODING_PROVIDER === 'mock'
+        ? new MockGeocodingProvider()
+        : new NeshanGeocodingProvider(config.NESHAN_API_KEY),
+    routing:
+      config.ROUTING_PROVIDER === 'mock'
+        ? new MockRoutingProvider()
+        : new NeshanRoutingProvider(config.NESHAN_API_KEY),
+    elevation:
+      config.ELEVATION_PROVIDER === 'mock'
+        ? new MockElevationProvider()
+        : new OpenMeteoElevationProvider(config.OPEN_METEO_BASE_URL),
+    roadAttributes:
+      config.ROAD_ATTRIBUTES_PROVIDER === 'mock'
+        ? new MockRoadAttributesProvider()
+        : new PostgisOsmRoadAttributesProvider(),
+    weather:
+      config.WEATHER_PROVIDER === 'mock'
+        ? new MockWeatherProvider(config.MOCK_WEATHER_SCENARIO)
+        : new OpenMeteoWeatherProvider(config.OPEN_METEO_BASE_URL),
+    notification:
+      config.NOTIFICATION_PROVIDER === 'mock'
+        ? new MockNotificationProvider(log)
+        : new KavenegarNotificationProvider(
+            config.KAVENEGAR_API_KEY,
+            config.KAVENEGAR_OTP_TEMPLATE,
+          ),
+    payment:
+      config.PAYMENT_PROVIDER === 'mock'
+        ? new MockPaymentProvider(config.MOCK_PAYMENT_MODE)
+        : new ZarinpalPaymentProvider(),
+  };
+}
+
+export function providerNames(p: Providers): Record<keyof Providers, string> {
+  return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v.name])) as Record<
+    keyof Providers,
+    string
+  >;
+}

@@ -1,0 +1,40 @@
+# Environment variables
+
+All variables live in the repo-root `.env`. Copy it from `.env.example`.
+The API validates them at boot (`apps/api/src/config.ts`) and refuses to start with a readable list of problems.
+
+| Variable | Default | Used by | Notes |
+|---|---|---|---|
+| `NODE_ENV` | `development` | api | `production` refuses `NOTIFICATION_PROVIDER=mock` (it would log OTP codes) |
+| `API_PORT` / `API_HOST` | `4000` / `127.0.0.1` | api | Use `0.0.0.0` to reach the API from a phone on your LAN |
+| `LOG_LEVEL` | `info` | api | pino levels |
+| `CORS_ORIGINS` | `http://localhost:3000` | api | comma-separated |
+| `DATABASE_URL` | — (**required**) | api, prisma | PostGIS; matches `infra/docker-compose.yml` |
+| `REDIS_URL` | `redis://localhost:6379` | api | |
+| `TILE_PROVIDER` | `mock` | api | `mock` \| `pmtiles` (M2) |
+| `GEOCODING_PROVIDER` | `mock` | api | `mock` \| `neshan` (M2) — `neshan` requires `NESHAN_API_KEY` |
+| `ROUTING_PROVIDER` | `mock` | api | `mock` \| `neshan` (M3) — `neshan` requires `NESHAN_API_KEY` |
+| `ELEVATION_PROVIDER` | `mock` | api | `mock` \| `open-meteo` (M3) |
+| `ROAD_ATTRIBUTES_PROVIDER` | `mock` | api | `mock` \| `postgis-osm` (M3) |
+| `WEATHER_PROVIDER` | `mock` | api | `mock` \| `open-meteo` (M3). **Free tier: non-commercial only (pre-launch blocker)** |
+| `NOTIFICATION_PROVIDER` | `mock` | api | `mock` \| `kavenegar` (M1) — `kavenegar` requires `KAVENEGAR_API_KEY` |
+| `PAYMENT_PROVIDER` | `mock` | api | `mock` \| `zarinpal` (post-v1) |
+| `STORAGE_PROVIDER` | `local` | api | `local` \| `s3` (M2) |
+| `MOCK_WEATHER_SCENARIO` | `fair` | api | `fair` \| `windy` \| `storm` — demo the weather alert UI |
+| `MOCK_PAYMENT_MODE` | `succeed` | api | `succeed` \| `fail` |
+| `LOCAL_STORAGE_DIR` | `storage` | api | relative to `apps/api` |
+| `NESHAN_API_KEY` | empty | api | secret |
+| `KAVENEGAR_API_KEY` / `KAVENEGAR_OTP_TEMPLATE` | empty | api | secret / template name |
+| `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com` | api | point at a self-hosted instance later |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | empty | api | ArvanCloud Object Storage or MinIO; keys are secret |
+| `HAZARD_CHECKPOINT_ENABLED` | `false` | api | D-011 — keep `false` in v1 |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | admin | read at build/dev time |
+
+**Mobile-only (spike, optional)**: put these in `apps/mobile/.env` (Expo reads `EXPO_PUBLIC_*`):
+
+| Variable | Notes |
+|---|---|
+| `EXPO_PUBLIC_SPIKE_PMTILES_URL` | `https://…/sample.pmtiles` or `file:///…` — see `docs/manual-tests/M0.md` |
+| `EXPO_PUBLIC_SPIKE_GLYPHS_URL` | glyph PBF template with `{fontstack}` and `{range}` |
+
+Setting a real provider whose adapter doesn't exist yet makes the API exit at boot with `ProviderNotImplementedError … (planned in Mx)`. This is intentional: the API fails at boot instead of in the middle of a request.

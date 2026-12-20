@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatIranMobileLocal,
+  formatJalaliDate,
+  formatJalaliNumeric,
+  formatNumberFa,
+  formatTehranTime,
+  iranMobileSchema,
+  isInIranBbox,
+  normalizeFa,
+  normalizeIranMobile,
+  t,
+  toLatinDigits,
+  toPersianDigits,
+  toTehranJalali,
+} from './index';
+
+describe('digits', () => {
+  it('round-trips Persian and Arabic-Indic digits', () => {
+    expect(toPersianDigits('R1250GS 2026')).toBe('R۱۲۵۰GS ۲۰۲۶');
+    expect(toLatinDigits('۰۹۱۲٣٤٥')).toBe('0912345');
+  });
+  it('formats numbers with Persian separators', () => {
+    expect(formatNumberFa(1234567)).toBe('۱٬۲۳۴٬۵۶۷');
+    expect(formatNumberFa(12.5, { fractionDigits: 1 })).toBe('۱۲٫۵');
+    expect(formatNumberFa(-0.04, { fractionDigits: 1 })).toBe('۰٫۰');
+    expect(formatNumberFa(-12)).toBe('-۱۲');
+    expect(formatNumberFa(Number.NaN)).toBe('—');
+  });
+});
+
+describe('normalizeFa', () => {
+  it('folds Arabic letters, alef variants, ZWNJ and diacritics', () => {
+    expect(normalizeFa('كيلومتر')).toBe(normalizeFa('کیلومتر'));
+    expect(normalizeFa('آبعلی')).toBe('ابعلی');
+    expect(normalizeFa('می\u200cروم')).toBe('می روم');
+    expect(normalizeFa('مَسُوله')).toBe('مسوله');
+    expect(normalizeFa('  جاده   ۵۹ ')).toBe('جاده 59');
+    expect(normalizeFa('Chalus ROAD')).toBe('chalus road');
+  });
+});
+
+describe('Iranian mobile numbers', () => {
+  it.each([
+    ['09121234567'],
+    ['+989121234567'],
+    ['00989121234567'],
+    ['989121234567'],
+    ['9121234567'],
+    ['۰۹۱۲ ۱۲۳ ۴۵۶۷'],
+    ['0912-123-4567'],
+  ])('normalises %s', (input) => {
+    expect(normalizeIranMobile(input)).toBe('+989121234567');
+  });
+  it.each([['02112345678'], ['0912123456'], ['091212345678'], ['+14155550100'], ['']])(
+    'rejects %s',
+    (input) => {
+      expect(normalizeIranMobile(input)).toBeNull();
+    },
+  );
+  it('zod schema transforms and rejects', () => {
+    expect(iranMobileSchema.parse('۰۹۳۵۱۱۱۲۲۳۳')).toBe('+989351112233');
+    expect(iranMobileSchema.safeParse('123').success).toBe(false);
+  });
+  it('formats local display', () => {
+    expect(formatIranMobileLocal('+989121234567')).toBe('0912 123 4567');
+  });
+});
+
+describe('Jalali (Tehran time, fixed +03:30)', () => {
+  it('converts Nowruz 1405 correctly', () => {
+    // 1 Farvardin 1405 = 2026-03-21
+    const p = toTehranJalali(new Date('2026-03-21T08:00:00Z'));
+    expect([p.jy, p.jm, p.jd]).toEqual([1405, 1, 1]);
+  });
+  it('handles the Tehran date boundary (UTC 20:30 = Tehran midnight)', () => {
+    expect(formatJalaliNumeric(new Date('2026-12-20T20:29:00Z'))).toBe('۱۴۰۵/۰۹/۲۹');
+    expect(formatJalaliNumeric(new Date('2026-12-20T20:30:00Z'))).toBe('۱۴۰۵/۰۹/۳۰');
+  });
+  it('formats long date and time', () => {
+    const d = new Date('2026-12-20T10:35:00Z');
+    expect(formatJalaliDate(d)).toBe('۲۹ آذر ۱۴۰۵');
+    expect(formatTehranTime(d)).toBe('۱۴:۰۵');
+  });
+});
+
+describe('i18n', () => {
+  it('interpolates with Persian digits in fa', () => {
+    expect(t('units.km', { value: 120 })).toBe('۱۲۰ کیلومتر');
+  });
+  it('falls back to fa for missing en keys', () => {
+    expect(t('fuel.tank', {}, 'en')).toBe('باک');
+    expect(t('common.ok', {}, 'en')).toBe('OK');
+  });
+  it('keeps unknown placeholders visible', () => {
+    expect(t('units.km')).toBe('{value} کیلومتر');
+  });
+});
+
+describe('geo', () => {
+  it('Iran bbox sanity', () => {
+    expect(isInIranBbox({ lat: 35.7, lon: 51.4 })).toBe(true); // Tehran
+    expect(isInIranBbox({ lat: 48.85, lon: 2.35 })).toBe(false);
+  });
+});

@@ -1,0 +1,144 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../config';
+import {
+  elevationContract,
+  geocodingContract,
+  notificationContract,
+  paymentContract,
+  roadAttributesContract,
+  routingContract,
+  storageContract,
+  tileContract,
+  weatherContract,
+} from './contracts';
+import { MockElevationProvider } from './elevation';
+import { ProviderNotImplementedError } from './errors';
+import { MockGeocodingProvider } from './geocoding';
+import { createProviders, providerNames } from './index';
+import { MockNotificationProvider } from './notification';
+import { MockPaymentProvider } from './payment';
+import { MockRoadAttributesProvider } from './roadAttributes';
+import { MockRoutingProvider } from './routing';
+import { LocalStorageProvider } from './storage';
+import { MockTileProvider, PACK_MANIFEST_KEY } from './tile';
+import { MockWeatherProvider } from './weather';
+
+const tmpStorage = () => new LocalStorageProvider(mkdtempSync(join(tmpdir(), 'ride-storage-')));
+
+routingContract(() => new MockRoutingProvider());
+geocodingContract(() => new MockGeocodingProvider(), 'رامسر');
+elevationContract(() => new MockElevationProvider());
+roadAttributesContract(() => new MockRoadAttributesProvider());
+weatherContract(() => new MockWeatherProvider('fair'));
+notificationContract(() => new MockNotificationProvider());
+paymentContract(() => new MockPaymentProvider('succeed'));
+paymentContract(() => new MockPaymentProvider('fail'));
+storageContract(tmpStorage);
+tileContract(() => new MockTileProvider(tmpStorage()));
+
+describe('mock specifics', () => {
+  it('mock routing flags its geometry as synthetic', async () => {
+    const [r] = await new MockRoutingProvider().route({
+      waypoints: [
+        { lat: 35.7, lon: 51.4 },
+        { lat: 36.6, lon: 51.4 },
+      ],
+      avoidMotorway: true,
+      avoidTrunk: false,
+      avoidUnpaved: false,
+      avoidFerries: true,
+      alternatives: 0,
+    });
+    expect(r!.warnings).toContain('mock_geometry');
+  });
+  it('mock notification exposes the last OTP per phone', async () => {
+    const n = new MockNotificationProvider();
+    await n.sendOtp('+989121111111', '111111');
+    await n.sendOtp('+989122222222', '222222');
+    await n.sendOtp('+989121111111', '333333');
+    expect(n.lastOtp('+989121111111')).toBe('333333');
+    expect(n.lastOtp('+989120000000')).toBeUndefined();
+  });
+  it('mock weather scenarios differ', async () => {
+    const at = new Date();
+    const [storm] = await new MockWeatherProvider('storm').hourly([
+      { location: { lat: 36, lon: 51 }, at },
+    ]);
+    const [fair] = await new MockWeatherProvider('fair').hourly([
+      { location: { lat: 36, lon: 51 }, at },
+    ]);
+    expect(storm!.gustKph!).toBeGreaterThan(fair!.gustKph!);
+  });
+  it('mock tiles read a manifest from storage and validate it', async () => {
+    const storage = tmpStorage();
+    const tiles = new MockTileProvider(storage);
+    expect(await tiles.listPacks()).toEqual([]);
+    const pack = {
+      regionKey: 'ir-gilan',
+      nameFa: 'گیلان',
+      bbox: [48.5, 36.5, 50.6, 38.5],
+      version: '2026-12-01',
+      bytes: 1234,
+      sha256: 'a'.repeat(64),
+      minZoom: 0,
+      maxZoom: 14,
+      storageKey: 'tiles/ir-gilan.pmtiles',
+    };
+    await storage.put(PACK_MANIFEST_KEY, Buffer.from(JSON.stringify([pack])), 'application/json');
+    expect(await tiles.listPacks()).toEqual([pack]);
+    await storage.put(
+      PACK_MANIFEST_KEY,
+      Buffer.from(JSON.stringify([{ ...pack, sha256: 'nope' }])),
+      'application/json',
+    );
+    await expect(tiles.listPacks()).rejects.toThrow();
+  });
+});
+
+describe('provider registry', () => {
+  const base = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db' };
+
+  it('boots entirely on mocks with defaults', () => {
+    const p = createProviders(
+      loadConfig({ ...base, LOCAL_STORAGE_DIR: mkdtempSync(join(tmpdir(), 'r-')) }),
+    );
+    expect(providerNames(p)).toEqual({
+      storage: 'local',
+      tiles: 'mock',
+      geocoding: 'mock',
+      routing: 'mock',
+      elevation: 'mock',
+      roadAttributes: 'mock',
+      weather: 'mock',
+      notification: 'mock',
+      payment: 'mock',
+    });
+  });
+
+  it('fails fast when an unbuilt real provider is selected', () => {
+    const cfg = loadConfig({ ...base, ROUTING_PROVIDER: 'neshan', NESHAN_API_KEY: 'k' });
+    expect(() => createProviders(cfg)).toThrow(ProviderNotImplementedError);
+  });
+});
+
+describe('config', () => {
+  const base = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db' };
+  it('requires DATABASE_URL', () => {
+    expect(() => loadConfig({})).toThrow(/DATABASE_URL/);
+  });
+  it('requires keys for real providers', () => {
+    expect(() => loadConfig({ ...base, GEOCODING_PROVIDER: 'neshan' })).toThrow(/NESHAN_API_KEY/);
+  });
+  it('refuses mock notifications in production (would log OTPs)', () => {
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production' })).toThrow(/NOTIFICATION_PROVIDER/);
+  });
+  it('parses booleans and flags default off', () => {
+    expect(loadConfig(base).HAZARD_CHECKPOINT_ENABLED).toBe(false);
+    expect(
+      loadConfig({ ...base, HAZARD_CHECKPOINT_ENABLED: 'true' }).HAZARD_CHECKPOINT_ENABLED,
+    ).toBe(true);
+  });
+});

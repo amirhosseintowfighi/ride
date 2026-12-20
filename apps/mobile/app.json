@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "رکاب",
+    "slug": "ride",
+    "scheme": "rekab",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": true
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.rekab.ride"
+    },
+    "android": {
+      "package": "app.rekab.ride",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-dev-client",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-font",
+        { "fonts": ["./assets/fonts/Vazirmatn-Regular.ttf", "./assets/fonts/Vazirmatn-Bold.ttf"] }
+      ],
+      [
+        "expo-localization",
+        { "supportedLocales": { "android": ["fa", "en"], "ios": ["fa", "en"] } }
+      ]
+    ]
+  }
+}

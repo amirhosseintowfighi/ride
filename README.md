@@ -1,0 +1,94 @@
+# رکاب (Rekab): navigation & ride tracking for ADV riders
+
+Monorepo: Expo mobile app, Next.js admin panel, Fastify API, shared TypeScript packages.
+The plan and milestones are in [`docs/PLAN.md`](docs/PLAN.md), the decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md), and every env var in [`docs/ENV.md`](docs/ENV.md).
+
+**Everything runs on mock providers by default.** You don't need any API keys.
+
+---
+
+## Quick start on Windows (API + admin, ~10 minutes)
+
+### 1. Install once
+| Tool | How |
+|---|---|
+| **Node.js 22 LTS** (≥ 22.12) | https://nodejs.org (LTS installer), or `nvm-windows` → `nvm install 22` |
+| **pnpm 10** | In a terminal: `corepack enable` (ships with Node 22). If that's refused, run as admin, or `npm i -g pnpm@10` |
+| **Docker Desktop** | https://www.docker.com/products/docker-desktop (WSL 2 backend). Start it and wait until it reports "running" |
+| **Git** | https://git-scm.com. The repo forces LF line endings via `.gitattributes`, so the default settings are fine |
+
+### 2. Run (PowerShell or cmd, from the repo folder)
+```bash
+copy .env.example .env
+```
+```bash
+pnpm install
+```
+```bash
+pnpm infra:up
+```
+```bash
+pnpm db:migrate
+```
+```bash
+pnpm dev
+```
+
+- API: http://localhost:4000/health · API docs (OpenAPI UI): http://localhost:4000/docs
+- Admin: http://localhost:3000. It should say «همه‌چیز سالم است» and list every provider as `mock`.
+
+Stop with `Ctrl+C`, then `pnpm infra:down`.
+
+### 3. Verify
+```bash
+pnpm check
+```
+This runs lint, typecheck and unit tests for every package, plus the admin Playwright smoke test. Playwright needs its browser once: `pnpm --filter @ride/admin exec playwright install chromium`.
+
+The database integration tests need Docker running:
+```bash
+pnpm test:integration
+```
+
+### Troubleshooting
+- **Port 5432 or 6379 already in use** (a local Postgres or Redis): set `POSTGRES_PORT=5433` before `pnpm infra:up`, and change the port in `DATABASE_URL` in `.env` to match.
+- **`pnpm install` is slow or blocked** (common on Iranian networks): point pnpm at a registry mirror you trust with `pnpm config set registry <url>`.
+- **Next.js telemetry timeouts** in logs are harmless. Silence them with `npx next telemetry disable`.
+- **The API exits with `ProviderNotImplementedError`**: you selected a real provider whose adapter lands in a later milestone. Set it back to `mock` in `.env`.
+
+---
+
+## Mobile app (Android, longer first-time setup)
+
+The app uses native modules (MapLibre, op-sqlite), so it runs in an **Expo dev build**, not Expo Go.
+The first build downloads the Android SDK and Gradle dependencies. **Budget 20–30 minutes** the first time; after that it's a few minutes.
+
+1. Install **Android Studio**, open *SDK Manager*, install an Android SDK (API 34+), and create an emulator in *Device Manager*.
+2. Set `ANDROID_HOME` (usually `%LOCALAPPDATA%\Android\Sdk`) and add `%ANDROID_HOME%\platform-tools` to `PATH`.
+3. Build and run:
+   ```bash
+   cd apps/mobile
+   ```
+   ```bash
+   pnpm android
+   ```
+   Later runs only need `pnpm start` (Metro), with the dev build already installed.
+
+Device-only checks for M0 (RTL, fonts, FTS5, PMTiles) are in [`docs/manual-tests/M0.md`](docs/manual-tests/M0.md).
+
+---
+
+## Layout
+```
+apps/api        Fastify + Prisma 7 + PostGIS. Providers live in src/providers (mock + real, chosen by env)
+apps/admin      Next.js App Router + Tailwind, RTL, bundled Vazirmatn font
+apps/mobile     Expo SDK 58 + React Native, RTL forced natively, Vazirmatn embedded
+packages/shared Persian digits/normalisation, Jalali dates, Iranian phone numbers, i18n, Zod schemas
+packages/geo    distance/bearing/geometry helpers (pure TS, used by mobile and API)
+infra/          docker-compose: PostGIS 16 + Redis 7 (+ optional MinIO with --profile s3)
+docs/           plan, decisions, env reference, manual device checklists
+```
+
+## Data and licences
+- Map data © OpenStreetMap contributors, ODbL (from M2 on).
+- Vazirmatn font © Saber Rastikerdar, SIL OFL 1.1 (`apps/*/…/OFL.txt`).

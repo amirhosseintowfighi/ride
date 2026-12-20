@@ -1,7 +1,6 @@
 # PLAN — ADV ride app (working name: «رکاب»)
 
-Status: **draft, awaiting approval**. Nothing below is implemented yet.
-Date: 2026-12-20 (۲۹ آذر ۱۴۰۵).
+Status: **approved 2026-12-20** (۲۹ آذر ۱۴۰۵), with the answers in §12 folded in. Progress is tracked per milestone in §8.
 
 Legend used throughout: **[verify]** means I believe it but haven't checked it against primary docs or a device yet. It gets checked in the milestone named next to it, and the result goes into `docs/DECISIONS.md`.
 
@@ -14,6 +13,7 @@ Legend used throughout: **[verify]** means I believe it but haven't checked it a
 3. **Honest data.** Every Place, Route and FuelStation carries `source: seed | osm | admin | user` and `verifiedAt`. Seed records show a visible «نمونه» badge. No fuel prices or road conditions are ever generated. When there's no data, the app shows an empty state.
 4. **Glanceable riding UI.** Ride-mode screens use touch targets of at least 64 dp, at most about 3 words per element, high contrast for daylight, no text input, and one-thumb reach. Anything that needs typing is blocked while speed is above 10 km/h.
 5. **Boring code.** Fastify instead of NestJS, plain SQL for PostGIS, no custom frameworks.
+6. **Shutdown-proof assets.** The API runs in an Iranian DC (ArvanCloud). Every foreign asset (PMTiles basemap, OSM extract, fonts/glyphs, voice clips, docs UI assets) is bundled in the app or mirrored to our own storage. At runtime nothing depends on a foreign host except the external providers, and each of those sits behind an interface with a cached or degraded fallback.
 
 ---
 
@@ -32,9 +32,8 @@ ride/                         pnpm workspaces + Turborepo
 │  │            Persian text utils (digits, ی/ک normalisation, Jalali)
 │  ├─ geo/      pure TS geo math: haversine, bearing, curvature, resampling,
 │  │            route corridor, elevation smoothing, GPX writer
-│  ├─ models/   fuel model, difficulty model, ride-score, hazard decay
+│  ├─ models/   (M3) fuel model, difficulty model, ride-score, hazard decay
 │  │            (pure, deterministic, heavily unit-tested)
-│  └─ config/   eslint, tsconfig, prettier presets
 ├─ infra/       docker-compose.yml (postgres+postgis, redis, minio)
 └─ docs/        PLAN.md, DECISIONS.md, providers.md, manual-tests/*.md
 ```
@@ -148,7 +147,7 @@ The max term stops one brutal feature from averaging away. The weights are an **
 | Search places/settlements in downloaded packs | ✅ SQLite FTS5 with Persian normalisation (ي→ی، ك→ک، ZWNJ, diacritics, digits) |
 | View saved trips, trip packs, POIs, fuel plan | ✅ |
 | Turn-by-turn along a pre-planned route | ✅ maneuvers + voice clips are in the pack |
-| Off-route handling | ✅ "return to route" guidance to the nearest route point; ⚠️ computing a **new** route offline needs an on-device router (Q2) |
+| Off-route handling | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
 | Ride recording, SOS, fuel log, hazard report | ✅ queued in outbox |
 | Weather | snapshot only, age shown |
 
@@ -159,7 +158,7 @@ The max term stops one brutal feature from averaging away. The weights are an **
 Each milestone ends with `pnpm lint && pnpm typecheck && pnpm test` green, a commit, a 5-line summary, and a manual test checklist in `docs/manual-tests/Mx.md` for anything I can't run in CI (device GPS, background, SMS, TTS).
 
 ### M0 — Foundations & spikes
-- Monorepo (pnpm 10, Turborepo, Node 24 LTS), shared lint/TS config, Vitest wired in all packages.
+- Monorepo (pnpm 10, Turborepo, Node 22 LTS ≥ 22.12), shared lint/TS config, Vitest wired in all packages (Jest for mobile, D-017). **Status: done, see M0 summary in DECISIONS.md.**
 - `infra/docker-compose.yml`: PostGIS, Redis, MinIO. `.env.example` with every variable documented.
 - Prisma schema for the full domain + first migration. API boots with `/health` and an OpenAPI page.
 - All provider interfaces + mocks + env-based selection, with a contract test suite each implementation must pass.
@@ -202,17 +201,20 @@ Each milestone ends with `pnpm lint && pnpm typecheck && pnpm test` green, a com
 - SOS screen: big coordinates (decimal + Persian digits), one tap opens a prefilled SMS to emergency contacts (works without data). Optional crash detection (accelerometer spike + no motion → 30 s countdown → SOS screen). Safety disclaimer on first run and on the SOS screen.
 - **Accept:** a GPX replay produces stats matching a reference within tolerance (unit tests on the stats engine). GPX validates against the GPX 1.1 schema. Background tracking, SMS and crash detection come with a **manual device checklist**, explicitly not claimed as verified by me.
 
-### M6 — Curated routes, reviews, hazards, moderation, analytics
+### M6 — Curated routes & reviews
 - Admin route editor (MapLibre GL JS + draw tool): draw or import GPX, photos, tags, auto difficulty + override, premium, draft/published. Seed ≥10 routes.
 - Mobile: curated route list/detail with photos, difficulty (official + auto), reviews, "ride this route" → trip planner.
 - Reviews (1–5, text, optional photo) on routes and places, pending moderation, visible after approval.
-- Hazards: big-icon picker + optional voice clip recording, map display, decay per type, confirm/deny by riders nearby.
-- Moderation queue (reviews, photos, hazards), suspend/ban users, audit log viewer.
-- Dashboard + analytics (DAU, rides, km, popular routes, subscription funnel from stub provider); premium gating via stub subscription.
-- Playwright E2E for admin: publish route with photos, mark place premium, approve/reject review.
-- **Accept:** the full v1 Definition of Done walkthrough passes on emulator + admin with mocks; all suites green.
+- Moderation queue for reviews and photos (approve/reject, audited).
+- **Accept:** Playwright E2E covers publishing a route with photos, marking a place premium, and approving/rejecting a review. On the emulator, a rider rates a place and sees the rating appear only after approval.
 
-Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 large.
+### M7 — Hazards, user moderation, analytics, v1 sign-off
+- Hazards: big-icon picker + optional recorded voice note, map display, decay per type, confirm/deny by riders nearby. The checkpoint type stays behind a flag, off and not shipped.
+- Hazard moderation, suspend/ban users, audit log viewer.
+- Dashboard + analytics (DAU, rides, km, popular routes, subscription funnel from stub provider); premium gating via stub subscription.
+- **Accept:** the full v1 Definition of Done walkthrough passes on emulator + admin with mocks; all suites green; the pre-launch blocker list (§10) is reviewed.
+
+Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6–M7 medium each.
 
 ---
 
@@ -246,8 +248,8 @@ Tooling (not runtime): `osmium`/`osm2pgsql` and `pmtiles` CLI for data prep scri
 |---|---|---|---|
 | R1 | **Offline routing**: no provider gives on-device routing; Valhalla is out of scope | Requirement 6 only partly met | v1: offline nav along cached routes + return-to-route; interface ready for Valhalla. Decision needed (Q2) |
 | R2 | Routing APIs don't expose curvy/unpaved preferences | ADV profile could be fake | Re-rank provider alternatives with our OSM road attributes; when there's only one alternative, say "preference couldn't be applied" instead of pretending |
-| R3 | Persian TTS isn't on iOS and is inconsistent on Android | Voice guidance is a hard requirement | Pre-recorded clip set (~80 phrases + number words) recorded by a native speaker; TTS only as fallback. Needs a voice recording (Q5) |
-| R4 | Open-Meteo free API is licensed for **non-commercial** use | Legal issue at launch | Use free tier in dev; budget the commercial plan or self-host Open-Meteo before launch; it sits behind an interface anyway |
+| R3 | Persian TTS isn't on iOS and is inconsistent on Android | Voice guidance is a hard requirement | Pre-recorded clip set recorded by a native speaker: v1 starts with ~40–50 phrases + separate number words, full set later. TTS only as fallback |
+| R4 | Open-Meteo free API is licensed for **non-commercial** use | Legal issue at launch | **PRE-LAUNCH BLOCKER** (approved): free tier in dev only; buy the commercial plan or self-host Open-Meteo before launch. It sits behind an interface either way |
 | R5 | Sanctions / geo-blocking: Expo EAS, Google FCM, Apple services, npm mirrors may be restricted from Iran; internet shutdowns | Builds, push and deploys break | Local Android builds (`expo run:android` / `eas build --local`), no hard dependency on EAS/FCM; offline-first covers shutdowns; host choice (Q3) |
 | R6 | Background GPS killed by OEM battery managers (Xiaomi, Samsung, Huawei) | Lost ride data | Foreground service, in-app battery-optimisation guide, gap detection in track; manual device checklist |
 | R7 | SMS can't be sent silently on iOS; Android `SEND_SMS` is Play-restricted | "SOS sends SMS" needs one tap | Prefilled composer, one big tap; documented in disclaimer (D-010) |
@@ -279,10 +281,10 @@ Tooling (not runtime): `osmium`/`osm2pgsql` and `pmtiles` CLI for data prep scri
 
 ---
 
-## 12. Blocking questions (max 5)
+## 12. Answers to the blocking questions (2026-12-20)
 
-1. **Platform**: OK to treat v1 as **Android-first** (iOS compiles but isn't release-tested)? The App Store isn't available in Iran, Persian TTS doesn't exist on iOS, and background/SMS behaviour differs.
-2. **Offline routing**: accept v1 = offline navigation along **pre-planned** routes + return-to-route, with no new route computation offline? The alternative is an on-device mini router over a per-province road graph in SQLite, which adds roughly one milestone and is a real accuracy risk.
-3. **Hosting and keys**: where will the API run (Iranian DC such as ArvanCloud, or abroad)? This decides whether Open-Meteo, Neshan and Kavenegar are reachable during shutdowns. Will you obtain the Neshan and Kavenegar API keys? (Mocks cover everything until then.)
-4. **Legal routing rule**: confirm motorcycles must always be excluded from آزادراه, and that "avoid highways" should then mean بزرگراه. Also: should the checkpoint hazard type ship at all?
-5. **Data and voice**: may I use OpenStreetMap Iran data (ODbL, with attribution) for seed POIs, settlements and road surface? If so, please allow `download.geofabrik.de` and `build.protomaps.com` in this environment's network settings. And can a native speaker record ~80 short voice prompts? I'll provide the script; until then, nav uses TTS/text fallback.
+1. **Platform**: Android-first. iOS must compile but isn't release-tested in v1. → D-003
+2. **Offline routing**: offline navigation along pre-planned routes + return-to-route; no on-device router in v1. `RoutingProvider` stays Valhalla-ready, the "new route offline unavailable" message is explicit, and legs are queued for planning once online. → D-013
+3. **Hosting/keys**: API in an Iranian DC (ArvanCloud). The owner will obtain Neshan and Kavenegar keys; mocks until then. All foreign assets are bundled or mirrored (§1.6). Open-Meteo free tier in dev only; commercial plan or self-host is a pre-launch blocker (R4). → D-014
+4. **Legal routing**: آزادراه excluded in every profile; "avoid highways" = بزرگراه. The checkpoint hazard stays behind a flag, default off, **not shipped in v1**. → D-009, D-011
+5. **Data/voice**: OSM Iran extract under ODbL with attribution, approved. A native speaker is available. Start with **~40–50 phrases plus separate number words**; the full set comes later. (Note: `download.geofabrik.de` / `build.protomaps.com` were still blocked by this cloud session's network policy when M0 ran. See DECISIONS D-016.)
