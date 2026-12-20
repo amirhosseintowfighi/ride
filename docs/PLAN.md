@@ -155,7 +155,11 @@ The max term stops one brutal feature from averaging away. The weights are an **
 
 ## 8. Milestones & acceptance criteria
 
-Each milestone ends with `pnpm lint && pnpm typecheck && pnpm test` green, a commit, a 5-line summary, and a manual test checklist in `docs/manual-tests/Mx.md` for anything I can't run in CI (device GPS, background, SMS, TTS).
+Each milestone ends with `pnpm lint && pnpm typecheck && pnpm test` green, a commit and a 5-line summary. From M1 on, every milestone is split into:
+- **(a) container-verifiable work** that ends green in CI;
+- **(b) a short device checklist** with expected results in `docs/manual-tests/Mx.md`.
+
+Acceptance criteria that only a device can show (RTL rendering, GPS, background, SMS, TTS) are never claimed as met until the owner reports the checklist results.
 
 ### M0 — Foundations & spikes
 - Monorepo (pnpm 10, Turborepo, Node 22 LTS ≥ 22.12), shared lint/TS config, Vitest wired in all packages (Jest for mobile, D-017). **Status: done, see M0 summary in DECISIONS.md.**
@@ -172,6 +176,7 @@ Each milestone ends with `pnpm lint && pnpm typecheck && pnpm test` green, a com
 - Mobile shell: RTL, Vazirmatn font, Persian digits, Jalali dates, theme for daylight, onboarding, profile (weight, emergency contacts).
 - Motorcycle catalog (seed ≥5 models) and garage: add/edit bike, luggage, tank override.
 - Admin: OTP login, RBAC guard (superadmin/editor/moderator), audit-log middleware on every admin mutation, motorcycle catalog CRUD.
+- **Status: (a) done in CI; (b) pending device run (`docs/manual-tests/M1.md`).**
 - **Accept:** sign up on Android emulator with mock OTP; add an R1250GS to the garage; admin editor edits catalog defaults and the audit log shows before/after; RBAC tests prove a moderator can't edit the catalog.
 
 ### M2 — Map, POIs, offline packs, offline search

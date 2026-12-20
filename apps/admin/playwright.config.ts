@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 3100;
 
 export default defineConfig({
-  testDir: 'tests',
+  testDir: 'tests/smoke',
   timeout: 30_000,
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'off' },
@@ -14,6 +14,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     // point at a port where nothing listens, so the "API unreachable" state is deterministic
-    env: { NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4999' },
+    env: { API_URL: 'http://127.0.0.1:4999', NEXT_TELEMETRY_DISABLED: '1' },
   },
 });

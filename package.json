@@ -11,13 +11,14 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:integration": "pnpm --filter @ride/api test:integration",
+    "test:integration": "pnpm --filter @ride/api test:integration && pnpm --filter @ride/admin test:e2e",
     "format": "prettier --write .",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "db:migrate": "pnpm --filter @ride/api db:migrate",
     "db:reset": "pnpm --filter @ride/api db:reset",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "db:seed": "pnpm --filter @ride/api db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

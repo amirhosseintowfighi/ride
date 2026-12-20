@@ -73,7 +73,7 @@ export function createProviders(
         : new OpenMeteoWeatherProvider(config.OPEN_METEO_BASE_URL),
     notification:
       config.NOTIFICATION_PROVIDER === 'mock'
-        ? new MockNotificationProvider(log)
+        ? new MockNotificationProvider(log, config.NODE_ENV)
         : new KavenegarNotificationProvider(
             config.KAVENEGAR_API_KEY,
             config.KAVENEGAR_OTP_TEMPLATE,

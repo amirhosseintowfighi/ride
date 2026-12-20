@@ -1,20 +1,19 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app';
 import { loadConfig } from './config';
 import type { AppDeps } from './deps';
+import { createPrisma } from './db/client';
+import { MemoryRateLimiter } from './lib/rateLimiter';
 import { createProviders } from './providers';
+import { TEST_ENV, tmpDir } from './test/helpers';
 
 function fakeDeps(probeOk: Record<string, boolean>): AppDeps {
-  const config = loadConfig({
-    DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
-    LOCAL_STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ride-')),
-  });
+  const config = loadConfig({ ...TEST_ENV, LOCAL_STORAGE_DIR: tmpDir() });
   return {
     config,
     providers: createProviders(config),
+    prisma: createPrisma(config.DATABASE_URL), // lazy: never connects in these tests
+    limiter: new MemoryRateLimiter(),
     probes: Object.fromEntries(
       Object.entries(probeOk).map(([k, ok]) => [
         k,

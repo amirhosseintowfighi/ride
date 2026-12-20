@@ -30,12 +30,20 @@
       "@maplibre/maplibre-react-native",
       [
         "expo-font",
-        { "fonts": ["./assets/fonts/Vazirmatn-Regular.ttf", "./assets/fonts/Vazirmatn-Bold.ttf"] }
+        {
+          "fonts": ["./assets/fonts/Vazirmatn-Regular.ttf", "./assets/fonts/Vazirmatn-Bold.ttf"]
+        }
       ],
       [
         "expo-localization",
-        { "supportedLocales": { "android": ["fa", "en"], "ios": ["fa", "en"] } }
-      ]
+        {
+          "supportedLocales": {
+            "android": ["fa", "en"],
+            "ios": ["fa", "en"]
+          }
+        }
+      ],
+      "expo-secure-store"
     ]
   }
 }

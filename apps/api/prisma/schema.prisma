@@ -129,42 +129,49 @@ model OtpChallenge {
 model RefreshToken {
   id         String    @id @default(uuid()) @db.Uuid
   userId     String    @db.Uuid
+  /// every token in a rotation chain shares one family; reuse of a rotated token revokes the family
+  familyId   String    @db.Uuid
   tokenHash  String    @unique
   expiresAt  DateTime
+  /// set when rotated (exchanged for a new token). Presenting a used token again = reuse.
+  usedAt     DateTime?
   revokedAt  DateTime?
   replacedBy String?   @db.Uuid
   createdAt  DateTime  @default(now())
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([familyId])
 }
 
 // ───────────────────────────── bikes & fuel ─────────────────────────────
 
 model MotorcycleModel {
-  id              String      @id @default(uuid()) @db.Uuid
-  make            String
-  model           String
-  yearFrom        Int?
-  yearTo          Int?
-  category        String // adventure | dual-sport | touring | ...
-  tankL           Float
-  reserveFraction Float       @default(0.15)
-  massKg          Float // wet/curb mass as published
-  cdA             Float // m² — engineering estimate unless paramSource = manufacturer
-  crrAsphalt      Float
-  crrUnpaved      Float
-  etaEngine       Float // effective brake thermal efficiency at part load
-  etaDrivetrain   Float
-  auxPowerW       Float       @default(150)
-  idleLph         Float       @default(0.6)
-  paramSource     ParamSource @default(estimate)
+  id               String      @id @default(uuid()) @db.Uuid
+  make             String
+  model            String
+  yearFrom         Int?
+  yearTo           Int?
+  category         String // adventure | dual-sport | touring | ...
+  tankL            Float
+  reserveFraction  Float       @default(0.15)
+  massKg           Float // as published by the manufacturer — see massIncludesFuel
+  /// false when the spec sheet gives mass without fuel (e.g. KTM "weight without fuel"); the fuel model adds fuel mass then
+  massIncludesFuel Boolean     @default(true)
+  cdA              Float // m² — engineering estimate unless paramSource = manufacturer
+  crrAsphalt       Float
+  crrUnpaved       Float
+  etaEngine        Float // effective brake thermal efficiency at part load
+  etaDrivetrain    Float
+  auxPowerW        Float       @default(150)
+  idleLph          Float       @default(0.6)
+  paramSource      ParamSource @default(estimate)
   /// citation for tank/mass (spec sheet URL or document name)
-  specSource      String?
-  notes           String?
-  source          DataSource  @default(seed)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  specSource       String?
+  notes            String?
+  source           DataSource  @default(seed)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
   userBikes UserMotorcycle[]
 

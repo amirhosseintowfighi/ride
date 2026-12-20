@@ -4,3 +4,4 @@ export * from './phone';
 export * from './jalali';
 export * from './geo';
 export * from './i18n';
+export * from './api';

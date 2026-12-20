@@ -22,7 +22,7 @@ export default async function HomePage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-3xl p-8">
+    <main>
       <header className="mb-8">
         <h1 className="text-3xl font-bold">{t('app.name')} · پنل مدیریت</h1>
         <p className="mt-1 text-zinc-500">{formatJalaliDate(new Date())}</p>

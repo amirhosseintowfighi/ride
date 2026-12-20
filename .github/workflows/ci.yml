@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: ride
+          POSTGRES_PASSWORD: ride_dev_only
+          POSTGRES_DB: ride
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ride" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - name: Drop extra PostGIS extensions (same as infra/postgres init script)
+        run: psql "postgresql://ride:ride_dev_only@localhost:5432/ride" -f infra/postgres/20_drop_extra_extensions.sql
+      - run: pnpm --filter @ride/admin exec playwright install --with-deps chromium
+      - run: pnpm check
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: pnpm test:integration

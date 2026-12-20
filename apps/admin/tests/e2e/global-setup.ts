@@ -1,0 +1,25 @@
+import { execFileSync } from 'node:child_process';
+import { randomInt } from 'node:crypto';
+
+/** Fresh staff accounts per run (random 0999… numbers) + cleared rate limits. Dev/test only. */
+export default function globalSetup() {
+  const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+  const run = (...args: string[]) =>
+    execFileSync(pnpm, ['--filter', '@ride/api', ...args], {
+      stdio: 'inherit',
+      shell: process.platform === 'win32',
+    });
+  const phone = () => `0999${String(randomInt(0, 1e7)).padStart(7, '0')}`;
+
+  run('dev:reset-rate-limits');
+  // one phone per test: the API enforces a 60 s OTP cooldown per phone
+  const moderator = phone();
+  for (const key of ['E2E_EDITOR_PHONE', 'E2E_EDITOR2_PHONE', 'E2E_EDITOR3_PHONE']) {
+    const p = phone();
+    run('user:role', p, 'editor');
+    process.env[key] = p;
+  }
+  run('user:role', moderator, 'moderator');
+  process.env.E2E_MODERATOR_PHONE = moderator;
+  process.env.E2E_RIDER_PHONE = phone();
+}

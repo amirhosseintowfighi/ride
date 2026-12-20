@@ -1,0 +1,15 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { requirePermission } from '../../plugins/auth';
+import { registerAuditMiddleware } from '../../plugins/audit';
+import type { AppDeps } from '../../deps';
+import { adminCatalogRoutes } from './catalog';
+
+/** Everything under /admin: authenticated, staff-only, and audited. */
+export const adminRoutes =
+  (deps: AppDeps): FastifyPluginAsyncZod =>
+  async (app) => {
+    registerAuditMiddleware(app, deps.prisma);
+    app.addHook('preHandler', app.authenticate);
+    app.addHook('preHandler', requirePermission('admin:access'));
+    await app.register(adminCatalogRoutes(deps));
+  };

@@ -25,6 +25,7 @@ import { MockRoutingProvider } from './routing';
 import { LocalStorageProvider } from './storage';
 import { MockTileProvider, PACK_MANIFEST_KEY } from './tile';
 import { MockWeatherProvider } from './weather';
+import { TEST_ENV } from '../test/helpers';
 
 const tmpStorage = () => new LocalStorageProvider(mkdtempSync(join(tmpdir(), 'ride-storage-')));
 
@@ -99,7 +100,7 @@ describe('mock specifics', () => {
 });
 
 describe('provider registry', () => {
-  const base = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db' };
+  const base = TEST_ENV;
 
   it('boots entirely on mocks with defaults', () => {
     const p = createProviders(
@@ -125,15 +126,18 @@ describe('provider registry', () => {
 });
 
 describe('config', () => {
-  const base = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db' };
+  const base = TEST_ENV;
   it('requires DATABASE_URL', () => {
-    expect(() => loadConfig({})).toThrow(/DATABASE_URL/);
+    expect(() => loadConfig({ ...base, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
   it('requires keys for real providers', () => {
     expect(() => loadConfig({ ...base, GEOCODING_PROVIDER: 'neshan' })).toThrow(/NESHAN_API_KEY/);
   });
   it('refuses mock notifications in production (would log OTPs)', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production' })).toThrow(/NOTIFICATION_PROVIDER/);
+  });
+  it('mock SMS provider refuses to construct in production even if config is bypassed', () => {
+    expect(() => new MockNotificationProvider(() => {}, 'production')).toThrow(/development-only/);
   });
   it('parses booleans and flags default off', () => {
     expect(loadConfig(base).HAZARD_CHECKPOINT_ENABLED).toBe(false);

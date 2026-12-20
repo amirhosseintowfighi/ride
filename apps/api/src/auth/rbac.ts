@@ -1,0 +1,20 @@
+import type { Role } from '@ride/shared';
+
+/**
+ * Permission table (D-024). Routes ask for a permission, never for a role, so the policy lives
+ * in one place and is unit-tested. superadmin implicitly has everything.
+ */
+export const PERMISSIONS = {
+  'admin:access': ['moderator', 'editor'],
+  'catalog:write': ['editor'],
+  /** M6/M7 */
+  'content:moderate': ['moderator'],
+  'users:manage': [],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export function can(role: Role, permission: Permission): boolean {
+  if (role === 'superadmin') return true;
+  return (PERMISSIONS[permission] as readonly Role[]).includes(role);
+}

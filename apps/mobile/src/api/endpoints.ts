@@ -1,0 +1,76 @@
+import {
+  meSchema,
+  motorcycleModelSchema,
+  otpRequestResponseSchema,
+  tokenPairSchema,
+  userMotorcycleSchema,
+  type EmergencyContact,
+  type Me,
+  type MotorcycleModel,
+  type UserMotorcycle,
+} from '@ride/shared';
+import { z } from 'zod';
+import type { ApiClient } from './client';
+
+export interface BikeInput {
+  modelId: string;
+  nickname: string | null;
+  luggageKg: number;
+  tankOverrideL: number | null;
+  odometerKm: number | null;
+}
+
+/** Typed endpoints; every response is validated with the shared Zod schema. */
+export function createApi(c: ApiClient) {
+  const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
+  const patch = (body: unknown): RequestInit => ({ method: 'PATCH', body: JSON.stringify(body) });
+  return {
+    client: c,
+    async requestOtp(phoneE164: string) {
+      return otpRequestResponseSchema.parse(
+        await c.request('/auth/otp/request', post({ phone: phoneE164 }), { auth: false }),
+      );
+    },
+    async verifyOtp(phoneE164: string, code: string) {
+      const t = tokenPairSchema.parse(
+        await c.request('/auth/otp/verify', post({ phone: phoneE164, code }), { auth: false }),
+      );
+      await c.setSession(t);
+      return t.user;
+    },
+    async logout(refreshToken: string | null) {
+      if (refreshToken)
+        await c.request('/auth/logout', post({ refreshToken }), { auth: false }).catch(() => {});
+      await c.clearSession();
+    },
+    async me(): Promise<Me> {
+      return meSchema.parse(await c.request('/me'));
+    },
+    async updateMe(body: {
+      displayName?: string | null;
+      weightKg?: number | null;
+      emergencyContacts?: EmergencyContact[];
+    }): Promise<Me> {
+      return meSchema.parse(await c.request('/me', patch(body)));
+    },
+    async models(): Promise<MotorcycleModel[]> {
+      return z
+        .array(motorcycleModelSchema)
+        .parse(await c.request('/motorcycle-models', {}, { auth: false }));
+    },
+    async bikes(): Promise<UserMotorcycle[]> {
+      return z.array(userMotorcycleSchema).parse(await c.request('/me/motorcycles'));
+    },
+    async addBike(b: BikeInput): Promise<UserMotorcycle> {
+      return userMotorcycleSchema.parse(await c.request('/me/motorcycles', post(b)));
+    },
+    async updateBike(id: string, b: Partial<Omit<BikeInput, 'modelId'>>): Promise<UserMotorcycle> {
+      return userMotorcycleSchema.parse(await c.request(`/me/motorcycles/${id}`, patch(b)));
+    },
+    async deleteBike(id: string): Promise<void> {
+      await c.request(`/me/motorcycles/${id}`, { method: 'DELETE' });
+    },
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;

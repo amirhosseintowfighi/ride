@@ -27,13 +27,21 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `KAVENEGAR_API_KEY` / `KAVENEGAR_OTP_TEMPLATE` | empty | api | secret / template name |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com` | api | point at a self-hosted instance later |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | empty | api | ArvanCloud Object Storage or MinIO; keys are secret |
+| `JWT_SECRET` | dev value in `.env.example` | api | **secret**, ≥32 chars; production refuses values containing `dev_only`/`change_me` |
+| `OTP_PEPPER` | dev value in `.env.example` | api | **secret**, ≥32 chars, must differ from `JWT_SECRET`; HMAC key for stored OTP hashes |
+| `ACCESS_TOKEN_TTL_S` | `900` | api | access JWT lifetime |
+| `REFRESH_TOKEN_TTL_DAYS` | `30` | api | refresh token lifetime (rotated on each use) |
+| `OTP_TTL_S` | `120` | api | OTP code lifetime |
+| `TRUST_PROXY` | `false` | api | `true` behind ArvanCloud CDN / a reverse proxy, so per-IP limits see the real client IP |
 | `HAZARD_CHECKPOINT_ENABLED` | `false` | api | D-011 — keep `false` in v1 |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | admin | read at build/dev time |
+| `API_URL` | falls back to `NEXT_PUBLIC_API_URL` | admin | server-side API base for the BFF (useful when the admin reaches the API on an internal address) |
 
 **Mobile-only (spike, optional)**: put these in `apps/mobile/.env` (Expo reads `EXPO_PUBLIC_*`):
 
 | Variable | Notes |
 |---|---|
+| `EXPO_PUBLIC_API_URL` | API base; default `http://10.0.2.2:4000` (Android emulator → host). Use `http://<LAN-IP>:4000` on a phone |
 | `EXPO_PUBLIC_SPIKE_PMTILES_URL` | `https://…/sample.pmtiles` or `file:///…` — see `docs/manual-tests/M0.md` |
 | `EXPO_PUBLIC_SPIKE_GLYPHS_URL` | glyph PBF template with `{fontstack}` and `{range}` |
 

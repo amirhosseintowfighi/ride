@@ -31,11 +31,19 @@ pnpm infra:up
 pnpm db:migrate
 ```
 ```bash
+pnpm db:seed
+```
+```bash
 pnpm dev
 ```
 
 - API: http://localhost:4000/health · API docs (OpenAPI UI): http://localhost:4000/docs
 - Admin: http://localhost:3000. It should say «همه‌چیز سالم است» and list every provider as `mock`.
+
+To sign in to the admin, make your phone a superadmin (written to the audit log), then open http://localhost:3000/login. In dev the code is printed in the API console, or open `http://localhost:4000/dev/otp?phone=%2B989121234567`:
+```bash
+pnpm --filter @ride/api user:role 09121234567 superadmin
+```
 
 Stop with `Ctrl+C`, then `pnpm infra:down`.
 
@@ -45,7 +53,7 @@ pnpm check
 ```
 This runs lint, typecheck and unit tests for every package, plus the admin Playwright smoke test. Playwright needs its browser once: `pnpm --filter @ride/admin exec playwright install chromium`.
 
-The database integration tests need Docker running:
+The integration tests need Docker running (`pnpm infra:up`). They cover the API against real Postgres and Redis, plus the admin Playwright E2E against a real API:
 ```bash
 pnpm test:integration
 ```

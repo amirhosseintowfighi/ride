@@ -1,3 +1,4 @@
+import { assertNotProduction } from '../lib/devGuard';
 import { ProviderNotImplementedError } from './errors';
 
 export interface SentMessage {
@@ -22,7 +23,13 @@ export interface NotificationProvider {
 export class MockNotificationProvider implements NotificationProvider {
   readonly name = 'mock';
   readonly outbox: SentMessage[] = [];
-  constructor(private readonly log: (msg: string) => void = () => {}) {}
+  constructor(
+    private readonly log: (msg: string) => void = () => {},
+    nodeEnv: string | undefined = process.env.NODE_ENV,
+  ) {
+    // Exposes OTP codes (logs + lastOtp). Defence in depth on top of config validation.
+    assertNotProduction('MockNotificationProvider', nodeEnv);
+  }
 
   async sendOtp(phoneE164: string, code: string) {
     this.outbox.push({ kind: 'otp', to: phoneE164, body: code, at: new Date() });

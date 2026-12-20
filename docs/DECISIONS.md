@@ -73,3 +73,46 @@ Prisma can't write `Unsupported` geometry types and refuses `create` when they'r
 
 **D-021: Android application id `app.rekab.ride` and working name «رکاب» are placeholders** (M0)
 Change them before the first store upload. They're hard to change afterwards.
+
+**D-022: Dev-only code refuses to boot in production** (M1)
+Config validation fails at boot when `NODE_ENV=production` and any of these is set:
+- a `mock` provider, except `PAYMENT_PROVIDER=mock` with `MOCK_PAYMENT_MODE=fail`;
+- a secret containing `dev_only` or `change_me`;
+- `JWT_SECRET` equal to `OTP_PEPPER`.
+
+`MockNotificationProvider` and the `/dev/otp` routes also call `assertNotProduction` in their constructor or registration, so they fail even if config validation is bypassed. Tests cover all three paths.
+
+**D-023: OTP and session limits** (M1)
+- OTP: 6 digits from `crypto.randomInt`, stored as HMAC-SHA256(pepper, phone‖code), TTL 120 s, 5 attempts per code, single use.
+- Rate limits (Redis fixed windows): one code per 60 s per phone, 5 per hour per phone, 20 requests per hour per IP, 60 verifies per hour per IP.
+- Access JWT: 15 min.
+- Refresh token: opaque, 30 days, stored as SHA-256, rotated on every use. Reusing an old token revokes its whole family.
+- Role and status are read from the DB on every request, so bans and demotions apply immediately.
+- `TRUST_PROXY=true` is needed behind ArvanCloud's CDN for per-IP limits to work.
+
+**D-024: RBAC is a permission table** (M1)
+In `apps/api/src/auth/rbac.ts`, `superadmin` implicitly has every permission. `editor` has `admin:access` and `catalog:write`. `moderator` has `admin:access` and `content:moderate`, so moderators see the catalog read-only. The first superadmin is created with the `user:role` CLI, which also writes an audit entry.
+
+**D-025: The admin panel is a BFF with httpOnly cookies** (M1)
+Next.js server actions and Server Components call the API and keep tokens in `httpOnly`, `SameSite=Lax` cookies (`Secure` in production). No token reaches browser JS. Server Components that get a 401 bounce through `/session/refresh`.
+
+**D-026: The mobile navigator is a minimal zustand stack** (M1, needs approval before M2)
+M1 has seven simple screens, so a tiny stack in `apps/mobile/src/nav/store.ts` (Android back pops) avoids a navigation dependency. The M2 map and ride screens need a real navigator. I propose **React Navigation 7 (native-stack)** or **expo-router**, and I'll ask before adding either.
+
+**D-027: Dependencies added in M1** (flag for owner)
+- `fastify-plugin` (api): official Fastify helper.
+- `server-only` (admin): build-time guard that keeps session code out of client bundles.
+- `expo-secure-store` (mobile): Expo first-party Keystore storage for the refresh token.
+- `zustand` and `@tanstack/react-query` (mobile): both in the approved stack.
+
+**D-028: Catalog spec citations** (M1)
+Each seeded model cites a manufacturer spec page or brochure. The one exception is the R 1250 GS tank volume, which comes from a secondary source and is flagged in its notes. `massIncludesFuel` records whether the quoted mass includes fuel: KTM quotes mass without fuel. CdA, Crr and drivetrain efficiency are labelled engineering estimates (`paramSource: estimate`), not measurements.
+
+## Before store upload (checklist)
+Don't ship any of these by accident:
+- [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
+- [ ] Confirm or replace the working name «رکاب» (`app.json` `name`, `packages/shared` i18n `app.name`, admin title) and clear the trademark.
+- [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).
+- [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
+- [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- [ ] OSM/ODbL attribution is visible on every map screen.
