@@ -13,8 +13,8 @@ export interface PackDisk {
   installed(): InstalledPack[];
   partial(pack: OfflinePack, fileName: string): PartialFile;
   commit(pack: OfflinePack): void;
-  /** removes a region's versions: all of them, or all except `keepVersion` */
-  remove(regionKey: string, keepVersion?: string): void;
+  /** removes a region's versions, except the ones in `keep` */
+  remove(regionKey: string, keep?: string[]): void;
   /** bytes of a not-yet-complete version, 0 when there is none */
   partialBytes(pack: OfflinePack): number;
   freeBytes(): number;
@@ -72,11 +72,11 @@ export function createPackDisk(): PackDisk {
       };
     },
     commit: (pack) => new File(dirOf(pack), MARKER).write(JSON.stringify(pack)),
-    remove(regionKey, keepVersion) {
+    remove(regionKey, keep = []) {
       const region = new Directory(root, regionKey);
       if (!region.exists) return;
-      if (!keepVersion) return region.delete();
-      for (const d of dirs(region)) if (d.name !== keepVersion) d.delete();
+      if (!keep.length) return region.delete();
+      for (const d of dirs(region)) if (!keep.includes(d.name)) d.delete();
     },
     partialBytes: (pack) =>
       pack.files.reduce((n, f) => {

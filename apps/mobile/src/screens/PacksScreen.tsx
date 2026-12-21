@@ -14,7 +14,8 @@ export function PacksScreen() {
   const api = useApi();
   const router = useRouter();
   const store = usePacks();
-  const { installed, jobs, freeBytes, download, pause, remove, show, reload } = useStore(store);
+  const { installed, jobs, freeBytes, download, pause, remove, show, reload, unfinishedBytes } =
+    useStore(store);
   const list = useQuery({ queryKey: ['packs'], queryFn: () => api.packs() });
 
   useEffect(reload, [reload]);
@@ -51,6 +52,7 @@ export function PacksScreen() {
             installed.find((i) => i.pack.regionKey === p.regionKey)?.pack.version ?? null
           }
           job={jobs[p.regionKey]}
+          unfinished={unfinishedBytes(p)}
           onDownload={() => void download(p)}
           onPause={() => pause(p.regionKey)}
           onRemove={() => confirmRemove(p)}
@@ -74,6 +76,7 @@ function PackCard({
   pack,
   installedVersion,
   job,
+  unfinished,
   onDownload,
   onPause,
   onRemove,
@@ -82,6 +85,7 @@ function PackCard({
   pack: OfflinePack;
   installedVersion: string | null;
   job: PackJob | undefined;
+  unfinished: number;
   onDownload: () => void;
   onPause: () => void;
   onRemove: () => void;
@@ -91,7 +95,7 @@ function PackCard({
   const current = installedVersion === pack.version;
   const share = job ? Math.min(1, job.bytes / pack.bytes) : 0;
   const downloadLabel =
-    job && job.bytes > 0 ? 'ادامه‌ی دانلود' : installedVersion ? 'به‌روز کردن' : 'دانلود';
+    unfinished > 0 ? 'ادامه‌ی دانلود' : installedVersion ? 'به‌روز کردن' : 'دانلود';
   return (
     <View style={styles.card} testID={`pack-${key}`}>
       <Text style={type.title}>{pack.nameFa}</Text>
@@ -126,7 +130,7 @@ function PackCard({
       {installedVersion && (
         <BigButton label="دیدن روی نقشه" onPress={onShow} testID={`show-${key}`} />
       )}
-      {(installedVersion || job) && (
+      {(installedVersion || job || unfinished > 0) && (
         <BigButton label="حذف" variant="secondary" onPress={onRemove} testID={`remove-${key}`} />
       )}
     </View>

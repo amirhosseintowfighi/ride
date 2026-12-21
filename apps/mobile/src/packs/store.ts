@@ -20,6 +20,8 @@ export interface PackState {
   reload(): void;
   /** Starts, resumes, or updates to `pack`. Resolves when the job ends for any reason. */
   download(pack: OfflinePack): Promise<void>;
+  /** bytes already on the phone from a download that never finished, e.g. the app was killed */
+  unfinishedBytes(pack: OfflinePack): number;
   pause(regionKey: string): void;
   remove(regionKey: string): void;
   show(regionKey: string): void;
@@ -59,6 +61,9 @@ export function createPackStore(o: {
         let finish = () => {};
         running.set(key, { ctrl, done: new Promise<void>((r) => (finish = r)) });
         await previous?.done; // «ادامه» right after «توقف»: let the old request wind down first
+        // bytes of a version the server has since replaced can never be completed
+        const usable = disk.installed().filter((i) => i.pack.regionKey === key);
+        disk.remove(key, [pack.version, ...usable.map((i) => i.pack.version)]);
         let onDisk = disk.partialBytes(pack);
         job(key, { state: 'downloading', bytes: onDisk });
         try {
@@ -81,7 +86,7 @@ export function createPackStore(o: {
             before += f.bytes;
           }
           disk.commit(pack);
-          disk.remove(key, pack.version); // the old version stays usable until this moment
+          disk.remove(key, [pack.version]); // the old version stays usable until this moment
           job(key, null);
         } catch (e) {
           if (ctrl.signal.aborted) {
@@ -98,6 +103,8 @@ export function createPackStore(o: {
           reload();
         }
       },
+      unfinishedBytes: (pack) =>
+        get().installed.some((i) => i.pack.version === pack.version) ? 0 : disk.partialBytes(pack),
       pause(key) {
         const j = get().jobs[key];
         if (j) job(key, { ...j, state: 'paused' });

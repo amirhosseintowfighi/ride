@@ -56,6 +56,7 @@ describe('pack downloads', () => {
 
     const second = rangeServer([p]);
     const restarted = store(memoryDisk({ files: disk.files }), second.fetchImpl);
+    expect(restarted.getState().unfinishedBytes(p.pack)).toBe(2000); // the card offers «ادامه»
     await restarted.getState().download(p.pack);
     expect(second.ranges[0]).toBe('tiles.pmtiles bytes=2000-2499');
     expect(restarted.getState().installed).toHaveLength(1);
@@ -130,6 +131,21 @@ describe('pack downloads', () => {
       .download(v2.pack);
     expect(versions()).toEqual(['v2']);
     expect([...disk.files.keys()].some((k) => k.includes('/v1/'))).toBe(false);
+  });
+
+  it('clears the leftovers of a version the server has replaced', async () => {
+    const [v1, v2] = [fakePack('v1'), fakePack('v2')];
+    const disk = memoryDisk();
+    const cut = rangeServer([v1], (n) => {
+      if (n === 2) throw new TypeError('offline');
+    });
+    await store(disk, cut.fetchImpl).getState().download(v1.pack);
+    expect([...disk.files.keys()]).toEqual(['test-area/v1/tiles.pmtiles']);
+    const offline = rangeServer([v2], () => {
+      throw new TypeError('offline');
+    });
+    await store(disk, offline.fetchImpl).getState().download(v2.pack);
+    expect(disk.files.size).toBe(0);
   });
 
   it('removing during a download leaves nothing behind', async () => {

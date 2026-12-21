@@ -29,9 +29,9 @@ export function memoryDisk(
       };
     },
     commit: (p) => void files.set(`${dir(p)}pack.json`, Buffer.from(JSON.stringify(p))),
-    remove(region, keep) {
+    remove(region, keep = []) {
       for (const k of [...files.keys()])
-        if (k.startsWith(`${region}/`) && !(keep && k.startsWith(`${region}/${keep}/`)))
+        if (k.startsWith(`${region}/`) && !keep.some((v) => k.startsWith(`${region}/${v}/`)))
           files.delete(k);
     },
     partialBytes: (p) => p.files.reduce((n, f) => n + (files.get(dir(p) + f.name)?.length ?? 0), 0),
