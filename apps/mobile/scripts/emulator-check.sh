@@ -57,13 +57,18 @@ adb push "$pack" /data/local/tmp/spike.pmtiles >/dev/null
 adb shell "chmod 644 /data/local/tmp/spike.pmtiles; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/spike.pmtiles files/spike.pmtiles" ||
   fail "copy pack"
 
+(cd ../api && exec npx tsx scripts/serve-test-pack.ts 4000) >"$out/pack-server.txt" 2>&1 &
+server=$!
+export EXPO_PUBLIC_API_URL=http://localhost:4000
 CI=1 npx expo start --dev-client --port 8081 >"$out/metro.txt" 2>&1 &
 metro=$!
-trap 'kill $metro 2>/dev/null' EXIT
+trap 'kill $metro $server 2>/dev/null' EXIT
+wait_for 60 'pack server' curl -sf localhost:4000/packs || fail "pack server did not start"
 wait_for 90 metro curl -sf localhost:8081/status || fail "metro did not start"
 bundle="$(curl -sf -H 'expo-platform: android' -H 'accept: application/expo+json,application/json' localhost:8081/ | grep -oE '"url":"[^"]+\.bundle[^"]*"' | head -1 | cut -d'"' -f4)"
 log "bundle: $(curl -s -m 300 -o /dev/null -w '%{http_code} %{size_download} bytes in %{time_total}s' "$bundle")"
 adb reverse tcp:8081 tcp:8081
+adb reverse tcp:4000 tcp:4000
 
 adb logcat -c
 launch
@@ -88,13 +93,13 @@ run_checks() { # <auto> <screenshot> <expected check names...>
   logged 'RIDE_CHECK [a-z]* FAIL' && fail "a check failed"
   return 0
 }
-run_checks 1 2-checks rtl font fts map
+run_checks 1 2-checks rtl font fts pack sha256 map
 
 log "killing the app, then starting it again (still in airplane mode)"
 adb shell am force-stop "$pkg"
 adb logcat -c
 launch
 wait_for 240 'sign-in screen after restart' on_screen 'open-spike' || fail "no sign-in screen after restart"
-run_checks 2 3-after-restart rtl font fts map persist
+run_checks 2 3-after-restart rtl font fts pack sha256 map persist
 adb logcat -d >"$out/logcat.txt"
 log "all checks passed"
