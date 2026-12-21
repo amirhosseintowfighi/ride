@@ -204,7 +204,7 @@ When a real extract is available, run `import.sh`, build the real province pack,
 - **SHA-256** is ~70 lines of plain JS (`src/packs/sha256.ts`, tested against Node's crypto), because `expo-file-system` offers only MD5 and another dependency wasn't justified. Its speed on a phone is unmeasured; see `docs/manual-tests/M2b.md`.
 - **Downloads run only while the app is open.** Background downloading would need a native service. Leaving the app costs at most the current 1 MB.
 - **Index layout v2** adds `categories`, so filters have Persian names offline. The queries live in `@ride/shared` (`packIndex.ts`): the API tests run them on a real built file, the app on op-sqlite, read-only. A pack with another layout version is reported, not guessed at.
-- **Map:** the style reads only the pack file and bundled glyphs made from Vazirmatn (`assets/map`), so nothing is fetched at run time. One pack is shown at a time: the rider's choice, else the first. The OSM attribution is always on screen.
+- **Map:** the style reads only the pack file and bundled glyphs made from Vazirmatn (`assets/map`), so nothing is fetched at run time. The config plugin copies the glyphs for Android only: iOS still compiles, but its map would have no labels until the files are added to the Xcode project (not built or tested; Android first, D-003). One pack is shown at a time: the rider's choice, else the first. The OSM attribution is always on screen.
 - **Location** uses MapLibre's own manager and asks for permission only when the rider taps «موقعیت من». Background location is M5.
 - `expo-file-system` was approved in PLAN §9. No other dependency was added.
 - **Offline account:** the last known profile and garage are kept in `app.db` (op-sqlite) and wiped on sign-out.
