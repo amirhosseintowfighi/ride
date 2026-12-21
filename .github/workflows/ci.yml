@@ -49,4 +49,13 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm --filter @ride/api storage:init
+      - name: OSM/pack tools for the data pipeline test (osm2pgsql, osmium, go-pmtiles)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osm2pgsql osmium-tool postgresql-client
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: false
+      - run: go install github.com/protomaps/go-pmtiles@v1.31.2 && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: pnpm test:integration
+        env:
+          PMTILES_BIN: go-pmtiles

@@ -57,7 +57,7 @@ export function createProviders(
   return {
     storage,
     tiles:
-      config.TILE_PROVIDER === 'mock' ? new MockTileProvider(storage) : new PmtilesTileProvider(),
+      config.TILE_PROVIDER === 'mock' ? new MockTileProvider() : new PmtilesTileProvider(storage),
     geocoding:
       config.GEOCODING_PROVIDER === 'mock'
         ? new MockGeocodingProvider()

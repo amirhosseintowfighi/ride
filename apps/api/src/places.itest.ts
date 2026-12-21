@@ -130,6 +130,24 @@ describe('places', () => {
     ).rejects.toThrow(/Place_premium_needs_note_check/);
   });
 
+  it('editing an OSM-imported place claims it (source admin) but keeps the osmId', async () => {
+    const p = await newPlace();
+    await h.deps.prisma.place.update({
+      where: { id: p.id },
+      data: { source: 'osm', osmId: `node/${Date.now()}` },
+    });
+    const r = await h.app.inject({
+      method: 'PATCH',
+      url: `/admin/places/${p.id}`,
+      headers: editor,
+      payload: { openingHours: 'Mo-Su 00:00-24:00' },
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const row = await h.deps.prisma.place.findUniqueOrThrow({ where: { id: p.id } });
+    expect(row.source).toBe('admin');
+    expect(row.osmId).toMatch(/^node\/\d+$/);
+  });
+
   it('rejects a bbox that is too large and coordinates outside Iran', async () => {
     expect((await h.app.inject({ url: '/places?bbox=40,20,60,40' })).statusCode).toBe(400);
     const r = await h.app.inject({

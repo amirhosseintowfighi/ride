@@ -245,6 +245,8 @@ export const adminPlaceRoutes =
             where: { id: before.id },
             data: {
               ...updateFields(b),
+              // an edited OSM row becomes ours: the next OSM import won't overwrite it (osmId stays for attribution)
+              ...(before.source === 'osm' ? { source: 'admin' as const } : {}),
               ...(becameVerified ? { verifiedAt: new Date() } : {}),
               ...(b.verified === false ? { verifiedAt: null } : {}),
             },

@@ -219,6 +219,7 @@ export function tileContract(make: () => TileProvider) {
         expect(pack.bytes).toBeGreaterThanOrEqual(0);
         expect(pack.sha256).toMatch(/^[a-f0-9]{64}$/);
         expect(pack.minZoom).toBeLessThanOrEqual(pack.maxZoom);
+        expect(pack.files.reduce((n, f) => n + f.bytes, 0)).toBe(pack.bytes);
       }
     });
   });

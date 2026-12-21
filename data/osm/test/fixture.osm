@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC TEST FIXTURE for data/osm import tests. Not real data; never imported into an app DB.
+     Coordinates are arbitrary; names say «آزمون» (test). Province code IR-99 does not exist. -->
+<osm version="0.6" generator="hand-written">
+  <!-- OSM files are ordered: nodes, then ways, then relations (by id) -->
+  <node id="1" lat="36.0" lon="50.0" version="1"/>
+  <node id="2" lat="36.0" lon="50.2" version="1"/>
+  <node id="3" lat="36.2" lon="50.2" version="1"/>
+  <node id="4" lat="36.2" lon="50.0" version="1"/>
+  <node id="10" lat="36.10" lon="50.10" version="1">
+    <tag k="place" v="village"/><tag k="name" v="آزمون‌آباد"/><tag k="name:en" v="Azmunabad"/><tag k="population" v="1200"/>
+  </node>
+  <node id="11" lat="36.05" lon="50.05" version="1"><tag k="place" v="locality"/><tag k="name" v="not a settlement"/></node>
+  <node id="20" lat="36.11" lon="50.11" version="1">
+    <tag k="amenity" v="fuel"/><tag k="name" v="جایگاه آزمون"/><tag k="opening_hours" v="24/7"/>
+  </node>
+  <node id="21" lat="36.12" lon="50.12" version="1"><tag k="amenity" v="fuel"/></node>
+  <node id="22" lat="36.13" lon="50.13" version="1">
+    <tag k="amenity" v="hospital"/><tag k="name" v="Test Hospital"/><tag k="name:fa" v="بیمارستان آزمون"/><tag k="phone" v="+98 21 0000 0000"/>
+  </node>
+  <node id="30" lat="36.150" lon="50.150" version="1"/>
+  <node id="31" lat="36.150" lon="50.151" version="1"/>
+  <node id="32" lat="36.151" lon="50.151" version="1"/>
+  <node id="33" lat="36.151" lon="50.150" version="1"/>
+  <node id="40" lat="36.01" lon="50.01" version="1"/>
+  <node id="41" lat="36.19" lon="50.19" version="1"/>
+  <way id="100" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/></way>
+  <way id="300" version="1">
+    <nd ref="30"/><nd ref="31"/><nd ref="32"/><nd ref="33"/><nd ref="30"/>
+    <tag k="building" v="yes"/><tag k="amenity" v="restaurant"/><tag k="name" v="رستوران آزمون"/>
+  </way>
+  <way id="400" version="1"><nd ref="40"/><nd ref="41"/>
+    <tag k="highway" v="motorway"/><tag k="name" v="آزادراه آزمون"/><tag k="toll" v="yes"/><tag k="maxspeed" v="120"/><tag k="oneway" v="yes"/>
+  </way>
+  <way id="401" version="1"><nd ref="10"/><nd ref="20"/><tag k="highway" v="track"/><tag k="surface" v="gravel"/></way>
+  <way id="402" version="1"><nd ref="20"/><nd ref="22"/><tag k="highway" v="secondary"/><tag k="surface" v="asphalt"/><tag k="motorcycle" v="no"/></way>
+  <way id="403" version="1"><nd ref="11"/><nd ref="22"/><tag k="highway" v="footway"/></way>
+  <relation id="1000" version="1">
+    <member type="way" ref="100" role="outer"/>
+    <tag k="type" v="boundary"/><tag k="boundary" v="administrative"/><tag k="admin_level" v="4"/>
+    <tag k="ISO3166-2" v="IR-99"/><tag k="name" v="استان آزمون"/><tag k="name:en" v="Test Province"/>
+  </relation>
+</osm>

@@ -1,0 +1,59 @@
+import { z } from 'zod';
+import { normalizeFa } from './text';
+
+export const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/);
+
+/** Files every offline pack ships (D-035). */
+export const PACK_FILE_NAMES = ['tiles.pmtiles', 'index.sqlite'] as const;
+export const packFileNameSchema = z.enum(PACK_FILE_NAMES);
+
+export const packFileSchema = z.object({
+  name: packFileNameSchema,
+  /** exact size of the built file — never an estimate (D-004) */
+  bytes: z.number().int().positive(),
+  sha256: sha256Schema,
+  /** relative to the API base URL; supports HTTP Range for resumable downloads */
+  url: z.string(),
+});
+
+export const offlinePackSchema = z.object({
+  regionKey: z.string(),
+  nameFa: z.string(),
+  /** [minLon, minLat, maxLon, maxLat] */
+  bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  version: z.string(),
+  /** sum of the files' bytes */
+  bytes: z.number().int().positive(),
+  /** sha256 over the sorted "<sha256>  <name>" lines of the files: one id for the whole version */
+  sha256: sha256Schema,
+  minZoom: z.number().int().min(0),
+  maxZoom: z.number().int().max(15),
+  basemapBuild: z.string().nullable(),
+  osmDataAt: z.iso.datetime().nullable(),
+  builtAt: z.iso.datetime(),
+  attribution: z.string(),
+  files: z.array(packFileSchema).min(1),
+});
+export type OfflinePack = z.infer<typeof offlinePackSchema>;
+
+export const packCatalogSchema = z.object({
+  generatedAt: z.iso.datetime(),
+  packs: z.array(offlinePackSchema),
+});
+export type PackCatalog = z.infer<typeof packCatalogSchema>;
+
+/** Version of the index.sqlite layout; bump when columns change so old app builds can refuse. */
+export const PACK_INDEX_SCHEMA_VERSION = 1;
+
+/**
+ * Turn what a rider typed into an FTS5 MATCH expression for the pack index: the same
+ * `normalizeFa` the builder used, every word a prefix ("ماسو" finds «ماسوله»), all words required.
+ * Returns null when nothing searchable is left.
+ */
+export function ftsPrefixQuery(input: string): string | null {
+  const words = normalizeFa(input)
+    .replace(/["*^():{}[\]\\+\-.,،؛;!?؟]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+  return words.length ? words.map((w) => `"${w}"*`).join(' ') : null;
+}
