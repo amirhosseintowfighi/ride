@@ -1,3 +1,4 @@
+import type { Me } from '@ride/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,14 +14,18 @@ const RECONCILE_EVERY_MS = 30_000;
 // RTL is forced natively via app.json (expo-localization: supportsRTL/forcesRTL). Fonts are
 // embedded at build time by the expo-font config plugin (no runtime download).
 export default function RootLayout() {
-  const { api, queryClient } = getAppDeps();
+  const { api, queryClient, cache } = getAppDeps();
   const status = useSession((s) => s.status);
 
   useEffect(() => {
-    const onMe = (me: Parameters<Parameters<typeof reconcileSession>[1]>[0]) =>
-      queryClient.setQueryData(['me'], me);
+    const onMe = (me: Me) => queryClient.setQueryData(['me'], me);
     if (status === 'booting') void reconcileSession(api, onMe);
     if (status !== 'offline') return;
+    void cache.load().then(({ me, bikes }) => {
+      // only fill what this run hasn't fetched: the cache is older by definition
+      if (me && !queryClient.getQueryData(['me'])) queryClient.setQueryData(['me'], me);
+      if (bikes && !queryClient.getQueryData(['bikes'])) queryClient.setQueryData(['bikes'], bikes);
+    });
     const tick = () =>
       void reconcileSession(api, onMe).then((s) => {
         if (s === 'online') void queryClient.invalidateQueries();
@@ -31,7 +36,7 @@ export default function RootLayout() {
       clearInterval(timer);
       sub.remove();
     };
-  }, [status, api, queryClient]);
+  }, [status, api, queryClient, cache]);
 
   if (status === 'booting') {
     return (

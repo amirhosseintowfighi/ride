@@ -199,6 +199,16 @@ With no Iran extract, three routes were tried in the owner's order:
 
 When a real extract is available, run `import.sh`, build the real province pack, and unpublish `gilan-bbox`.
 
+**D-041: How packs work on the phone** (M2b)
+- **Download:** 1 MB `Range` requests appended to a file, so the file's size is the whole resume state. It survives a killed app, which `expo-file-system`'s own `DownloadTask` does not (its pause state lives in memory). Only `206` answers are written. A pack counts as installed only after both files match their sha256 and `pack.json` is written; an update replaces the old version only at that point.
+- **SHA-256** is ~70 lines of plain JS (`src/packs/sha256.ts`, tested against Node's crypto), because `expo-file-system` offers only MD5 and another dependency wasn't justified. Its speed on a phone is unmeasured; see `docs/manual-tests/M2b.md`.
+- **Downloads run only while the app is open.** Background downloading would need a native service. Leaving the app costs at most the current 1 MB.
+- **Index layout v2** adds `categories`, so filters have Persian names offline. The queries live in `@ride/shared` (`packIndex.ts`): the API tests run them on a real built file, the app on op-sqlite, read-only. A pack with another layout version is reported, not guessed at.
+- **Map:** the style reads only the pack file and bundled glyphs made from Vazirmatn (`assets/map`), so nothing is fetched at run time. One pack is shown at a time: the rider's choice, else the first. The OSM attribution is always on screen.
+- **Location** uses MapLibre's own manager and asks for permission only when the rider taps «موقعیت من». Background location is M5.
+- `expo-file-system` was approved in PLAN §9. No other dependency was added.
+- **Offline account:** the last known profile and garage are kept in `app.db` (op-sqlite) and wiped on sign-out.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

@@ -39,11 +39,11 @@ online ──request hits network error──▶ offline
 ## Data placement
 
 - **Refresh token:** `expo-secure-store` only (owner instruction). The access token stays in memory.
-- **Cached profile, bikes, trips and outbox:** the on-device SQLite database (op-sqlite). That arrives with the offline data layer in M2b, after the device spike. Until then offline mode shows the greeting without a name and no bike summary (that's what the app does today).
+- **Cached profile, bikes, trips and outbox:** the on-device SQLite database (op-sqlite). Profile and bikes are cached since M2b (`src/session/accountCache.ts`, wiped on sign-out). Trips and the outbox arrive with their features.
 
 ## Not done yet (tracked)
 
-1. Cache `me`, bikes and trips in SQLite so offline mode can show them (M2b).
+1. Cache trips in SQLite with trip planning (M3). Profile and bikes are done (M2b).
 2. Outbox and flush-on-reconcile (with ride recording, M4/M5).
 3. NetInfo-triggered reconcile, pending dependency approval.
 4. Device check: airplane-mode launch lands in offline mode (`docs/manual-tests/M1.md` item 14, updated).

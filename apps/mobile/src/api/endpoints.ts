@@ -2,11 +2,13 @@ import {
   meSchema,
   motorcycleModelSchema,
   otpRequestResponseSchema,
+  packCatalogSchema,
   tokenPairSchema,
   userMotorcycleSchema,
   type EmergencyContact,
   type Me,
   type MotorcycleModel,
+  type OfflinePack,
   type UserMotorcycle,
 } from '@ride/shared';
 import { z } from 'zod';
@@ -57,6 +59,11 @@ export function createApi(c: ApiClient) {
       return z
         .array(motorcycleModelSchema)
         .parse(await c.request('/motorcycle-models', {}, { auth: false }));
+    },
+    async packs(): Promise<OfflinePack[]> {
+      return packCatalogSchema
+        .pick({ packs: true })
+        .parse(await c.request('/packs', {}, { auth: false })).packs;
     },
     async bikes(): Promise<UserMotorcycle[]> {
       return z.array(userMotorcycleSchema).parse(await c.request('/me/motorcycles'));

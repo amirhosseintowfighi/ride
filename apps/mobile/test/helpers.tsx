@@ -2,7 +2,10 @@ import { QueryClient } from '@tanstack/react-query';
 import { renderRouter } from 'expo-router/testing-library';
 import path from 'node:path';
 import type { Api } from '../src/api/endpoints';
-import { setAppDeps } from '../src/AppContext';
+import { setAppDeps, type AppDeps } from '../src/AppContext';
+import { createPackStore } from '../src/packs/store';
+import type { AccountCache } from '../src/session/accountCache';
+import { memoryDisk } from './packs';
 import { useSession, type SessionStatus } from '../src/session/session';
 
 export const ME = {
@@ -47,11 +50,22 @@ export function fakeApi(over: Fns = {}): Api {
     updateMe: jest.fn(async (b: object) => ({ ...ME, ...b })),
     models: jest.fn(async () => [MODEL]),
     bikes: jest.fn(async () => []),
+    packs: jest.fn(async () => []),
     addBike: jest.fn(async () => ({})),
     updateBike: jest.fn(async () => ({})),
     deleteBike: jest.fn(async () => {}),
   };
   return { ...base, ...rest } as unknown as Api;
+}
+
+export function memoryCache(
+  data: Awaited<ReturnType<AccountCache['load']>> = { me: null, bikes: null },
+): AccountCache {
+  return {
+    load: async () => data,
+    save: async (key, value) => void Object.assign(data, { [key]: value }),
+    clear: async () => void Object.assign(data, { me: null, bikes: null }),
+  };
 }
 
 const APP_DIR = path.join(__dirname, '../src/app');
@@ -62,13 +76,22 @@ const APP_DIR = path.join(__dirname, '../src/app');
  */
 export async function renderApp(
   api: Api,
-  opts: { url?: string; status?: SessionStatus; me?: object } = {},
+  opts: { url?: string; status?: SessionStatus; me?: object; deps?: Partial<AppDeps> } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
   if (opts.me) queryClient.setQueryData(['me'], opts.me);
-  setAppDeps({ api, queryClient });
+  setAppDeps({
+    api,
+    queryClient,
+    packs: createPackStore({ disk: memoryDisk(), baseUrl: 'http://api' }),
+    openIndex: () => {
+      throw new Error('no pack in this test');
+    },
+    cache: memoryCache(),
+    ...opts.deps,
+  });
   useSession.setState({ status: opts.status ?? 'booting' });
   const r = await renderRouter(APP_DIR, { initialUrl: opts.url ?? '/' });
   return { queryClient, ...r };

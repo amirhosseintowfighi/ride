@@ -7,11 +7,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { searchPack } from '@ride/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrisma, type PrismaClient } from './db/client';
 import { buildPack } from './packs/build';
 import { publishCatalog } from './packs/catalog';
-import { searchIndexDb } from './packs/indexDb';
+import { openIndexDb } from './packs/indexDb';
 import { harness } from './test/harness';
 import { tmpDir } from './test/helpers';
 
@@ -25,6 +26,15 @@ const base = (process.env.DATABASE_URL ?? '').replace(/\?.*$/, '');
 const dbName = `ride_osm_it_${randomBytes(4).toString('hex')}`;
 const url = base.replace(/\/[^/]+$/, `/${dbName}`);
 const admin = base.replace(/\/[^/]+$/, '/postgres');
+
+const searchFile = async (path: string, q: string) => {
+  const { run, close } = openIndexDb(path);
+  try {
+    return await searchPack(run, q);
+  } finally {
+    close();
+  }
+};
 
 describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
   let prisma: PrismaClient;
@@ -165,11 +175,11 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
 
         const idx = join(tmpDir(), 'index.sqlite');
         writeFileSync(idx, files['index.sqlite']!);
-        expect(
-          searchIndexDb(idx, 'آزمون')
-            .map((x) => x.kind)
-            .sort(),
-        ).toEqual(['place', 'place', 'settlement']);
+        expect((await searchFile(idx, 'آزمون')).map((x) => x.kind).sort()).toEqual([
+          'place',
+          'place',
+          'settlement',
+        ]);
 
         // resumable: first bytes, then the rest with If-Range, reassembles to the same sha256
         const tiles = pack.files.find((f: { name: string }) => f.name === 'tiles.pmtiles');
@@ -277,7 +287,8 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
         expect(built.settlements).toBeGreaterThanOrEqual(first);
         const idx = join(workDir, 'test-area', 'index.sqlite');
         const qazvin = await byName('قزوین');
-        expect(searchIndexDb(idx, 'قزوين').map((x) => x.ref)).toContain(qazvin.osmId); // Arabic yeh
+        // typed with an Arabic yeh; the city itself comes first
+        expect((await searchFile(idx, 'قزوين'))[0]?.id).toBe(qazvin.osmId);
         const { packs } = (await h.app.inject({ url: '/packs' })).json();
         const pack = packs.find((p: { regionKey: string }) => p.regionKey === 'test-area');
         // data time comes from the basemap itself

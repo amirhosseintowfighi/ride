@@ -14,6 +14,8 @@ describe('HomeScreen', () => {
         offline={false}
         now={new Date('2026-12-20T10:00:00Z')}
         onOpenSpike={onOpenSpike}
+        onMap={noop}
+        onPacks={noop}
         onGarage={noop}
         onProfile={noop}
         onSignOut={noop}
@@ -34,12 +36,15 @@ describe('HomeScreen', () => {
         bikes={[]}
         offline
         onOpenSpike={noop}
+        onMap={noop}
+        onPacks={noop}
         onGarage={noop}
         onProfile={noop}
         onSignOut={noop}
       />,
     );
     expect(screen.getByTestId('offline-banner')).toBeTruthy();
+    expect(screen.getByTestId('open-map')).toBeTruthy();
     expect(screen.queryByTestId('open-garage')).toBeNull();
     expect(screen.queryByTestId('sign-out')).toBeNull();
   });

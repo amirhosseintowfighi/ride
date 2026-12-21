@@ -2,9 +2,15 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { PACK_INDEX_SCHEMA_VERSION } from '@ride/shared';
-import { describe, expect, it } from 'vitest';
-import { searchIndexDb, writeIndexDb } from './indexDb';
+import {
+  PACK_INDEX_SCHEMA_VERSION,
+  packCategories,
+  packIndexReadable,
+  packPlaces,
+  searchPack,
+} from '@ride/shared';
+import { afterAll, describe, expect, it } from 'vitest';
+import { openIndexDb, writeIndexDb } from './indexDb';
 import { fileDigest, packDigest } from './manifest';
 
 // test rows only — names of real places, coordinates approximate, nothing here is shipped
@@ -14,6 +20,10 @@ await writeIndexDb(path, {
   builtAt: new Date('2026-12-21T00:00:00Z'),
   osmDataAt: null,
   attribution: '© OpenStreetMap contributors (ODbL)',
+  categories: [
+    { key: 'hospital', nameFa: 'بیمارستان', icon: 'hospital', order: 2 },
+    { key: 'fuel', nameFa: 'پمپ‌بنزین', icon: 'fuel', order: 1 },
+  ],
   places: [
     {
       id: 'p1',
@@ -40,17 +50,62 @@ await writeIndexDb(path, {
       lat: 37.15,
       lon: 48.99,
     },
+    ...(
+      [
+        ['node/2', 'village', 'رشت‌آباد', null],
+        ['node/3', 'city', 'رشت', 679995],
+        ['node/4', 'village', 'رشت', null],
+        ['node/5', 'hamlet', 'کوی رشت', null],
+      ] as const
+    ).map(([osmId, kind, name, population]) => ({
+      osmId,
+      kind,
+      name,
+      nameFa: null,
+      nameEn: null,
+      population,
+      lat: 37,
+      lon: 49,
+    })),
   ],
 });
 
 describe('pack index.sqlite', () => {
-  it('finds settlements and places by prefix, whichever ی/ک spelling is typed', () => {
-    expect(searchIndexDb(path, 'ماسو')).toEqual([{ kind: 'settlement', ref: 'node/1' }]);
-    expect(searchIndexDb(path, 'masu')).toEqual([{ kind: 'settlement', ref: 'node/1' }]);
-    expect(searchIndexDb(path, 'بنزین کرج')).toEqual([{ kind: 'place', ref: 'p1' }]);
-    expect(searchIndexDb(path, 'بنزين كر')).toEqual([{ kind: 'place', ref: 'p1' }]);
-    expect(searchIndexDb(path, 'تبریز')).toEqual([]);
-    expect(searchIndexDb(path, '  ')).toEqual([]);
+  const { run, close } = openIndexDb(path);
+  afterAll(close);
+  const search = async (q: string) => (await searchPack(run, q)).map((h) => h.id);
+
+  it('finds settlements and places by prefix, whichever ی/ک spelling is typed', async () => {
+    expect(await search('ماسو')).toEqual(['node/1']);
+    expect(await search('masu')).toEqual(['node/1']);
+    expect(await search('بنزین کرج')).toEqual(['p1']);
+    expect(await search('بنزين كر')).toEqual(['p1']);
+    expect(await search('تبریز')).toEqual([]);
+    expect(await search('  ')).toEqual([]);
+  });
+
+  it('puts the exact name first, and the city before a village of the same name', async () => {
+    expect(await search('رشت')).toEqual(['node/3', 'node/4', 'node/2', 'node/5']);
+  });
+
+  it('serves the offline filters and places the app shows', async () => {
+    expect(await packIndexReadable(run)).toBe(true);
+    // the empty hospital category is not offered as a filter
+    expect((await packCategories(run)).map((c) => c.nameFa)).toEqual(['پمپ‌بنزین']);
+    expect(await packPlaces(run)).toEqual([
+      {
+        id: 'p1',
+        category: 'fuel',
+        name: 'پمپ بنزين كرج',
+        lat: 35.8,
+        lon: 51.0,
+        phone: null,
+        openingHours: null,
+        premium: false,
+        verified: false,
+        fuelTypes: ['regular'],
+      },
+    ]);
   });
 
   it('records its layout version and carries only public place fields', () => {

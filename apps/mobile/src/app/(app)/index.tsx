@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
-import { useApi } from '../../AppContext';
+import { useEffect } from 'react';
+import { getAppDeps, useApi } from '../../AppContext';
 import { secureTokenStore } from '../../auth/secureTokenStore';
 import { HomeScreen } from '../../HomeScreen';
 import { needsOnboarding, useSession } from '../../session/session';
@@ -15,6 +16,14 @@ export default function Home() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.me(), enabled: online });
   const bikes = useQuery({ queryKey: ['bikes'], queryFn: () => api.bikes(), enabled: online });
 
+  // keep the last known account for offline mode
+  useEffect(() => {
+    if (online && me.data) void getAppDeps().cache.save('me', me.data);
+  }, [online, me.data]);
+  useEffect(() => {
+    if (online && bikes.data) void getAppDeps().cache.save('bikes', bikes.data);
+  }, [online, bikes.data]);
+
   if (online && me.data && needsOnboarding(me.data)) {
     return <Redirect href={{ pathname: '/profile', params: { onboarding: '1' } }} />;
   }
@@ -23,11 +32,14 @@ export default function Home() {
       me={me.data ?? null}
       bikes={bikes.data ?? []}
       offline={!online}
+      onMap={() => router.push('/map')}
+      onPacks={() => router.push('/packs')}
       onGarage={() => router.push('/garage')}
       onProfile={() => router.push('/profile')}
       onOpenSpike={() => router.push('/spike')}
       onSignOut={async () => {
         await api.logout(await secureTokenStore.getRefresh());
+        await getAppDeps().cache.clear();
         qc.clear();
         setStatus('signedOut');
       }}
