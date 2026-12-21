@@ -150,6 +150,7 @@ The max term stops one brutal feature from averaging away. The weights are an **
 | Off-route handling | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
 | Ride recording, SOS, fuel log, hazard report | ✅ queued in outbox |
 | Weather | snapshot only, age shown |
+| Signed-in session | ✅ **v1 requirement** (D-029): with a stored refresh token, an offline launch opens offline mode, never sign-in. It reconciles when the API answers. See `docs/OFFLINE-SESSION.md` |
 
 ---
 

@@ -4,8 +4,10 @@ import { BigButton } from './BigButton';
 import { colors, type } from './theme';
 
 interface Props {
-  me: Me;
+  me: Me | null;
   bikes: UserMotorcycle[];
+  /** signed in, but the API can't be reached right now (D-029) */
+  offline: boolean;
   now?: Date;
   onGarage: () => void;
   onProfile: () => void;
@@ -16,6 +18,7 @@ interface Props {
 export function HomeScreen({
   me,
   bikes,
+  offline,
   now = new Date(),
   onGarage,
   onProfile,
@@ -29,32 +32,46 @@ export function HomeScreen({
       <Text style={[type.body, styles.muted]} testID="today">
         {formatJalaliDate(now)}
       </Text>
-      <Text style={type.title} testID="greeting">
-        {me.displayName ? `سلام ${me.displayName}` : 'سلام'}
-      </Text>
-      {bike ? (
-        <Text style={type.body} testID="active-bike">
-          {bike.nickname ?? `${bike.model.make} ${bike.model.model}`} · باک{' '}
-          {formatNumberFa(bike.tankL, { fractionDigits: 1 })} لیتر
-        </Text>
-      ) : (
-        <Text style={[type.body, styles.muted]}>هنوز موتوری در گاراژ نیست.</Text>
+      {offline && (
+        <View style={styles.offline} accessibilityRole="alert" testID="offline-banner">
+          <Text style={type.body}>
+            آفلاین هستی. وقتی دوباره به اینترنت وصل شوی، حسابت خودکار همگام می‌شود.
+          </Text>
+        </View>
       )}
+      <Text style={type.title} testID="greeting">
+        {me?.displayName ? `سلام ${me.displayName}` : 'سلام'}
+      </Text>
+      {!offline &&
+        (bike ? (
+          <Text style={type.body} testID="active-bike">
+            {bike.nickname ?? `${bike.model.make} ${bike.model.model}`} · باک{' '}
+            {formatNumberFa(bike.tankL, { fractionDigits: 1 })} لیتر
+          </Text>
+        ) : (
+          <Text style={[type.body, styles.muted]}>هنوز موتوری در گاراژ نیست.</Text>
+        ))}
       <View style={styles.spacer} />
-      <BigButton label="گاراژ" onPress={onGarage} testID="open-garage" />
-      <BigButton
-        label="پروفایل و همراه‌های اضطراری"
-        variant="secondary"
-        onPress={onProfile}
-        testID="open-profile"
-      />
+      {!offline && (
+        <>
+          <BigButton label="گاراژ" onPress={onGarage} testID="open-garage" />
+          <BigButton
+            label="پروفایل و همراه‌های اضطراری"
+            variant="secondary"
+            onPress={onProfile}
+            testID="open-profile"
+          />
+        </>
+      )}
       <BigButton
         label="آزمون‌های دستگاه"
         onPress={onOpenSpike}
         variant="secondary"
         testID="open-spike"
       />
-      <BigButton label="خروج از حساب" onPress={onSignOut} variant="secondary" testID="sign-out" />
+      {!offline && (
+        <BigButton label="خروج از حساب" onPress={onSignOut} variant="secondary" testID="sign-out" />
+      )}
     </View>
   );
 }
@@ -62,5 +79,6 @@ export function HomeScreen({
 const styles = StyleSheet.create({
   root: { flex: 1, padding: 24, paddingTop: 72, backgroundColor: colors.bg, gap: 12 },
   muted: { color: colors.muted },
+  offline: { borderRadius: 12, padding: 12, backgroundColor: '#FEF3C7' },
   spacer: { flex: 1 },
 });

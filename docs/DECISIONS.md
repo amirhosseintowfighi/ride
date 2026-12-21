@@ -96,17 +96,31 @@ In `apps/api/src/auth/rbac.ts`, `superadmin` implicitly has every permission. `e
 **D-025: The admin panel is a BFF with httpOnly cookies** (M1)
 Next.js server actions and Server Components call the API and keep tokens in `httpOnly`, `SameSite=Lax` cookies (`Secure` in production). No token reaches browser JS. Server Components that get a 401 bounce through `/session/refresh`.
 
-**D-026: The mobile navigator is a minimal zustand stack** (M1, needs approval before M2)
+**D-026: The mobile navigator is a minimal zustand stack** (M1; **superseded by D-030**)
 M1 has seven simple screens, so a tiny stack in `apps/mobile/src/nav/store.ts` (Android back pops) avoids a navigation dependency. The M2 map and ride screens need a real navigator. I propose **React Navigation 7 (native-stack)** or **expo-router**, and I'll ask before adding either.
 
-**D-027: Dependencies added in M1** (flag for owner)
+**D-027: Dependencies added in M1** (approved by owner)
 - `fastify-plugin` (api): official Fastify helper.
 - `server-only` (admin): build-time guard that keeps session code out of client bundles.
-- `expo-secure-store` (mobile): Expo first-party Keystore storage for the refresh token.
+- `expo-secure-store` (mobile): Expo first-party Keystore storage for the refresh token **only**. The access token stays in memory (approved).
 - `zustand` and `@tanstack/react-query` (mobile): both in the approved stack.
 
 **D-028: Catalog spec citations** (M1)
 Each seeded model cites a manufacturer spec page or brochure. The one exception is the R 1250 GS tank volume, which comes from a secondary source and is flagged in its notes. `massIncludesFuel` records whether the quoted mass includes fuel: KTM quotes mass without fuel. CdA, Crr and drivetrain efficiency are labelled engineering estimates (`paramSource: estimate`), not measurements.
+
+**D-029: A stored session survives being offline** (post-M1, owner requirement for v1)
+With a stored refresh token, an offline launch goes to limited offline mode, never to sign-in. Only a 401/403 from `/auth/refresh` ends the session. A network failure or 5xx keeps the rider in offline mode. While offline, the app retries every 30 s and on returning to the foreground, and reconciles when it gets through. The outbox is kept even if the session is rejected. Full design: `docs/OFFLINE-SESSION.md`.
+
+**D-030: Mobile navigation is expo-router** (supersedes D-026, owner decision)
+Reasons: deep links (trip, route and ride share slugs, later convoy join codes), typed routes, and it's the Expo default. The hand-rolled zustand stack is deleted; zustand now holds only the session state.
+- Routes live in `apps/mobile/src/app`. The `(auth)` group has `sign-in` and `verify`, with `anchor: 'sign-in'`. The `(app)` group has home, `profile`, `garage`, `garage/new` and `garage/[id]`. `spike` (the M0 device spike) is unguarded and linked from sign-in, so the spike needs no account or API.
+- `Stack.Protected` guards each group by session state, so a deep link while signed out lands on sign-in.
+- Typed routes: `pnpm --filter @ride/mobile generate` (`scripts/typed-routes.mjs`) writes `.expo/types/router.d.ts` without Metro, and `tsc` checks every href against the real route files. Verified: an unknown path fails typecheck.
+- Tests render the real route tree with `expo-router/testing-library`.
+- Dependencies (approved): `expo-router`, `expo-linking`, `react-native-screens`, `react-native-safe-area-context`. Also `expo-constants`, a required peer of `expo-router` and Expo first-party (flag for owner).
+
+**D-031: Jest timeouts** (post-M1)
+The global `testTimeout` is 10 s. The M1 CI timeout came from the first test in `screens.test.tsx`: the tests themselves take 20–200 ms, but the first render lazily requires and Babel-transforms expo-router, react-navigation and the screens. That took about 1.5 s locally and more than 5 s on a cold 2-core runner. A `beforeAll` warm-up in that file pays the cost once, with a 30 s limit for that hook only, so every test still runs under 10 s.
 
 ## Before store upload (checklist)
 Don't ship any of these by accident:
