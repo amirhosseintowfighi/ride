@@ -20,8 +20,10 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
     {},
   );
   const err = (n: string) => state.fieldErrors?.[n];
-  const d = (v: number | null | undefined, fallback = '') =>
-    v === null || v === undefined ? fallback : String(v);
+  const d = (v: unknown, fallback = '') => (v === null || v === undefined ? fallback : String(v));
+  // last submitted values win over the saved model: React resets the form after an action
+  const sv = state.values;
+  const val = <K extends keyof MotorcycleModel>(k: K): unknown => (sv ? sv[k] : model?.[k]);
 
   return (
     <div className="space-y-6">
@@ -30,13 +32,13 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
       <form action={formAction} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <fieldset disabled={readOnly || pending} className="contents">
           <Field label="سازنده" htmlFor="make" error={err('make')}>
-            <Input id="make" name="make" dir="ltr" defaultValue={model?.make} required />
+            <Input id="make" name="make" dir="ltr" defaultValue={d(val('make'))} required />
           </Field>
           <Field label="مدل" htmlFor="model" error={err('model')}>
-            <Input id="model" name="model" dir="ltr" defaultValue={model?.model} required />
+            <Input id="model" name="model" dir="ltr" defaultValue={d(val('model'))} required />
           </Field>
           <Field label="دسته" htmlFor="category" error={err('category')}>
-            <Select id="category" name="category" defaultValue={model?.category ?? 'adventure'}>
+            <Select id="category" name="category" defaultValue={d(val('category'), 'adventure')}>
               {Object.entries(CATEGORY_FA).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -53,7 +55,7 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
             <Select
               id="paramSource"
               name="paramSource"
-              defaultValue={model?.paramSource ?? 'estimate'}
+              defaultValue={d(val('paramSource'), 'estimate')}
             >
               <option value="estimate">تخمین مهندسی</option>
               <option value="manufacturer">داده‌ی سازنده</option>
@@ -73,7 +75,7 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
                 inputMode="decimal"
                 dir="ltr"
                 defaultValue={d(
-                  model?.[f.name],
+                  val(f.name),
                   f.name === 'reserveFraction'
                     ? '0.15'
                     : f.name === 'auxPowerW'
@@ -90,7 +92,7 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
             <input
               type="checkbox"
               name="massIncludesFuel"
-              defaultChecked={model?.massIncludesFuel ?? true}
+              defaultChecked={(val('massIncludesFuel') as boolean | undefined) ?? true}
             />
             وزن اعلام‌شده با سوخت است (وزن آماده‌ی حرکت)
           </label>
@@ -103,11 +105,11 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
               id="specSource"
               name="specSource"
               dir="ltr"
-              defaultValue={model?.specSource ?? ''}
+              defaultValue={d(val('specSource'))}
             />
           </Field>
           <Field label="یادداشت" htmlFor="notes" error={err('notes')}>
-            <Input id="notes" name="notes" defaultValue={model?.notes ?? ''} />
+            <Input id="notes" name="notes" defaultValue={d(val('notes'))} />
           </Field>
           {!readOnly && (
             <div className="md:col-span-2">

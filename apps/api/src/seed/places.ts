@@ -12,6 +12,9 @@
  * tiles/.../feature/FeatureId.java, commit 42ffaaa). Coordinates are Protomaps' point-on-surface
  * for areas, quantised to the z15 tile grid (≈ 0.3 m).
  * Anyone can check a row at https://www.openstreetmap.org/<osmId>.
+ * Verified 2026-12-21 against api.openstreetmap.org with `pnpm --filter @ride/api seed:verify`
+ * (data/osm/verify-seed.mts): all 85 exist with matching category and node position; 4 fuel
+ * station names had lost their Latin "CNG" in the tiles and were corrected to the OSM name.
  * Running data/osm/import.sh on a real extract later updates these rows in place (same osmId).
  *
  * Kind mapping (same as data/osm/ride.lua): fuel→fuel, hospital→hospital,
@@ -103,7 +106,7 @@ export const OSM_PLACE_SEED: OsmPlaceSeed[] = [
     osmId: 'way/647778788',
     categoryKey: 'fuel',
     kind: 'fuel',
-    name: 'جایگاه',
+    name: 'جایگاه CNG',
     nameEn: null,
     lat: 36.659388,
     lon: 51.43512,
@@ -243,7 +246,7 @@ export const OSM_PLACE_SEED: OsmPlaceSeed[] = [
     osmId: 'node/5837985378',
     categoryKey: 'fuel',
     kind: 'fuel',
-    name: 'جایگاه',
+    name: 'جایگاه CNG',
     nameEn: null,
     lat: 37.220872,
     lon: 49.324806,
@@ -373,7 +376,7 @@ export const OSM_PLACE_SEED: OsmPlaceSeed[] = [
     osmId: 'way/430233255',
     categoryKey: 'fuel',
     kind: 'fuel',
-    name: 'پمپ بنزین و جایگاه',
+    name: 'پمپ بنزین و جایگاه CNG',
     nameEn: null,
     lat: 36.931641,
     lon: 50.662617,
@@ -393,7 +396,7 @@ export const OSM_PLACE_SEED: OsmPlaceSeed[] = [
     osmId: 'way/686403530',
     categoryKey: 'fuel',
     kind: 'fuel',
-    name: 'جایگاه',
+    name: 'جایگاه CNG',
     nameEn: null,
     lat: 36.902367,
     lon: 50.691708,

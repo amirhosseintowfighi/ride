@@ -1,7 +1,7 @@
 # Data pipeline (optional to run)
 
-Everything here is **optional for development**: `pnpm db:seed` already loads 85 real OSM places
-(D-037). Run this pipeline to import a full extract and to build offline packs.
+Everything here is **optional for development**: `pnpm db:seed` already loads 85 real OSM places,
+checked against the OSM API (D-037). Run this pipeline to import a full extract and to build offline packs.
 
 Map data © OpenStreetMap contributors, **ODbL 1.0** (https://www.openstreetmap.org/copyright).
 Every app screen and pack that shows this data must carry that line. Packs carry it in
@@ -33,6 +33,12 @@ DATABASE_URL=postgresql://ride:ride_dev_only@localhost:5432/ride data/osm/import
 - `data/osm/merge.sql` upserts into the app tables. The rules are in D-034: idempotent, and admin-edited places are never overwritten.
 - The script prints row counts and the extract's replication timestamp, which is stored in `osm_import.import_meta` and copied into packs.
 - The test (`apps/api/src/data.itest.ts`) runs the whole script on the synthetic `data/osm/test/fixture.osm` in a throwaway database.
+
+## Verify the place seed against OSM
+```bash
+pnpm --filter @ride/api seed:verify
+```
+It fetches every seeded `osmId` from `api.openstreetmap.org` in 3 batched, read-only requests and checks that each element exists, that its name and category (`ride.lua` rules) match, and that each node is within 25 m. It exits 1 on any mismatch. Behind an HTTPS proxy, set `NODE_USE_ENV_PROXY=1` (Node's `fetch` ignores `HTTPS_PROXY` otherwise). Last result: 85/85 after correcting 4 names (D-037).
 
 ## 2. Offline packs (one per province)
 ```bash

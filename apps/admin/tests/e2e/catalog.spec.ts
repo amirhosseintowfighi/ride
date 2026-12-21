@@ -60,6 +60,10 @@ test('editor sees a clear validation error for an out-of-range value', async ({ 
   await page.getByRole('button', { name: 'افزودن مدل' }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('چند فیلد نامعتبر است');
   await expect(page.getByText('مقدار نامعتبر').first()).toBeVisible();
+  // regression: a rejected save keeps what the editor typed (React resets uncontrolled forms)
+  await expect(page.getByLabel('سازنده', { exact: true })).toHaveValue('E2EMake');
+  await expect(page.getByLabel('حجم باک (لیتر)')).toHaveValue('500');
+  await expect(page.getByLabel('بازده انتقال قدرت')).toHaveValue('0.5');
 });
 
 test('moderator can read the catalog but not change it', async ({ page }) => {

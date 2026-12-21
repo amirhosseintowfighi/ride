@@ -18,7 +18,8 @@
     "user:role": "tsx scripts/set-role.ts",
     "dev:reset-rate-limits": "tsx scripts/reset-rate-limits.ts",
     "storage:init": "tsx scripts/storage-init.ts",
-    "pack:build": "tsx scripts/build-pack.ts"
+    "pack:build": "tsx scripts/build-pack.ts",
+    "seed:verify": "tsx ../../data/osm/verify-seed.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1194.0",

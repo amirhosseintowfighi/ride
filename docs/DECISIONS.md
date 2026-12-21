@@ -159,14 +159,27 @@ Tiles come from Protomaps' public daily builds (`https://build.protomaps.com/<YY
 - For production, mirror the chosen build into our own storage and pass `--basemap <our URL>`, so the build does not depend on a foreign host.
 - `build-metadata.protomaps.dev` (the list of builds) is blocked from this environment, so the build id is passed explicitly with `--build`.
 
-**D-037: The seeded places are real OSM features read from the Protomaps basemap** (M2a)
-`download.geofabrik.de` resets the TLS connection from the build environment (an allowed host, so this is the remote end, not our proxy), so the Iran `.pbf` could not be fetched here. Instead, 85 named POIs were read from the `pois` layer of Protomaps build 20261220 (z15) for five areas: Rasht, Fuman, Masuleh, Ramsar and Chalus.
+**D-037: The seeded places are real OSM features read from the Protomaps basemap** (M2a; verified)
+The Iran `.pbf` could not be fetched from the build environment. Geofabrik fails with a reset, and the agent proxy reports `ws_closed_mid_exchange` (its tunnel to the egress proxy closes). That is a problem on our network path, not at Geofabrik; earlier notes blamed the remote end, which was wrong. `download.openstreetmap.fr` has no Iran extract, only the whole of Asia.
+
+Instead, 85 named POIs were read from the `pois` layer of Protomaps build 20261220 (z15) for five areas: Rasht, Fuman, Masuleh, Ramsar and Chalus.
 - Mix: 27 fuel, 23 hospitals, 11 repair, 14 lodging, 5 camps, 5 attractions.
 - OSM ids are decoded from the tile feature ids, `(type << 44) | id`, per `protomaps/basemaps` `FeatureId.java` (commit 42ffaaa).
-- Rows are `source=osm`, `verified=false`, and fuel types are empty. Provenance is in `apps/api/src/seed/places.ts`.
+- Rows are `source=osm`, `verified=false`, and fuel types are empty.
+- **Verified 2026-12-21** with `pnpm --filter @ride/api seed:verify` (`data/osm/verify-seed.mts`) against `api.openstreetmap.org`:
+  - all 85 elements exist and are visible;
+  - every category matches the `ride.lua` rules;
+  - every node is within 25 m of the seed point;
+  - 4 fuel-station names had lost their Latin "CNG" in the tiles (e.g. «جایگاه» instead of «جایگاه CNG») and were corrected to the OSM name. None were dropped.
+- Re-run the check before a release. It's read-only, takes 3 batched requests, and is not in CI because it depends on live data.
 - Running `import.sh` on a real extract updates the same rows by `osmId`.
-- Not verified: the decoded ids against openstreetmap.org (not reachable from here). That is item 1 of `docs/manual-tests/M2a.md`.
 - No rows are curated `source: seed` attractions yet: we don't invent them.
+
+**D-038: Old pack versions are not cleaned up yet** (deferred, owner decision)
+`pack:build` writes each version under an immutable prefix, `packs/<region>/<version>/`, and the catalogue points only at the newest one. Older versions answer 410 through the API, but their objects stay in storage. **TODO before launch:** a clean-up job that deletes a region's superseded versions after a grace period (proposal: 30 days, so downloads already in progress and CDN caches can finish), never the published version, with audit and a dry-run mode. Until then, delete old prefixes by hand if storage cost matters.
+
+**D-039: One branch and one pull request per milestone slice** (owner decision, from M2b on)
+Each slice (e.g. M2b, M3a) gets its own `claude/<slice>-…` branch and pull request into `main`. `main` was created at 02ac18d, the accepted M1 state. amirhosseintowfighi/ride#1 holds the post-M1 work and M2a.
 
 ## Before store upload (checklist)
 Don't ship any of these by accident:
