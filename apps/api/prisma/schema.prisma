@@ -533,9 +533,10 @@ model AuditLog {
 
 /// Province (admin_level=4) boundaries imported from OSM. Packs are cut along these.
 model Province {
-  /// ISO 3166-2 code from the OSM boundary, lowercased, e.g. "ir-01"
+  /// ISO 3166-2 code from the OSM boundary, lowercased, e.g. "ir-01"; or an area key, e.g. "gilan-bbox"
   key           String                                       @id
-  osmRelationId BigInt                                       @unique
+  /// null = an approximate rectangle (data/osm/import-area.sh), not an administrative boundary
+  osmRelationId BigInt?                                      @unique
   nameFa        String
   nameEn        String?
   /// [minLon, minLat, maxLon, maxLat] of the boundary

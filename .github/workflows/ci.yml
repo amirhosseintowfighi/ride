@@ -49,8 +49,8 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm --filter @ride/api storage:init
-      - name: OSM/pack tools for the data pipeline test (osm2pgsql, osmium, go-pmtiles)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osm2pgsql osmium-tool postgresql-client
+      - name: OSM/pack tools for the data pipeline test (osm2pgsql, osmium, GDAL, go-pmtiles)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osm2pgsql osmium-tool gdal-bin postgresql-client
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25'

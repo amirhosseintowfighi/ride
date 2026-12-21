@@ -1,6 +1,6 @@
 /**
  * OSM import pipeline (data/osm): osm2pgsql flex style + merge.sql on a SYNTHETIC fixture, in a
- * throwaway database so fixture rows never reach the dev DB. Needs osm2pgsql + psql on PATH
+ * throwaway database so fixture rows never reach the dev DB. Needs osm2pgsql, ogr2ogr + psql on PATH
  * (CI installs them). Locally it is skipped without them unless REQUIRE_DATA_TOOLS=1.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -17,7 +17,7 @@ import { tmpDir } from './test/helpers';
 
 const pmtiles = process.env.PMTILES_BIN ?? 'pmtiles';
 const haveTools =
-  ['osm2pgsql', 'psql'].every((t) => spawnSync(t, ['--version']).status === 0) &&
+  ['osm2pgsql', 'psql', 'ogr2ogr'].every((t) => spawnSync(t, ['--version']).status === 0) &&
   spawnSync(pmtiles, ['version']).status === 0;
 const required = process.env.REQUIRE_DATA_TOOLS === '1' || !!process.env.CI;
 const root = resolve(__dirname, '../../..');
@@ -41,7 +41,7 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
   beforeAll(() => {
     expect(
       haveTools,
-      'osm2pgsql, psql and pmtiles (or PMTILES_BIN) must be installed (REQUIRE_DATA_TOOLS/CI)',
+      'osm2pgsql, psql, ogr2ogr and pmtiles (or PMTILES_BIN) must be installed (REQUIRE_DATA_TOOLS/CI)',
     ).toBe(true);
     execFileSync('psql', [admin, '-q', '-c', `CREATE DATABASE ${dbName}`]);
     execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
@@ -213,6 +213,75 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
         expect((await h.app.inject({ url: tiles.url })).statusCode).toBe(410);
         expect((await h.app.inject({ url: '/packs/ir-99/x/tiles.pmtiles' })).statusCode).toBe(410);
         expect((await h.app.inject({ url: '/packs/ir-00/x/tiles.pmtiles' })).statusCode).toBe(404);
+      } finally {
+        await h.close();
+      }
+    },
+  );
+
+  it(
+    'builds an approximate-area pack from basemap tiles alone (no .osm.pbf), idempotently',
+    { timeout: 60_000 },
+    async () => {
+      const basemap = resolve(root, 'data/osm/test/basemap-fixture.pmtiles');
+      const importArea = (key: string) =>
+        execFileSync(
+          'bash',
+          [
+            resolve(root, 'data/osm/import-area.sh'),
+            basemap,
+            key,
+            'محدوده‌ی آزمون',
+            '49.9,36.0,50.2,36.3',
+          ],
+          { env: { ...process.env, DATABASE_URL: url, ZOOM: '10' }, stdio: 'pipe' },
+        ).toString();
+      const n = (out: string) => Number(/settlements in area (\d+)/.exec(out)?.[1]);
+      const first = n(importArea('test-area'));
+      expect(first).toBeGreaterThan(5);
+      expect(n(importArea('test-area'))).toBe(first);
+      expect(() => importArea('ir-01')).toThrow(); // ISO keys are for real boundaries only
+
+      const area = await prisma.province.findUniqueOrThrow({ where: { key: 'test-area' } });
+      expect(area).toMatchObject({ osmRelationId: null, bbox: [49.9, 36, 50.2, 36.3] });
+      const byName = async (name: string) =>
+        prisma.settlement.findFirstOrThrow({ where: { name } });
+      expect(await byName('بیدستان')).toMatchObject({
+        osmId: 'node/820252454', // tile feature id minus the (1 << 44) node marker
+        kind: 'town',
+        nameEn: 'Bidestan',
+        population: 18060,
+        provinceKey: null, // a bbox says nothing about the province
+      });
+      // Protomaps writes 2000 for a village with no population tag: unknown stays unknown
+      expect((await byName('لیا')).population).toBeNull();
+      // the full import's row is not downgraded by tile data
+      expect(await prisma.settlement.findUnique({ where: { osmId: 'node/10' } })).toMatchObject({
+        provinceKey: 'ir-99',
+      });
+
+      const h = await harness({ DATABASE_URL: url, TILE_PROVIDER: 'pmtiles' });
+      try {
+        const workDir = tmpDir();
+        const built = await buildPack({
+          prisma: h.deps.prisma,
+          storage: h.deps.providers.storage,
+          regionKey: 'test-area',
+          basemap,
+          basemapBuild: '20261220',
+          maxZoom: 10,
+          workDir,
+          pmtilesBin: pmtiles,
+          publish: true,
+        });
+        expect(built.settlements).toBeGreaterThanOrEqual(first);
+        const idx = join(workDir, 'test-area', 'index.sqlite');
+        const qazvin = await byName('قزوین');
+        expect(searchIndexDb(idx, 'قزوين').map((x) => x.ref)).toContain(qazvin.osmId); // Arabic yeh
+        const { packs } = (await h.app.inject({ url: '/packs' })).json();
+        const pack = packs.find((p: { regionKey: string }) => p.regionKey === 'test-area');
+        // data time comes from the basemap itself
+        expect(new Date(pack.osmDataAt).toISOString()).toBe('2026-12-20T04:00:00.000Z');
       } finally {
         await h.close();
       }

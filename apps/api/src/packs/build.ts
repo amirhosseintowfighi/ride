@@ -50,7 +50,9 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
     { key: string; nameFa: string; bbox: number[]; geojson: string | null }[]
   >`SELECT key, "nameFa", bbox, ST_AsGeoJSON(geom) AS geojson FROM "Province" WHERE key = ${o.regionKey}`;
   if (!province)
-    throw new Error(`province ${o.regionKey} not found — run data/osm/import.sh first`);
+    throw new Error(
+      `region ${o.regionKey} not found — run data/osm/import.sh or import-area.sh first`,
+    );
   if (!province.geojson) throw new Error(`province ${o.regionKey} has no boundary geometry`);
 
   const dir = join(o.workDir, o.regionKey);
@@ -67,7 +69,7 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
     { maxBuffer: 16 * 1024 * 1024 },
   );
 
-  // 2. index: places inside the boundary + settlements of the province
+  // 2. index: places and settlements inside the boundary (by geometry, so areas work too)
   const places = await prisma.$queryRaw<IndexPlace[]>`
     SELECT p.id, p."categoryKey", p.name, p."nameEn", ST_Y(p.point) AS lat, ST_X(p.point) AS lon,
            p.phone, p."openingHours", p.premium, p.verified,
@@ -79,7 +81,9 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
   const settlements = await prisma.$queryRaw<IndexSettlement[]>`
     SELECT "osmId", kind::text, name, "nameFa", "nameEn", population,
            ST_Y(point) AS lat, ST_X(point) AS lon
-    FROM "Settlement" WHERE "provinceKey" = ${o.regionKey} AND point IS NOT NULL
+    FROM "Settlement"
+    WHERE point IS NOT NULL
+      AND ST_Intersects(point, (SELECT geom FROM "Province" WHERE key = ${o.regionKey}))
     ORDER BY "osmId"`;
   const osmDataAt = await importedDataAt(prisma);
   const index = join(dir, 'index.sqlite');

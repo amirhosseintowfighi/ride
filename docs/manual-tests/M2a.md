@@ -31,6 +31,10 @@ report. None of it is claimed here.
 ## (b) Manual checks (not verifiable in the container)
 1. [x] **Seed OSM ids.** Done 2026-12-21 with `seed:verify` against the live OSM API: 85/85 exist and match, after correcting 4 names (D-037). Re-run it before a release.
 2. [ ] **Real import.** In WSL, download the Iran extract (`data/README.md` §1) and run `import.sh`. Expect about 31 provinces, thousands of settlements and roads, and an OSM data timestamp. Note the run time.
-3. [ ] **Real pack (Gilan).** **Blocked here:** it needs the OSM import (boundary and settlements), and the extract can't be downloaded from the build environment (D-037). Steps: `pack:build -- --region <Gilan key> --build <recent build>`, without `--publish`. Record bytes and sha256 per file, run time, and `index.sqlite` place/settlement counts. Then `--publish` and fetch `GET /packs`.
+3. [x] **Real pack (Gilan area).** Done 2026-12-21 in the container, as an approximate rectangle, not the province boundary (D-040). Build 20261220, z0–14, version `20261221-ea72eb29`, 17,020,693 bytes, pack sha256 `ea72eb29b972b1ba1789011e5d3c6c0276df6a4746e0c480fe3789172beb990d`, 61 places, 2,975 settlements, about 20 s in total.
+   - `tiles.pmtiles`: 16,418,581 bytes, `2e5eaf4c28a1dc7e0eecc662e8df683b15e8551cce0631280556ba2582833706`
+   - `index.sqlite`: 602,112 bytes, `692d170cb0d2e9f4b2b429f87ef1e1ce3074681b30009d580d8eabd8431ce3e7` (contains the build time, so a rebuild gets a new hash)
+   - Published locally and fetched through `GET /packs`; a download cut at 5 MB and resumed matched the sha256.
+   - [ ] Still open: the same with the real province boundary, after item 2.
 4. [ ] **ArvanCloud.** Set `STORAGE_PROVIDER=s3` with real ArvanCloud credentials (not committed), run `storage:init`, upload a photo in the admin, and download a pack file through `/packs/...` with `curl -r 0-99`.
 5. [ ] **Admin look.** Check RTL layout of the places, moderation and category pages on a laptop screen.

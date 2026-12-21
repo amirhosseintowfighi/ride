@@ -40,9 +40,13 @@ const prisma = createPrisma(config.DATABASE_URL);
 const { storage } = createProviders(config);
 try {
   const regions = a.all
-    ? (await prisma.province.findMany({ select: { key: true }, orderBy: { key: 'asc' } })).map(
-        (p) => p.key,
-      )
+    ? (
+        await prisma.province.findMany({
+          where: { osmRelationId: { not: null } }, // real provinces; areas must be named explicitly
+          select: { key: true },
+          orderBy: { key: 'asc' },
+        })
+      ).map((p) => p.key)
     : (a.region ?? []);
   if (!regions.length) throw new Error('give --region <key> (repeatable) or --all');
   for (const regionKey of regions) {

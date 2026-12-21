@@ -160,7 +160,7 @@ Tiles come from Protomaps' public daily builds (`https://build.protomaps.com/<YY
 - `build-metadata.protomaps.dev` (the list of builds) is blocked from this environment, so the build id is passed explicitly with `--build`.
 
 **D-037: The seeded places are real OSM features read from the Protomaps basemap** (M2a; verified)
-The Iran `.pbf` could not be fetched from the build environment. Geofabrik fails with a reset, and the agent proxy reports `ws_closed_mid_exchange` (its tunnel to the egress proxy closes). That is a problem on our network path, not at Geofabrik; earlier notes blamed the remote end, which was wrong. `download.openstreetmap.fr` has no Iran extract, only the whole of Asia.
+The Iran `.pbf` could not be fetched from the build environment (later attempts and what worked instead: D-040). Geofabrik fails with a reset, and the agent proxy reports `ws_closed_mid_exchange` (its tunnel to the egress proxy closes). That is a problem on our network path, not at Geofabrik; earlier notes blamed the remote end, which was wrong. `download.openstreetmap.fr` has no Iran extract, only the whole of Asia.
 
 Instead, 85 named POIs were read from the `pois` layer of Protomaps build 20261220 (z15) for five areas: Rasht, Fuman, Masuleh, Ramsar and Chalus.
 - Mix: 27 fuel, 23 hospitals, 11 repair, 14 lodging, 5 camps, 5 attractions.
@@ -180,6 +180,24 @@ Instead, 85 named POIs were read from the `pois` layer of Protomaps build 202612
 
 **D-039: One branch and one pull request per milestone slice** (owner decision, from M2b on)
 Each slice (e.g. M2b, M3a) gets its own `claude/<slice>-…` branch and pull request into `main`. `main` was created at 02ac18d, the accepted M1 state. amirhosseintowfighi/ride#1 holds the post-M1 work and M2a.
+
+**D-040: The Gilan pack is a rectangle built from basemap tiles alone** (owner-ordered fallback, 2026-12-21)
+With no Iran extract, three routes were tried in the owner's order:
+| Route | Result |
+|---|---|
+| a. Resumable `curl -C -` loop on Geofabrik | Failed: 57 attempts in 8 minutes, 0 bytes, every one reset at connect |
+| b. Overpass, one 0.25° settlements-only query | Failed: 6 attempts, all reset at connect, so smaller tiles can't help |
+| c. Protomaps range requests | **Works**: tiles in 10 s, settlements in 12 s |
+
+`data/osm/import-area.sh` reads settlements out of the basemap's `places` layer with GDAL and `pack:build` does the rest. What to know about such a pack:
+- **It is not the province.** The region key is `gilan-bbox`, the name «گیلان (محدوده‌ی تقریبی)», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
+- **Populations:** Protomaps writes a filler (5000 city, 10000 town, 2000 village, 200 hamlet) when OSM has none. We store those as unknown.
+- **Places** are only the verified seed (D-037), not every POI in the area. Roads for routing are not imported.
+- Pack settlements are now selected by geometry, not `provinceKey`. Rows from a full import are never overwritten by tile data.
+- Spot check: 9 settlements (including رشت and ماسوله) were read one by one from the OSM API; id, name, kind, population and position all matched.
+- GDAL 3.8 can't read multi-zoom extracts ("Non increasing tile_id", though `pmtiles verify` passes), so the script cuts a single zoom first.
+
+When a real extract is available, run `import.sh`, build the real province pack, and unpublish `gilan-bbox`.
 
 ## Before store upload (checklist)
 Don't ship any of these by accident:
