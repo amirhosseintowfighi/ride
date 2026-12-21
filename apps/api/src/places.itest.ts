@@ -148,6 +148,16 @@ describe('places', () => {
     expect(row.osmId).toMatch(/^node\/\d+$/);
   });
 
+  it('the seeded OSM places are served by bbox (CI runs db:seed first)', async () => {
+    const r = await h.app.inject({
+      url: '/places?bbox=49.54,37.24,49.64,37.31&category=fuel,hospital',
+    });
+    expect(r.statusCode).toBe(200);
+    const osm = r.json().filter((p: { source: string }) => p.source === 'osm');
+    expect(osm.length).toBeGreaterThanOrEqual(10); // Rasht: fuel + hospitals from the seed
+    expect(osm.every((p: { verified: boolean }) => !p.verified)).toBe(true);
+  });
+
   it('rejects a bbox that is too large and coordinates outside Iran', async () => {
     expect((await h.app.inject({ url: '/places?bbox=40,20,60,40' })).statusCode).toBe(400);
     const r = await h.app.inject({

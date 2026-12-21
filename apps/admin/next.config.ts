@@ -5,6 +5,8 @@ const config: NextConfig = {
   transpilePackages: ['@ride/shared'],
   // no telemetry/network calls needed at runtime; fonts are bundled locally
   poweredByHeader: false,
+  // place photos go through a Server Action; the API caps uploads at 10 MB (PHOTO_MAX_BYTES)
+  experimental: { serverActions: { bodySizeLimit: '11mb' } },
 };
 
 export default config;

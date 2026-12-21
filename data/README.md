@@ -1,0 +1,56 @@
+# Data pipeline (optional to run)
+
+Everything here is **optional for development**: `pnpm db:seed` already loads 85 real OSM places
+(D-037). Run this pipeline to import a full extract and to build offline packs.
+
+Map data © OpenStreetMap contributors, **ODbL 1.0** (https://www.openstreetmap.org/copyright).
+Every app screen and pack that shows this data must carry that line. Packs carry it in
+`index.sqlite` (`meta.attribution`) and in the catalogue.
+
+## Tools
+| Tool | Version used | Install (Ubuntu / WSL) |
+|---|---|---|
+| osm2pgsql | 1.11 (flex output) | `sudo apt-get install osm2pgsql` |
+| osmium-tool | 1.16 | `sudo apt-get install osmium-tool` |
+| psql | 16 | `sudo apt-get install postgresql-client` |
+| go-pmtiles | v1.31.2 | `go install github.com/protomaps/go-pmtiles@v1.31.2` (binary: `go-pmtiles`, set `PMTILES_BIN=go-pmtiles`) |
+
+On Windows, run these in WSL. The API and DB from the quick start are reachable at `localhost`.
+
+## 1. OSM import (provinces, settlements, roads, places)
+```bash
+curl -fLO https://download.geofabrik.de/asia/iran-latest.osm.pbf
+```
+```bash
+curl -fLO https://download.geofabrik.de/asia/iran-latest.osm.pbf.md5 && md5sum -c iran-latest.osm.pbf.md5
+```
+For production, copy the file into our own storage first and import from there (owner rule: mirror
+foreign assets). Then:
+```bash
+DATABASE_URL=postgresql://ride:ride_dev_only@localhost:5432/ride data/osm/import.sh iran-latest.osm.pbf
+```
+- `data/osm/ride.lua` is the osm2pgsql flex style. It writes staging tables in schema `osm_import`.
+- `data/osm/merge.sql` upserts into the app tables. The rules are in D-034: idempotent, and admin-edited places are never overwritten.
+- The script prints row counts and the extract's replication timestamp, which is stored in `osm_import.import_meta` and copied into packs.
+- The test (`apps/api/src/data.itest.ts`) runs the whole script on the synthetic `data/osm/test/fixture.osm` in a throwaway database.
+
+## 2. Offline packs (one per province)
+```bash
+pnpm --filter @ride/api pack:build -- --region ir-01 --build 20261220 --maxzoom 14
+```
+```bash
+pnpm --filter @ride/api pack:build -- --all --build 20261220 --publish
+```
+- `--build` is a Protomaps daily build id: tiles come from `https://build.protomaps.com/<build>.pmtiles` by HTTP range requests, never the whole planet. Use `--basemap <url-or-path>` for our own mirror.
+- Each pack gets `tiles.pmtiles` (cut to the province boundary) and `index.sqlite` (places and settlements with an FTS5 index). Both have exact sizes and sha256 (D-035).
+- Without `--publish`, files are uploaded and the DB row is written, but the pack is hidden from `GET /packs`. Use that to check a pack before riders see it.
+- The packs are written to `STORAGE_PROVIDER` (local dir or S3). With `TILE_PROVIDER=pmtiles` the API lists them at `GET /packs`.
+- Province keys come from the OSM import (`ir-01` … `ir-31`, from `ISO3166-2`). `SELECT key, "nameFa" FROM "Province"` lists them.
+
+Size note: a z15 extract of central Rasht alone is about 2.9 MB, so a whole province at z14 is likely
+tens of MB. Measure with `go-pmtiles extract … --dry-run` before choosing `--maxzoom`.
+I have not measured a full province here, because there was no extract (D-037).
+
+## Fixtures
+- `data/osm/test/fixture.osm` is **synthetic** (province IR-99 «استان آزمون», which does not exist).
+- `data/osm/test/basemap-fixture.pmtiles` is a real 4-tile cut (z9–10, 116 KB) of Protomaps build 20261220 over the fixture square (50.0–50.2 E, 36.0–36.2 N). © OpenStreetMap contributors (ODbL), tiles by Protomaps.

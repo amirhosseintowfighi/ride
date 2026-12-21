@@ -122,6 +122,52 @@ Reasons: deep links (trip, route and ride share slugs, later convoy join codes),
 **D-031: Jest timeouts** (post-M1)
 The global `testTimeout` is 10 s. The M1 CI timeout came from the first test in `screens.test.tsx`: the tests themselves take 20–200 ms, but the first render lazily requires and Babel-transforms expo-router, react-navigation and the screens. That took about 1.5 s locally and more than 5 s on a cold 2-core runner. A `beforeAll` warm-up in that file pays the cost once, with a 30 s limit for that hook only, so every test still runs under 10 s.
 
+**D-032: S3-compatible dev storage is versitygw, not MinIO** (M2a)
+The `minio/minio` image is no longer on Docker Hub, and MinIO's repo has had no commits since February 2026. `infra/docker-compose.yml` and CI run `versity/versitygw:v1.12.0` (Apache-2.0, POSIX backend) on port 7070. The S3 contract test runs against it. Production targets ArvanCloud Object Storage with the same `S3StorageProvider` (path-style, `S3_*` env). Local dev still defaults to `STORAGE_PROVIDER=local`, so the quick start needs no bucket.
+
+**D-033: Place photos are re-encoded and stripped of EXIF/GPS on upload** (M2a)
+Each upload (JPEG/PNG/WebP/AVIF, ≤ 10 MB) is decoded by `sharp`, auto-rotated, resized to ≤ 2048 px and re-encoded as JPEG. sharp drops all metadata by default, so camera, GPS and EXIF data never reach storage; an integration test checks this. A DB-backed job (`photo.thumbnails`) writes 320 px and 1024 px WebP renditions. Photos start `pending`. Riders see a photo only once a moderator approves it, and a rejection needs a reason (DB CHECK).
+
+**D-034: OSM import rules** (M2a)
+`data/osm/import.sh` (osm2pgsql flex + `merge.sql`) is idempotent.
+- Provinces: `admin_level=4` relations with `ISO3166-2=IR-*`, keyed `ir-NN`.
+- Settlements: city, town, village and hamlet nodes.
+- Roads: drivable classes. Surface is normalised to paved/unpaved/unknown.
+- `motorcycleBanned` is set for motorways (آزادراه; motorcycles are banned there, D-009) and for `motorcycle=no`.
+- POIs: named only, mapped to our categories the same way in `ride.lua` and in the seed.
+- Fuel stations get **empty** fuel types (unknown, D-012).
+- An admin edit turns an OSM row into `source=admin`. The import then never overwrites it, and `osmId` is kept for attribution.
+
+**D-035: Offline packs** (M2a; device side is M2b)
+One pack per province holds two files, both with exact byte sizes and sha256:
+- `tiles.pmtiles`: z0–14, cut from the Protomaps daily planet build with `pmtiles extract --region=<province boundary>`.
+- `index.sqlite`: public place fields plus settlements, and an FTS5 `search` table over `normalizeFa(names)`. The app must query it with `ftsPrefixQuery` from `@ride/shared`.
+
+How versions are published and served:
+- The pack's sha256 is the sha256 of the sorted `"<sha256>  <name>"` lines. Its version is `<YYYYMMDD>-<sha8>`, and keys are immutable: `packs/<region>/<version>/<file>`.
+- `pack:build` uploads the files, switches the `OfflinePack` row in one transaction and rewrites `packs/catalog.json`.
+- `PmtilesTileProvider` serves that catalogue at `GET /packs`. Files are served at `GET|HEAD /packs/:region/:version/:name` with `Range`, `If-Range` and `ETag` (= sha256) for resumable downloads. A superseded version answers 410, so the app re-reads the catalogue.
+- In production an ArvanCloud CDN sits in front, and this route is its origin.
+
+Not yet done:
+- Old versions' objects are not deleted automatically. That is a manual clean-up for now.
+- The map style, glyphs and sprites must be bundled in the app or mirrored on our storage (owner rule: no foreign runtime assets). That is M2b.
+
+**D-036: Basemap source and mirroring** (M2a)
+Tiles come from Protomaps' public daily builds (`https://build.protomaps.com/<YYYYMMDD>.pmtiles`, ODbL data). `pack:build` reads one with HTTP range requests, so the planet file is never downloaded whole.
+- Verified here: a Rasht z15 bbox is about 2.9 MB in 5 s, and the CI fixture is a 4-tile z9–10 cut.
+- For production, mirror the chosen build into our own storage and pass `--basemap <our URL>`, so the build does not depend on a foreign host.
+- `build-metadata.protomaps.dev` (the list of builds) is blocked from this environment, so the build id is passed explicitly with `--build`.
+
+**D-037: The seeded places are real OSM features read from the Protomaps basemap** (M2a)
+`download.geofabrik.de` resets the TLS connection from the build environment (an allowed host, so this is the remote end, not our proxy), so the Iran `.pbf` could not be fetched here. Instead, 85 named POIs were read from the `pois` layer of Protomaps build 20261220 (z15) for five areas: Rasht, Fuman, Masuleh, Ramsar and Chalus.
+- Mix: 27 fuel, 23 hospitals, 11 repair, 14 lodging, 5 camps, 5 attractions.
+- OSM ids are decoded from the tile feature ids, `(type << 44) | id`, per `protomaps/basemaps` `FeatureId.java` (commit 42ffaaa).
+- Rows are `source=osm`, `verified=false`, and fuel types are empty. Provenance is in `apps/api/src/seed/places.ts`.
+- Running `import.sh` on a real extract updates the same rows by `osmId`.
+- Not verified: the decoded ids against openstreetmap.org (not reachable from here). That is item 1 of `docs/manual-tests/M2a.md`.
+- No rows are curated `source: seed` attractions yet: we don't invent them.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

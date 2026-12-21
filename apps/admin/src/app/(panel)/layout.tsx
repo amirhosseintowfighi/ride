@@ -28,6 +28,12 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Link href="/catalog" className="text-sm hover:underline">
             کاتالوگ موتورسیکلت
           </Link>
+          <Link href="/places" className="text-sm hover:underline">
+            مکان‌ها
+          </Link>
+          <Link href="/moderation" className="text-sm hover:underline">
+            بررسی عکس‌ها
+          </Link>
           <span className="ms-auto text-sm text-zinc-500" data-testid="whoami">
             {me.displayName ?? (
               <span dir="ltr">{toPersianDigits(`0${me.phoneE164.slice(3)}`)}</span>

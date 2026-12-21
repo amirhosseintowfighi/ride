@@ -11,7 +11,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `CORS_ORIGINS` | `http://localhost:3000` | api | comma-separated |
 | `DATABASE_URL` | — (**required**) | api, prisma | PostGIS; matches `infra/docker-compose.yml` |
 | `REDIS_URL` | `redis://localhost:6379` | api | |
-| `TILE_PROVIDER` | `mock` | api | `mock` \| `pmtiles` (M2) |
+| `TILE_PROVIDER` | `mock` | api | `mock` (empty pack list) \| `pmtiles` (reads `packs/catalog.json` from storage, written by `pack:build`; D-035) |
 | `GEOCODING_PROVIDER` | `mock` | api | `mock` \| `neshan` (M2) — `neshan` requires `NESHAN_API_KEY` |
 | `ROUTING_PROVIDER` | `mock` | api | `mock` \| `neshan` (M3) — `neshan` requires `NESHAN_API_KEY` |
 | `ELEVATION_PROVIDER` | `mock` | api | `mock` \| `open-meteo` (M3) |
@@ -19,14 +19,17 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `WEATHER_PROVIDER` | `mock` | api | `mock` \| `open-meteo` (M3). **Free tier: non-commercial only (pre-launch blocker)** |
 | `NOTIFICATION_PROVIDER` | `mock` | api | `mock` \| `kavenegar` (M1) — `kavenegar` requires `KAVENEGAR_API_KEY` |
 | `PAYMENT_PROVIDER` | `mock` | api | `mock` \| `zarinpal` (post-v1) |
-| `STORAGE_PROVIDER` | `local` | api | `local` \| `s3` (M2) |
+| `STORAGE_PROVIDER` | `local` | api | `local` \| `s3` (versitygw in dev, ArvanCloud in production; run `pnpm --filter @ride/api storage:init` once) |
 | `MOCK_WEATHER_SCENARIO` | `fair` | api | `fair` \| `windy` \| `storm` — demo the weather alert UI |
 | `MOCK_PAYMENT_MODE` | `succeed` | api | `succeed` \| `fail` |
 | `LOCAL_STORAGE_DIR` | `storage` | api | relative to `apps/api` |
 | `NESHAN_API_KEY` | empty | api | secret |
 | `KAVENEGAR_API_KEY` / `KAVENEGAR_OTP_TEMPLATE` | empty | api | secret / template name |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com` | api | point at a self-hosted instance later |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | empty | api | ArvanCloud Object Storage or MinIO; keys are secret |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | dev values in `.env.example` (local versitygw on :7070) | api | required when `STORAGE_PROVIDER=s3`; the secret is **secret**, and production refuses the `dev_only` value |
+| `JOB_WORKER` | `true` | api | run the background job worker (photo thumbnails) in this API process; set `false` on extra replicas or in tests |
+| `PMTILES_BIN` | `pmtiles` | `pack:build`, data itest | path or name of the go-pmtiles binary (`go install github.com/protomaps/go-pmtiles@v1.31.2` installs it as `go-pmtiles`) |
+| `REQUIRE_DATA_TOOLS` | unset | data itest | `1` = fail instead of skipping when osm2pgsql/psql/pmtiles are missing (always on in CI) |
 | `JWT_SECRET` | dev value in `.env.example` | api | **secret**, ≥32 chars; production refuses values containing `dev_only`/`change_me` |
 | `OTP_PEPPER` | dev value in `.env.example` | api | **secret**, ≥32 chars, must differ from `JWT_SECRET`; HMAC key for stored OTP hashes |
 | `ACCESS_TOKEN_TTL_S` | `900` | api | access JWT lifetime |

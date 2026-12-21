@@ -14,12 +14,24 @@ export default function globalSetup() {
   run('dev:reset-rate-limits');
   // one phone per test: the API enforces a 60 s OTP cooldown per phone
   const moderator = phone();
-  for (const key of ['E2E_EDITOR_PHONE', 'E2E_EDITOR2_PHONE', 'E2E_EDITOR3_PHONE']) {
+  for (const key of [
+    'E2E_EDITOR_PHONE',
+    'E2E_EDITOR2_PHONE',
+    'E2E_EDITOR3_PHONE',
+    'E2E_PLACES_EDITOR_PHONE',
+    'E2E_PLACES_EDITOR2_PHONE',
+    'E2E_PLACES_EDITOR3_PHONE',
+  ]) {
     const p = phone();
     run('user:role', p, 'editor');
     process.env[key] = p;
   }
   run('user:role', moderator, 'moderator');
   process.env.E2E_MODERATOR_PHONE = moderator;
+  for (const key of ['E2E_PLACES_MOD_PHONE', 'E2E_PLACES_MOD2_PHONE']) {
+    const p = phone();
+    run('user:role', p, 'moderator');
+    process.env[key] = p;
+  }
   process.env.E2E_RIDER_PHONE = phone();
 }
