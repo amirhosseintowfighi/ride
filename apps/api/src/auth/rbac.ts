@@ -7,7 +7,9 @@ import type { Role } from '@ride/shared';
 export const PERMISSIONS = {
   'admin:access': ['moderator', 'editor'],
   'catalog:write': ['editor'],
-  /** M6/M7 */
+  /** places, place categories, place photo uploads (M2a) */
+  'places:write': ['editor'],
+  /** approve/reject user content: place photos (M2a); reviews, hazards later */
   'content:moderate': ['moderator'],
   'users:manage': [],
 } as const satisfies Record<string, readonly Role[]>;

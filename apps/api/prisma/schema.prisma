@@ -374,13 +374,23 @@ model Place {
 }
 
 model PlacePhoto {
-  id         String     @id @default(uuid()) @db.Uuid
-  placeId    String     @db.Uuid
-  storageKey String
-  caption    String?
-  uploadedBy String?    @db.Uuid
-  moderation Moderation @default(pending)
-  createdAt  DateTime   @default(now())
+  id           String     @id @default(uuid()) @db.Uuid
+  placeId      String     @db.Uuid
+  /// re-encoded original (EXIF incl. GPS stripped), max 2048 px
+  storageKey   String
+  /// filled by the `photo.thumbnails` job
+  thumbKey     String?
+  mediumKey    String?
+  width        Int?
+  height       Int?
+  bytes        Int?
+  caption      String?
+  uploadedBy   String?    @db.Uuid
+  moderation   Moderation @default(pending)
+  moderatedBy  String?    @db.Uuid
+  moderatedAt  DateTime?
+  rejectReason String?
+  createdAt    DateTime   @default(now())
 
   place    Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
   uploader User? @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
@@ -521,16 +531,119 @@ model AuditLog {
   @@index([actorId, at])
 }
 
+/// Province (admin_level=4) boundaries imported from OSM. Packs are cut along these.
+model Province {
+  /// ISO 3166-2 code from the OSM boundary, lowercased, e.g. "ir-01"
+  key           String                                       @id
+  osmRelationId BigInt                                       @unique
+  nameFa        String
+  nameEn        String?
+  /// [minLon, minLat, maxLon, maxLat] of the boundary
+  bbox          Float[]
+  geom          Unsupported("geometry(MultiPolygon, 4326)")?
+  importedAt    DateTime
+
+  packs OfflinePack[]
+
+  @@index([geom], type: Gist)
+}
+
+/// Cities, towns, villages from OSM `place=*` — the settlement search index for offline packs.
+model Settlement {
+  osmId       String                                @id // "node/123"
+  kind        String // city | town | village | hamlet
+  name        String
+  nameFa      String?
+  nameEn      String?
+  population  Int?
+  provinceKey String?
+  point       Unsupported("geometry(Point, 4326)")?
+  importedAt  DateTime
+
+  @@index([provinceKey])
+  @@index([point], type: Gist)
+}
+
+/// OSM road ways with the attributes routing and difficulty need (provider lands in M3).
+model RoadSegment {
+  osmWayId         BigInt                                     @id
+  /// HighwayClass in src/providers/roadAttributes.ts
+  highway          String
+  /// paved | unpaved | unknown (normalised from surfaceRaw)
+  surface          String
+  surfaceRaw       String?
+  name             String?
+  nameFa           String?
+  ref              String?
+  maxspeedKmh      Int?
+  oneway           Boolean                                    @default(false)
+  toll             Boolean?
+  /// true for highway=motorway (آزادراه, D-010) or motorcycle=no
+  motorcycleBanned Boolean                                    @default(false)
+  geom             Unsupported("geometry(LineString, 4326)")?
+  importedAt       DateTime
+
+  @@index([highway])
+  @@index([geom], type: Gist)
+}
+
 model OfflinePack {
-  regionKey  String   @id // e.g. "ir-gilan"
-  nameFa     String
+  /// same as Province.key
+  regionKey    String    @id
+  nameFa       String
   /// [minLon, minLat, maxLon, maxLat]
-  bbox       Float[]
-  version    String
+  bbox         Float[]
+  version      String
+  /// sum of the files' bytes
+  bytes        BigInt
+  /// sha256 of the manifest (sorted "<sha256>  <name>" lines) — identifies the whole pack version
+  sha256       String
+  storageKey   String
+  minZoom      Int
+  maxZoom      Int
+  /// Protomaps planet build date the tiles were cut from, e.g. "20261220"
+  basemapBuild String?
+  /// OSM data timestamp of the POI/settlement index
+  osmDataAt    DateTime?
+  published    Boolean   @default(false)
+  builtAt      DateTime
+
+  province Province?         @relation(fields: [regionKey], references: [key])
+  files    OfflinePackFile[]
+}
+
+model OfflinePackFile {
+  regionKey  String
+  /// tiles.pmtiles | index.sqlite
+  name       String
+  storageKey String
   bytes      BigInt
   sha256     String
-  storageKey String
-  minZoom    Int
-  maxZoom    Int
-  builtAt    DateTime
+
+  pack OfflinePack @relation(fields: [regionKey], references: [regionKey], onDelete: Cascade)
+
+  @@id([regionKey, name])
+}
+
+enum JobStatus {
+  queued
+  running
+  done
+  failed
+}
+
+/// Minimal DB-backed job queue (no extra dependency): workers claim rows with SKIP LOCKED.
+model Job {
+  id        String    @id @default(uuid()) @db.Uuid
+  kind      String
+  payload   Json
+  status    JobStatus @default(queued)
+  attempts  Int       @default(0)
+  runAfter  DateTime  @default(now())
+  lockedAt  DateTime?
+  lastError String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, runAfter])
 }

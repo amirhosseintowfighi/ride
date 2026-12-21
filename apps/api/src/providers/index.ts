@@ -21,7 +21,8 @@ import {
   type RoadAttributesProvider,
 } from './roadAttributes';
 import { MockRoutingProvider, NeshanRoutingProvider, type RoutingProvider } from './routing';
-import { LocalStorageProvider, S3StorageProvider, type StorageProvider } from './storage';
+import { S3StorageProvider } from './s3Storage';
+import { LocalStorageProvider, type StorageProvider } from './storage';
 import { MockTileProvider, PmtilesTileProvider, type TileProvider } from './tile';
 import { MockWeatherProvider, OpenMeteoWeatherProvider, type WeatherProvider } from './weather';
 
@@ -45,7 +46,13 @@ export function createProviders(
   const storage: StorageProvider =
     config.STORAGE_PROVIDER === 'local'
       ? new LocalStorageProvider(config.LOCAL_STORAGE_DIR)
-      : new S3StorageProvider();
+      : new S3StorageProvider({
+          endpoint: config.S3_ENDPOINT,
+          region: config.S3_REGION,
+          bucket: config.S3_BUCKET,
+          accessKeyId: config.S3_ACCESS_KEY_ID,
+          secretAccessKey: config.S3_SECRET_ACCESS_KEY,
+        });
 
   return {
     storage,

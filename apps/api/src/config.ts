@@ -55,6 +55,8 @@ const baseSchema = z.object({
   OTP_TTL_S: z.coerce.number().int().min(60).max(600).default(120),
   /** Set when running behind ArvanCloud/nginx so req.ip is the client IP (per-IP rate limits). */
   TRUST_PROXY: bool,
+  /** run the background job worker (photo thumbnails, …) inside the API process */
+  JOB_WORKER: bool.default(true),
 });
 
 export const envSchema = baseSchema.superRefine((env, ctx) => {
@@ -67,6 +69,9 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
   const needsKey: [boolean, keyof typeof env][] = [
     [env.GEOCODING_PROVIDER === 'neshan' || env.ROUTING_PROVIDER === 'neshan', 'NESHAN_API_KEY'],
     [env.NOTIFICATION_PROVIDER === 'kavenegar', 'KAVENEGAR_API_KEY'],
+    ...(
+      ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
+    ).map((k) => [env.STORAGE_PROVIDER === 's3', k] as [boolean, keyof typeof env]),
   ];
   for (const [needed, key] of needsKey) {
     if (needed && !env[key])
@@ -104,6 +109,9 @@ export function productionViolations(env: Env): { path: string[]; message: strin
       path: ['MOCK_PAYMENT_MODE'],
       message: 'stub payments must be "fail" (disabled) in production',
     });
+  }
+  if (env.STORAGE_PROVIDER === 's3' && /dev_only|change_me/i.test(env.S3_SECRET_ACCESS_KEY)) {
+    out.push({ path: ['S3_SECRET_ACCESS_KEY'], message: 'development secret used in production' });
   }
   for (const key of ['JWT_SECRET', 'OTP_PEPPER'] as const) {
     if (/dev_only|change_me/i.test(env[key]))
