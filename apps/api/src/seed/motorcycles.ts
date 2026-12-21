@@ -39,9 +39,9 @@ export const MOTORCYCLE_SEED: (CreateMotorcycleModelBody & { seedKey: string })[
     idleLph: 0.8,
     paramSource: 'estimate',
     specSource:
-      'Mass: BMW Motorrad technical data, "unladen weight, road ready, fully fuelled" 249 kg (VO (EU) 168/2013, ≥90% fuel) — https://www.bmw-motorrad.com.my/en/models/adventure/r1250gs/technicaldata.html ; Tank: secondary source https://www.ultimatespecs.com/motorcycles-specs/bmw/bmw-r-1250-gs-2020',
+      'Mass: BMW Motorrad technical data, "unladen weight, road ready, fully fuelled" 249 kg (VO (EU) 168/2013, ≥90% fuel) — https://www.bmw-motorrad.com.my/en/models/adventure/r1250gs/technicaldata.html ; Tank: UNVERIFIED secondary source https://www.ultimatespecs.com/motorcycles-specs/bmw/bmw-r-1250-gs-2020',
     notes:
-      'Tank 20 L is from a secondary source; verify against the BMW spec sheet. Shaft drive. Not the GS Adventure (30 L, 268 kg).',
+      "UNVERIFIED: tank 20 L comes from a secondary source (ultimatespecs.com), not a BMW document. BMW's rider's manual (https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0M01_RM_0620_R1250GS_01.pdf, technical data) should state usable volume and reserve but could not be read from the dev environment (host blocked) — confirm before using this value for fuel planning. Shaft drive. Not the GS Adventure (30 L).",
   },
   {
     seedKey: 'honda-crf1100l-2020',
