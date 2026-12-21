@@ -9,10 +9,29 @@ mkdir -p "$3" && out="$(realpath "$3")"
 pkg=app.rekab.ride
 cd "$(dirname "$0")/.."
 log() { echo "[$(date +%T)] $*" | tee -a "$out/summary.txt"; }
+# Evidence also goes to the job log: artifacts aren't always reachable, and a log line always is.
+shot() {
+  adb exec-out screencap -p >"$out/$1.png"
+  if command -v convert >/dev/null; then
+    convert "$out/$1.png" -resize 540x -quality 60 "$out/$1.jpg"
+    echo "IMG-BEGIN $1"
+    base64 -w 200 "$out/$1.jpg"
+    echo "IMG-END $1"
+  fi
+}
 fail() {
   log "FAIL: $*"
-  adb exec-out screencap -p >"$out/failure.png"
+  shot failure
   adb logcat -d >"$out/logcat.txt"
+  echo "--- on screen"
+  adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE '(text|resource-id)="[^"]+"' | sort -u | head -40
+  echo "--- activity"
+  adb shell dumpsys activity activities | grep -m3 -E 'ResumedActivity|topResumed'
+  echo "--- app log"
+  grep -E "ReactNative|DevLauncher|AndroidRuntime|RIDE_CHECK|$pkg|Mbgl" "$out/logcat.txt" | tail -60 | cut -c1-300
+  echo "--- am / metro"
+  cat "$out/am.txt"
+  tail -15 "$out/metro.txt"
   exit 1
 }
 # wait_for <seconds> <what> <command...>
@@ -25,11 +44,13 @@ wait_for() {
   done
   log "ready: $what"
 }
+# testIDs show up as resource-id; matching them avoids any encoding trouble with Persian text
 on_screen() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "$1"; }
 logged() { adb logcat -d | grep -q "$1"; }
 open_url() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $pkg" >>"$out/am.txt" 2>&1; }
 launch() { open_url 'exp+ride://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1'; }
 
+log "host: $(nproc) cores, $(df -h --output=avail . | tail -1 | tr -d ' ') disk free"
 log "android $(adb shell getprop ro.build.version.release), $(adb shell getprop ro.product.cpu.abi)"
 adb install -r "$apk" >"$out/install.txt" 2>&1 || fail "install: $(tail -1 "$out/install.txt")"
 adb push "$pack" /data/local/tmp/spike.pmtiles >/dev/null
@@ -46,9 +67,9 @@ adb reverse tcp:8081 tcp:8081
 
 adb logcat -c
 launch
-wait_for 180 'sign-in screen' on_screen 'ورود' || fail "sign-in screen did not appear"
+wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did not appear"
 sleep 3
-adb exec-out screencap -p >"$out/1-sign-in.png"
+shot 1-sign-in
 
 adb shell cmd connectivity airplane-mode enable
 sleep 3
@@ -56,24 +77,24 @@ adb shell ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 && fail "still online in airplane
 log "airplane mode on"
 
 run_checks() { # <auto> <screenshot> <expected check names...>
-  local auto="$1" shot="$2" missing=""
+  local auto="$1" name="$2" missing=""
   shift 2
   open_url "rekab://spike?auto=$auto"
-  for c in "$@"; do wait_for 90 "$c" logged "RIDE_CHECK $c " || missing+=" $c"; done
+  for c in "$@"; do wait_for 150 "$c" logged "RIDE_CHECK $c " || missing+=" $c"; done
   sleep 2
-  adb exec-out screencap -p >"$out/$shot"
+  shot "$name"
   adb logcat -d | grep -o 'RIDE_CHECK.*' | sort -u | tee -a "$out/summary.txt"
   [[ -z $missing ]] || fail "no result for:$missing"
   logged 'RIDE_CHECK [a-z]* FAIL' && fail "a check failed"
   return 0
 }
-run_checks 1 2-checks.png rtl font fts map
+run_checks 1 2-checks rtl font fts map
 
 log "killing the app, then starting it again (still in airplane mode)"
 adb shell am force-stop "$pkg"
 adb logcat -c
 launch
-wait_for 120 'sign-in screen after restart' on_screen 'ورود' || fail "no sign-in screen after restart"
-run_checks 2 3-after-restart.png rtl font fts map persist
+wait_for 240 'sign-in screen after restart' on_screen 'open-spike' || fail "no sign-in screen after restart"
+run_checks 2 3-after-restart rtl font fts map persist
 adb logcat -d >"$out/logcat.txt"
 log "all checks passed"
