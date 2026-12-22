@@ -122,6 +122,7 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
   useEffect(() => {
     const started = Date.now();
     let last: Check = mapCheck([], 0);
+    let reported = false; // a slow query can still be running when the next poll starts
     const timer = setInterval(() => {
       void (async () => {
         try {
@@ -138,7 +139,8 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
         } catch (e) {
           last = { name: 'map', ok: false, detail: message(e) };
         }
-        if (last.ok || Date.now() - started > MAP_TIMEOUT_MS) {
+        if (!reported && (last.ok || Date.now() - started > MAP_TIMEOUT_MS)) {
+          reported = true;
           clearInterval(timer);
           report({ ...last, detail: `${last.detail} after=${Date.now() - started}ms` });
         }

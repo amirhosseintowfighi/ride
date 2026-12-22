@@ -209,6 +209,17 @@ When a real extract is available, run `import.sh`, build the real province pack,
 - `expo-file-system` was approved in PLAN §9. No other dependency was added.
 - **Offline account:** the last known profile and garage are kept in `app.db` (op-sqlite) and wiped on sign-out.
 
+**D-042: Device checks run on an Android emulator in GitHub Actions** (owner request, 2026-12-22)
+`.github/workflows/android-emulator.yml` builds the dev client, then runs `apps/mobile/scripts/emulator-check.sh` on three fresh emulators (Android 14, x86_64) at once. Results are in `docs/manual-tests/M0.md`. What it took, on a private-repo runner (2 cores, 8 GB):
+- **Disk:** the emulator needs 7.4 GB free and the runner has about 6, so unused toolchains are deleted first. Before that, 5 of 6 emulators never started.
+- **System image:** plain AOSP. With `google_apis`, "System UI isn't responding" covered the app in the run whose screen we logged.
+- **Dev menu:** it opens over the app unless the launch link has `__expo_disable_auto_launch=1`.
+- **Graphics:** `swiftshader_indirect` draws no map labels and no dashed lines, although MapLibre reports the labels as rendered. `swangle_indirect` draws both. So the check also counts label-coloured pixels in the screenshot.
+- **Cost:** about 19 minutes when native inputs change; otherwise the APK comes from a cache and a run takes about 5 minutes on three runners.
+- **What it caught:** packs were marked installed with an asynchronous write, so a finished download could be missing from the list. Fixed, with a test on real files (`packDisk.test.ts`).
+
+It can't answer for speed, real GPU drivers, GPS, SMS, crash detection or manufacturers' battery killers. Those stay manual (M5).
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

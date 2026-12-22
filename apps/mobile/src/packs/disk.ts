@@ -71,7 +71,8 @@ export function createPackDisk(): PackDisk {
         remove: () => file.exists && file.delete(),
       };
     },
-    commit: (pack) => new File(dirOf(pack), MARKER).write(JSON.stringify(pack)),
+    // writeSync: write() is async, and the caller deletes the old version right after this returns
+    commit: (pack) => new File(dirOf(pack), MARKER).writeSync(JSON.stringify(pack)),
     remove(regionKey, keep = []) {
       const region = new Directory(root, regionKey);
       if (!region.exists) return;
