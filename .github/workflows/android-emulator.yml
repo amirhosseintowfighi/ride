@@ -61,10 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { attempt: 1, gpu: swiftshader_indirect, still: true }
-          - { attempt: 2, gpu: swangle_indirect, still: true }
-          - { attempt: 3, gpu: swiftshader_indirect, still: false }
+        attempt: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -99,8 +96,8 @@ jobs:
           cores: 2
           ram-size: 3072M
           emulator-boot-timeout: 300
-          disable-animations: ${{ matrix.still }}
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          # not swiftshader_indirect: it draws no map text or dashed lines (D-042)
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: apps/mobile/scripts/emulator-check.sh apk/app-debug.apk data/osm/test/basemap-fixture.pmtiles device-report
       - name: Summary
         if: always()
