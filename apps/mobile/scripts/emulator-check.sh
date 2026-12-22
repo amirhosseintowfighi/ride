@@ -28,7 +28,7 @@ fail() {
   echo "--- activity"
   adb shell dumpsys activity activities | grep -m3 -E 'ResumedActivity|topResumed'
   echo "--- app log"
-  grep -E "ReactNative|DevLauncher|AndroidRuntime|RIDE_CHECK|$pkg|Mbgl" "$out/logcat.txt" | tail -60 | cut -c1-300
+  grep -E "ReactNative|DevLauncher| E AndroidRuntime|RIDE_CHECK|$pkg|Mbgl|ANR in" "$out/logcat.txt" | tail -60 | cut -c1-300
   echo "--- am / metro"
   cat "$out/am.txt"
   tail -15 "$out/metro.txt"
@@ -52,6 +52,9 @@ launch() { open_url 'exp+ride://expo-development-client/?url=http%3A%2F%2Flocalh
 
 log "host: $(nproc) cores, $(df -h --output=avail . | tail -1 | tr -d ' ') disk free"
 log "android $(adb shell getprop ro.build.version.release), $(adb shell getprop ro.product.cpu.abi)"
+# a slow runner makes Android's own System UI "not respond"; that dialog would cover the app.
+# Crashes of our app still fail the run: the screen or the check result never appears.
+adb shell settings put global hide_error_dialogs 1
 adb install -r "$apk" >"$out/install.txt" 2>&1 || fail "install: $(tail -1 "$out/install.txt")"
 adb push "$pack" /data/local/tmp/spike.pmtiles >/dev/null
 adb shell "chmod 644 /data/local/tmp/spike.pmtiles; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/spike.pmtiles files/spike.pmtiles" ||
