@@ -28,7 +28,7 @@ fail() {
   echo "--- activity"
   adb shell dumpsys activity activities | grep -m3 -E 'ResumedActivity|topResumed'
   echo "--- app log"
-  grep -E "ReactNative|DevLauncher| E AndroidRuntime|RIDE_CHECK|$pkg|Mbgl|ANR in" "$out/logcat.txt" | tail -60 | cut -c1-300
+  grep -E "ReactNative|DevLauncher| E AndroidRuntime|RIDE_CHECK|$pkg|Mbgl|ANR in" "$out/logcat.txt" | grep -v AppsFilter | tail -60 | cut -c1-300
   echo "--- am / metro"
   cat "$out/am.txt"
   tail -15 "$out/metro.txt"
@@ -48,7 +48,8 @@ wait_for() {
 on_screen() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "$1"; }
 logged() { adb logcat -d | grep -q "$1"; }
 open_url() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $pkg" >>"$out/am.txt" 2>&1; }
-launch() { open_url 'exp+ride://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1'; }
+# disableOnboarding only skips the dev menu's intro; the menu itself opens over the app unless told not to
+launch() { open_url 'exp+ride://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1&__expo_disable_auto_launch=1&__expo_disable_fab=1'; }
 
 log "host: $(nproc) cores, $(df -h --output=avail . | tail -1 | tr -d ' ') disk free"
 log "android $(adb shell getprop ro.build.version.release), $(adb shell getprop ro.product.cpu.abi)"
