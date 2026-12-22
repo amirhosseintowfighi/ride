@@ -46,6 +46,12 @@ wait_for() {
 }
 # testIDs show up as resource-id; matching them avoids any encoding trouble with Persian text
 on_screen() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "$1"; }
+# MapLibre reports labels as rendered even when the GPU draws nothing, so count near-black pixels in
+# the map area (below the status bar, above the logo). Roads, land and water are all lighter.
+label_ink() {
+  convert "$out/$1.png" -resize 540x -crop 540x200+0+60 +repage -colorspace Gray \
+    -threshold 25% -negate -format '%[fx:int(mean*w*h)]' info:
+}
 logged() { adb logcat -d | grep -q "$1"; }
 open_url() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $pkg" >>"$out/am.txt" 2>&1; }
 # disableOnboarding only skips the dev menu's intro; the menu itself opens over the app unless told not to
@@ -94,7 +100,18 @@ run_checks() { # <auto> <screenshot> <expected check names...>
   shot "$name"
   adb logcat -d | grep -o 'RIDE_CHECK.*' | sort -u | tee -a "$out/summary.txt"
   [[ -z $missing ]] || fail "no result for:$missing"
-  logged 'RIDE_CHECK [a-z]* FAIL' && fail "a check failed"
+  local ink
+  ink="$(label_ink "$name")"
+  echo "RIDE_CHECK label-pixels $([[ $ink -ge 300 ]] && echo ok || echo FAIL) $ink" | tee -a "$out/summary.txt"
+  if [[ $ink -lt 300 ]]; then
+    adb shell input swipe 500 500 700 600 500
+    sleep 6
+    shot "$name-after-pan"
+    log "label pixels after a pan: $(label_ink "$name-after-pan")"
+    adb logcat -d | grep -iE 'mbgl|maplibre|emugl|GLES|OpenGL' | grep -v AppsFilter | cut -c1-220 | sort -u -k6 | head -40
+    fail "the map draws no labels"
+  fi
+  logged 'RIDE_CHECK [a-z0-9]* FAIL' && fail "a check failed"
   return 0
 }
 run_checks 1 2-checks rtl font fts pack sha256 map
