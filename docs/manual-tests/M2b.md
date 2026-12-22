@@ -15,7 +15,7 @@ The shipped code, in airplane mode, with a 177 KB test pack served over `adb`: l
 
 The map and pack **screens** were not opened there, because they are behind sign-in.
 
-Checksum speed (JS, development build, emulator): 0.5 to 1.8 seconds per MB. For the 17 MB Gilan pack that would be roughly 10 to 30 seconds. Item 1 below decides whether we need a native hash.
+Checksum speed (JS, development build, emulator): 0.5 to 2.5 seconds per MB. For the 17 MB Gilan pack that would be roughly 10 to 40 seconds. Item 1 below decides whether we need a native hash.
 
 ## (b) Device checklist: built, not verified on a device
 Setup: build the pack (`data/README.md`, «approximate area») with `--publish`, start the API with `TILE_PROVIDER=pmtiles` and `API_HOST=0.0.0.0`, and point the app at it (`M1.md` setup).
