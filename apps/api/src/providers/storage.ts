@@ -1,11 +1,24 @@
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
-import { ProviderNotImplementedError } from './errors';
+import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
+/** Inclusive byte range, as in an HTTP `Range: bytes=start-end` header. */
+export interface ByteRange {
+  start: number;
+  end: number;
+}
 
 export interface StorageProvider {
   readonly name: string;
   put(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** stream a local file (offline packs are hundreds of MB; never buffered in memory) */
+  putFile(key: string, path: string, contentType: string): Promise<void>;
   get(key: string): Promise<Buffer | null>;
+  /** for HTTP Range responses (resumable pack downloads) */
+  getStream(key: string, range?: ByteRange): Promise<Readable | null>;
+  stat(key: string): Promise<{ bytes: number } | null>;
   exists(key: string): Promise<boolean>;
   delete(key: string): Promise<void>;
 }
@@ -40,6 +53,25 @@ export class LocalStorageProvider implements StorageProvider {
     await mkdir(dirname(p), { recursive: true });
     await writeFile(p, body);
   }
+  async putFile(key: string, path: string, _contentType: string): Promise<void> {
+    const p = this.pathFor(key);
+    await mkdir(dirname(p), { recursive: true });
+    const tmp = `${p}.part`;
+    await pipeline(createReadStream(path), createWriteStream(tmp));
+    await rename(tmp, p); // readers never see a half-written pack
+  }
+  async getStream(key: string, range?: ByteRange): Promise<Readable | null> {
+    if (!(await this.exists(key))) return null;
+    return createReadStream(this.pathFor(key), range ? { start: range.start, end: range.end } : {});
+  }
+  async stat(key: string): Promise<{ bytes: number } | null> {
+    try {
+      const st = await stat(this.pathFor(key));
+      return st.isFile() ? { bytes: st.size } : null;
+    } catch {
+      return null;
+    }
+  }
   async get(key: string): Promise<Buffer | null> {
     try {
       return await readFile(this.pathFor(key));
@@ -57,25 +89,5 @@ export class LocalStorageProvider implements StorageProvider {
   }
   async delete(key: string): Promise<void> {
     await rm(this.pathFor(key), { force: true });
-  }
-}
-
-/** S3-compatible (ArvanCloud Object Storage / MinIO) — implemented in M2 with @aws-sdk/client-s3. */
-export class S3StorageProvider implements StorageProvider {
-  readonly name = 's3';
-  constructor() {
-    throw new ProviderNotImplementedError('storage:s3', 'M2');
-  }
-  put(): Promise<void> {
-    throw new ProviderNotImplementedError('storage:s3', 'M2');
-  }
-  get(): Promise<Buffer | null> {
-    throw new ProviderNotImplementedError('storage:s3', 'M2');
-  }
-  exists(): Promise<boolean> {
-    throw new ProviderNotImplementedError('storage:s3', 'M2');
-  }
-  delete(): Promise<void> {
-    throw new ProviderNotImplementedError('storage:s3', 'M2');
   }
 }

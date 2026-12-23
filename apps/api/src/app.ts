@@ -21,6 +21,8 @@ import { devRoutes } from './routes/dev';
 import { garageRoutes } from './routes/garage';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
+import { packRoutes } from './routes/packs';
+import { placeRoutes } from './routes/places';
 
 export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   const app = Fastify({
@@ -96,6 +98,8 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(meRoutes(deps));
   await app.register(garageRoutes(deps));
   await app.register(catalogRoutes(deps));
+  await app.register(placeRoutes(deps));
+  await app.register(packRoutes(deps));
   await app.register(adminRoutes(deps));
 
   if (

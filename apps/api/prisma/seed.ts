@@ -1,10 +1,12 @@
 /**
  * Seed script — idempotent (upserts). Run: pnpm db:seed
- * All rows are marked source = "seed" (PLAN §1.3).
+ * Motorcycle models are marked source = "seed" (PLAN §1.3); places are real OSM rows marked
+ * source = "osm" (see src/seed/places.ts for provenance).
  */
 import { createMotorcycleModelBodySchema } from '@ride/shared';
 import { createPrisma } from '../src/db/client';
 import { MOTORCYCLE_SEED } from '../src/seed/motorcycles';
+import { seedOsmPlaces } from '../src/seed/seedPlaces';
 
 try {
   process.loadEnvFile('../../.env');
@@ -37,8 +39,9 @@ async function main() {
   for (const c of PLACE_CATEGORIES) {
     await prisma.placeCategory.upsert({ where: { key: c.key }, update: c, create: c });
   }
+  const places = await seedOsmPlaces(prisma);
   console.warn(
-    `seeded ${MOTORCYCLE_SEED.length} motorcycle models, ${PLACE_CATEGORIES.length} place categories`,
+    `seeded ${MOTORCYCLE_SEED.length} motorcycle models, ${PLACE_CATEGORIES.length} place categories, ${places} OSM places`,
   );
 }
 

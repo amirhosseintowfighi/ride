@@ -22,7 +22,7 @@
       "outputs": []
     },
     "generate": {
-      "outputs": ["src/generated/**"]
+      "outputs": ["src/generated/**", ".expo/types/**"]
     }
   },
   "globalPassThroughEnv": [

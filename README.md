@@ -93,10 +93,11 @@ apps/admin      Next.js App Router + Tailwind, RTL, bundled Vazirmatn font
 apps/mobile     Expo SDK 58 + React Native, RTL forced natively, Vazirmatn embedded
 packages/shared Persian digits/normalisation, Jalali dates, Iranian phone numbers, i18n, Zod schemas
 packages/geo    distance/bearing/geometry helpers (pure TS, used by mobile and API)
-infra/          docker-compose: PostGIS 16 + Redis 7 (+ optional MinIO with --profile s3)
+infra/          docker-compose: PostGIS 16 + Redis 7 + versitygw (S3-compatible, D-032)
+data/           OSM import (osm2pgsql) and offline pack pipeline (optional, see data/README.md)
 docs/           plan, decisions, env reference, manual device checklists
 ```
 
 ## Data and licences
-- Map data © OpenStreetMap contributors, ODbL (from M2 on).
+- Map data © OpenStreetMap contributors, ODbL. `pnpm db:seed` loads 85 real OSM places (D-037). Basemap tiles from Protomaps builds. Pipeline: `data/README.md`.
 - Vazirmatn font © Saber Rastikerdar, SIL OFL 1.1 (`apps/*/…/OFL.txt`).

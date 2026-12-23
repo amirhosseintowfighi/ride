@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
-import { useNav } from '../nav/store';
+import { useSession } from '../session/session';
 import { colors, type } from '../theme';
 import { BigButton, ErrorText, Field, Screen } from '../ui';
-import { nextAfterSignIn } from './flow';
 
 export function CodeScreen({
   phoneE164,
@@ -18,7 +17,7 @@ export function CodeScreen({
 }) {
   const api = useApi();
   const qc = useQueryClient();
-  const reset = useNav((s) => s.reset);
+  const setStatus = useSession((s) => s.set);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +37,8 @@ export function CodeScreen({
     try {
       const me = await api.verifyOtp(phoneE164, parsed.data);
       qc.setQueryData(['me'], me);
-      reset(nextAfterSignIn(me));
+      // the root layout's guard swaps to the signed-in stack; home redirects to onboarding if needed
+      setStatus('online');
     } catch (e) {
       setError(errorFa(e));
     } finally {

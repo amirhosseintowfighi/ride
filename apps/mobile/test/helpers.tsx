@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { QueryClient } from '@tanstack/react-query';
+import { renderRouter } from 'expo-router/testing-library';
+import path from 'node:path';
 import type { Api } from '../src/api/endpoints';
-import { ApiProvider } from '../src/AppContext';
-import { useNav, type Route } from '../src/nav/store';
+import { setAppDeps } from '../src/AppContext';
+import { useSession, type SessionStatus } from '../src/session/session';
 
 export const ME = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -15,6 +15,13 @@ export const ME = {
   createdAt: '2026-12-20T10:00:00.000Z',
 };
 
+export const ONBOARDED = {
+  ...ME,
+  displayName: 'سارا',
+  weightKg: 80,
+  emergencyContacts: [{ name: 'مریم', phoneE164: '+989351112233' }],
+};
+
 export const MODEL = {
   id: '00000000-0000-4000-8000-0000000000aa',
   make: 'Honda',
@@ -24,10 +31,15 @@ export const MODEL = {
   tankL: 7.8,
 };
 
+type Fns = Partial<Record<Exclude<keyof Api, 'client'>, unknown>> & {
+  refresh?: () => Promise<string>;
+};
+
 /** A fake Api: every method is a jest.fn; override what a test needs. */
-export function fakeApi(over: Partial<Record<keyof Api, unknown>> = {}): Api {
+export function fakeApi(over: Fns = {}): Api {
+  const { refresh, ...rest } = over;
   const base: Record<string, unknown> = {
-    client: { refresh: jest.fn(async () => false) },
+    client: { refresh: jest.fn(refresh ?? (async () => 'ok')) },
     requestOtp: jest.fn(async () => ({ resendAfterS: 60, expiresInS: 120 })),
     verifyOtp: jest.fn(async () => ME),
     logout: jest.fn(async () => {}),
@@ -39,19 +51,25 @@ export function fakeApi(over: Partial<Record<keyof Api, unknown>> = {}): Api {
     updateBike: jest.fn(async () => ({})),
     deleteBike: jest.fn(async () => {}),
   };
-  return { ...base, ...over } as unknown as Api;
+  return { ...base, ...rest } as unknown as Api;
 }
 
-export async function renderWith(ui: ReactElement, api: Api, stack: Route[] = [{ name: 'phone' }]) {
-  useNav.setState({ stack });
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
-  qc.setQueryData(['me'], ME);
-  const r = await render(
-    <QueryClientProvider client={qc}>
-      <ApiProvider api={api}>{ui}</ApiProvider>
-    </QueryClientProvider>,
-  );
-  return { qc, ...r };
-}
+const APP_DIR = path.join(__dirname, '../src/app');
 
-export const top = () => useNav.getState().stack.at(-1);
+/**
+ * Render the REAL route tree (src/app) with a fake API. `status` seeds the session store;
+ * the default `booting` runs the same launch path as the app.
+ */
+export async function renderApp(
+  api: Api,
+  opts: { url?: string; status?: SessionStatus; me?: object } = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  if (opts.me) queryClient.setQueryData(['me'], opts.me);
+  setAppDeps({ api, queryClient });
+  useSession.setState({ status: opts.status ?? 'booting' });
+  const r = await renderRouter(APP_DIR, { initialUrl: opts.url ?? '/' });
+  return { queryClient, ...r };
+}

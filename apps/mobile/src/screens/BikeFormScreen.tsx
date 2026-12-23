@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
-import { useNav } from '../nav/store';
+import { useRouter } from 'expo-router';
 import { colors, touch, type } from '../theme';
 import { BigButton, ErrorText, Field, Screen, Stepper } from '../ui';
 
@@ -30,7 +30,7 @@ export function BikeFormScreen({ bikeId }: { bikeId?: string }) {
 function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMotorcycle }) {
   const api = useApi();
   const qc = useQueryClient();
-  const nav = useNav();
+  const router = useRouter();
   const [modelId, setModelId] = useState<string | null>(bike?.modelId ?? null);
   const [nickname, setNickname] = useState(bike?.nickname ?? '');
   const [luggage, setLuggage] = useState(bike?.luggageKg ?? 0);
@@ -53,7 +53,7 @@ function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMoto
       if (bike) await api.updateBike(bike.id, payload);
       else await api.addBike({ modelId, odometerKm: null, ...payload });
       await qc.invalidateQueries({ queryKey: ['bikes'] });
-      nav.pop();
+      router.back();
     } catch (e) {
       setError(errorFa(e));
     } finally {
@@ -66,7 +66,7 @@ function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMoto
     try {
       await api.deleteBike(bike.id);
       await qc.invalidateQueries({ queryKey: ['bikes'] });
-      nav.pop();
+      router.back();
     } catch (e) {
       setError(errorFa(e));
     }

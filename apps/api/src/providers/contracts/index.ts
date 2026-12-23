@@ -11,6 +11,10 @@ import type { NotificationProvider } from '../notification';
 import type { PaymentProvider } from '../payment';
 import type { RoadAttributesProvider } from '../roadAttributes';
 import type { RouteRequest, RoutingProvider } from '../routing';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Readable } from 'node:stream';
 import type { StorageProvider } from '../storage';
 import type { TileProvider } from '../tile';
 import type { WeatherProvider } from '../weather';
@@ -176,12 +180,36 @@ export function storageContract(make: () => StorageProvider) {
       await s.delete(key);
       expect(await s.exists(key)).toBe(false);
       expect(await s.get(key)).toBeNull();
+      expect(await s.stat(key)).toBeNull();
+      expect(await s.getStream(key)).toBeNull();
+    });
+    it('putFile streams a file; stat gives the exact size; ranges are inclusive', async () => {
+      const s = make();
+      const dir = await mkdtemp(join(tmpdir(), 'ride-contract-'));
+      const path = join(dir, 'blob.bin');
+      const body = Buffer.from(Array.from({ length: 70_000 }, (_, i) => i % 251));
+      await writeFile(path, body);
+      const key = 'contract/test/blob.bin';
+      await s.putFile(key, path, 'application/octet-stream');
+      expect(await s.stat(key)).toEqual({ bytes: body.length });
+      const part = await readAll(await s.getStream(key, { start: 1000, end: 1999 }));
+      expect(part.equals(body.subarray(1000, 2000))).toBe(true);
+      expect((await readAll(await s.getStream(key))).equals(body)).toBe(true);
+      await s.delete(key);
+      await rm(dir, { recursive: true, force: true });
     });
     it('rejects path traversal keys', async () => {
       await expect(make().put('../evil', Buffer.from('x'), 'text/plain')).rejects.toThrow();
       await expect(make().put('/abs', Buffer.from('x'), 'text/plain')).rejects.toThrow();
     });
   });
+}
+
+async function readAll(s: Readable | null): Promise<Buffer> {
+  if (!s) throw new Error('missing object');
+  const chunks: Buffer[] = [];
+  for await (const c of s) chunks.push(Buffer.from(c as Uint8Array));
+  return Buffer.concat(chunks);
 }
 
 export function tileContract(make: () => TileProvider) {
@@ -191,6 +219,7 @@ export function tileContract(make: () => TileProvider) {
         expect(pack.bytes).toBeGreaterThanOrEqual(0);
         expect(pack.sha256).toMatch(/^[a-f0-9]{64}$/);
         expect(pack.minZoom).toBeLessThanOrEqual(pack.maxZoom);
+        expect(pack.files.reduce((n, f) => n + f.bytes, 0)).toBe(pack.bytes);
       }
     });
   });

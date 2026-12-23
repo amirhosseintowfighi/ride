@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
-import { useNav } from '../nav/store';
+import { useRouter } from 'expo-router';
 import { colors, type } from '../theme';
 import { BigButton, ErrorText, Field, Screen } from '../ui';
 
 export function PhoneScreen() {
   const api = useApi();
-  const push = useNav((s) => s.push);
+  const router = useRouter();
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +21,10 @@ export function PhoneScreen() {
     setBusy(true);
     try {
       const r = await api.requestOtp(e164);
-      push({ name: 'code', phoneE164: e164, resendAfterS: r.resendAfterS });
+      router.push({
+        pathname: '/verify',
+        params: { phone: e164, resendAfterS: String(r.resendAfterS) },
+      });
     } catch (e) {
       setError(errorFa(e));
     } finally {
@@ -48,6 +51,12 @@ export function PhoneScreen() {
         label={busy ? 'در حال ارسال…' : 'دریافت کد'}
         onPress={busy ? () => {} : submit}
         testID="phone-submit"
+      />
+      <BigButton
+        label="آزمون‌های دستگاه"
+        variant="secondary"
+        onPress={() => router.push('/spike')}
+        testID="open-spike"
       />
     </Screen>
   );

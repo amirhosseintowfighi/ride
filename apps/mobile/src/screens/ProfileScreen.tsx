@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
-import { useNav } from '../nav/store';
+import { useRouter } from 'expo-router';
 import { colors, type } from '../theme';
 import { BigButton, ErrorText, Field, Screen } from '../ui';
 
@@ -34,7 +34,7 @@ export function ProfileScreen({ onboarding }: { onboarding: boolean }) {
 function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
   const api = useApi();
   const qc = useQueryClient();
-  const nav = useNav();
+  const router = useRouter();
   const [name, setName] = useState(me.displayName ?? '');
   const [weight, setWeight] = useState(me.weightKg ? toPersianDigits(me.weightKg) : '');
   const [contacts, setContacts] = useState<ContactDraft[]>(
@@ -75,8 +75,8 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
         emergencyContacts: normalized,
       });
       qc.setQueryData(['me'], updated);
-      if (onboarding) nav.reset({ name: 'garage', onboarding: true });
-      else nav.pop();
+      if (onboarding) router.replace({ pathname: '/garage', params: { onboarding: '1' } });
+      else router.back();
     } catch (e) {
       setError(errorFa(e));
     } finally {
@@ -105,7 +105,7 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
 
       <Text style={type.title}>همراه‌های اضطراری</Text>
       <Text style={[type.body, { color: colors.muted }]}>
-        در صفحه‌ی کمک، با یک لمس برایشان پیامک موقعیت می‌رود.
+        در مواقع اضطراری، پیامک موقعیتت برای آن‌ها فرستاده می‌شود.
       </Text>
       <ErrorText>{errors.contacts}</ErrorText>
       {contacts.map((c, i) => (

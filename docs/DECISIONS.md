@@ -96,17 +96,108 @@ In `apps/api/src/auth/rbac.ts`, `superadmin` implicitly has every permission. `e
 **D-025: The admin panel is a BFF with httpOnly cookies** (M1)
 Next.js server actions and Server Components call the API and keep tokens in `httpOnly`, `SameSite=Lax` cookies (`Secure` in production). No token reaches browser JS. Server Components that get a 401 bounce through `/session/refresh`.
 
-**D-026: The mobile navigator is a minimal zustand stack** (M1, needs approval before M2)
+**D-026: The mobile navigator is a minimal zustand stack** (M1; **superseded by D-030**)
 M1 has seven simple screens, so a tiny stack in `apps/mobile/src/nav/store.ts` (Android back pops) avoids a navigation dependency. The M2 map and ride screens need a real navigator. I propose **React Navigation 7 (native-stack)** or **expo-router**, and I'll ask before adding either.
 
-**D-027: Dependencies added in M1** (flag for owner)
+**D-027: Dependencies added in M1** (approved by owner)
 - `fastify-plugin` (api): official Fastify helper.
 - `server-only` (admin): build-time guard that keeps session code out of client bundles.
-- `expo-secure-store` (mobile): Expo first-party Keystore storage for the refresh token.
+- `expo-secure-store` (mobile): Expo first-party Keystore storage for the refresh token **only**. The access token stays in memory (approved).
 - `zustand` and `@tanstack/react-query` (mobile): both in the approved stack.
 
 **D-028: Catalog spec citations** (M1)
 Each seeded model cites a manufacturer spec page or brochure. The one exception is the R 1250 GS tank volume, which comes from a secondary source and is flagged in its notes. `massIncludesFuel` records whether the quoted mass includes fuel: KTM quotes mass without fuel. CdA, Crr and drivetrain efficiency are labelled engineering estimates (`paramSource: estimate`), not measurements.
+
+**D-029: A stored session survives being offline** (post-M1, owner requirement for v1)
+With a stored refresh token, an offline launch goes to limited offline mode, never to sign-in. Only a 401/403 from `/auth/refresh` ends the session. A network failure or 5xx keeps the rider in offline mode. While offline, the app retries every 30 s and on returning to the foreground, and reconciles when it gets through. The outbox is kept even if the session is rejected. Full design: `docs/OFFLINE-SESSION.md`.
+
+**D-030: Mobile navigation is expo-router** (supersedes D-026, owner decision)
+Reasons: deep links (trip, route and ride share slugs, later convoy join codes), typed routes, and it's the Expo default. The hand-rolled zustand stack is deleted; zustand now holds only the session state.
+- Routes live in `apps/mobile/src/app`. The `(auth)` group has `sign-in` and `verify`, with `anchor: 'sign-in'`. The `(app)` group has home, `profile`, `garage`, `garage/new` and `garage/[id]`. `spike` (the M0 device spike) is unguarded and linked from sign-in, so the spike needs no account or API.
+- `Stack.Protected` guards each group by session state, so a deep link while signed out lands on sign-in.
+- Typed routes: `pnpm --filter @ride/mobile generate` (`scripts/typed-routes.mjs`) writes `.expo/types/router.d.ts` without Metro, and `tsc` checks every href against the real route files. Verified: an unknown path fails typecheck.
+- Tests render the real route tree with `expo-router/testing-library`.
+- Dependencies (approved): `expo-router`, `expo-linking`, `react-native-screens`, `react-native-safe-area-context`. Also `expo-constants`, a required peer of `expo-router` and Expo first-party (flag for owner).
+
+**D-031: Jest timeouts** (post-M1)
+The global `testTimeout` is 10 s. The M1 CI timeout came from the first test in `screens.test.tsx`: the tests themselves take 20–200 ms, but the first render lazily requires and Babel-transforms expo-router, react-navigation and the screens. That took about 1.5 s locally and more than 5 s on a cold 2-core runner. A `beforeAll` warm-up in that file pays the cost once, with a 30 s limit for that hook only, so every test still runs under 10 s.
+
+**D-032: S3-compatible dev storage is versitygw, not MinIO** (M2a)
+The `minio/minio` image is no longer on Docker Hub, and MinIO's repo has had no commits since February 2026. `infra/docker-compose.yml` and CI run `versity/versitygw:v1.12.0` (Apache-2.0, POSIX backend) on port 7070. The S3 contract test runs against it. Production targets ArvanCloud Object Storage with the same `S3StorageProvider` (path-style, `S3_*` env). Local dev still defaults to `STORAGE_PROVIDER=local`, so the quick start needs no bucket.
+
+**D-033: Place photos are re-encoded and stripped of EXIF/GPS on upload** (M2a)
+Each upload (JPEG/PNG/WebP/AVIF, ≤ 10 MB) is decoded by `sharp`, auto-rotated, resized to ≤ 2048 px and re-encoded as JPEG. sharp drops all metadata by default, so camera, GPS and EXIF data never reach storage; an integration test checks this. A DB-backed job (`photo.thumbnails`) writes 320 px and 1024 px WebP renditions. Photos start `pending`. Riders see a photo only once a moderator approves it, and a rejection needs a reason (DB CHECK).
+
+**D-034: OSM import rules** (M2a)
+`data/osm/import.sh` (osm2pgsql flex + `merge.sql`) is idempotent.
+- Provinces: `admin_level=4` relations with `ISO3166-2=IR-*`, keyed `ir-NN`.
+- Settlements: city, town, village and hamlet nodes.
+- Roads: drivable classes. Surface is normalised to paved/unpaved/unknown.
+- `motorcycleBanned` is set for motorways (آزادراه; motorcycles are banned there, D-009) and for `motorcycle=no`.
+- POIs: named only, mapped to our categories the same way in `ride.lua` and in the seed.
+- Fuel stations get **empty** fuel types (unknown, D-012).
+- An admin edit turns an OSM row into `source=admin`. The import then never overwrites it, and `osmId` is kept for attribution.
+
+**D-035: Offline packs** (M2a; device side is M2b)
+One pack per province holds two files, both with exact byte sizes and sha256:
+- `tiles.pmtiles`: z0–14, cut from the Protomaps daily planet build with `pmtiles extract --region=<province boundary>`.
+- `index.sqlite`: public place fields plus settlements, and an FTS5 `search` table over `normalizeFa(names)`. The app must query it with `ftsPrefixQuery` from `@ride/shared`.
+
+How versions are published and served:
+- The pack's sha256 is the sha256 of the sorted `"<sha256>  <name>"` lines. Its version is `<YYYYMMDD>-<sha8>`, and keys are immutable: `packs/<region>/<version>/<file>`.
+- `pack:build` uploads the files, switches the `OfflinePack` row in one transaction and rewrites `packs/catalog.json`.
+- `PmtilesTileProvider` serves that catalogue at `GET /packs`. Files are served at `GET|HEAD /packs/:region/:version/:name` with `Range`, `If-Range` and `ETag` (= sha256) for resumable downloads. A superseded version answers 410, so the app re-reads the catalogue.
+- In production an ArvanCloud CDN sits in front, and this route is its origin.
+
+Not yet done:
+- Old versions' objects are not deleted automatically. That is a manual clean-up for now.
+- The map style, glyphs and sprites must be bundled in the app or mirrored on our storage (owner rule: no foreign runtime assets). That is M2b.
+
+**D-036: Basemap source and mirroring** (M2a)
+Tiles come from Protomaps' public daily builds (`https://build.protomaps.com/<YYYYMMDD>.pmtiles`, ODbL data). `pack:build` reads one with HTTP range requests, so the planet file is never downloaded whole.
+- Verified here: a Rasht z15 bbox is about 2.9 MB in 5 s, and the CI fixture is a 4-tile z9–10 cut.
+- For production, mirror the chosen build into our own storage and pass `--basemap <our URL>`, so the build does not depend on a foreign host.
+- `build-metadata.protomaps.dev` (the list of builds) is blocked from this environment, so the build id is passed explicitly with `--build`.
+
+**D-037: The seeded places are real OSM features read from the Protomaps basemap** (M2a; verified)
+The Iran `.pbf` could not be fetched from the build environment (later attempts and what worked instead: D-040). Geofabrik fails with a reset, and the agent proxy reports `ws_closed_mid_exchange` (its tunnel to the egress proxy closes). That is a problem on our network path, not at Geofabrik; earlier notes blamed the remote end, which was wrong. `download.openstreetmap.fr` has no Iran extract, only the whole of Asia.
+
+Instead, 85 named POIs were read from the `pois` layer of Protomaps build 20261220 (z15) for five areas: Rasht, Fuman, Masuleh, Ramsar and Chalus.
+- Mix: 27 fuel, 23 hospitals, 11 repair, 14 lodging, 5 camps, 5 attractions.
+- OSM ids are decoded from the tile feature ids, `(type << 44) | id`, per `protomaps/basemaps` `FeatureId.java` (commit 42ffaaa).
+- Rows are `source=osm`, `verified=false`, and fuel types are empty.
+- **Verified 2026-12-21** with `pnpm --filter @ride/api seed:verify` (`data/osm/verify-seed.mts`) against `api.openstreetmap.org`:
+  - all 85 elements exist and are visible;
+  - every category matches the `ride.lua` rules;
+  - every node is within 25 m of the seed point;
+  - 4 fuel-station names had lost their Latin "CNG" in the tiles (e.g. «جایگاه» instead of «جایگاه CNG») and were corrected to the OSM name. None were dropped.
+- Re-run the check before a release. It's read-only, takes 3 batched requests, and is not in CI because it depends on live data.
+- Running `import.sh` on a real extract updates the same rows by `osmId`.
+- No rows are curated `source: seed` attractions yet: we don't invent them.
+
+**D-038: Old pack versions are not cleaned up yet** (deferred, owner decision)
+`pack:build` writes each version under an immutable prefix, `packs/<region>/<version>/`, and the catalogue points only at the newest one. Older versions answer 410 through the API, but their objects stay in storage. **TODO before launch:** a clean-up job that deletes a region's superseded versions after a grace period (proposal: 30 days, so downloads already in progress and CDN caches can finish), never the published version, with audit and a dry-run mode. Until then, delete old prefixes by hand if storage cost matters.
+
+**D-039: One branch and one pull request per milestone slice** (owner decision, from M2b on)
+Each slice (e.g. M2b, M3a) gets its own `claude/<slice>-…` branch and pull request into `main`. `main` was created at 02ac18d, the accepted M1 state. amirhosseintowfighi/ride#1 holds the post-M1 work and M2a.
+
+**D-040: The Gilan pack is a rectangle built from basemap tiles alone** (owner-ordered fallback, 2026-12-21)
+With no Iran extract, three routes were tried in the owner's order:
+| Route | Result |
+|---|---|
+| a. Resumable `curl -C -` loop on Geofabrik | Failed: 57 attempts in 8 minutes, 0 bytes, every one reset at connect |
+| b. Overpass, one 0.25° settlements-only query | Failed: 6 attempts, all reset at connect, so smaller tiles can't help |
+| c. Protomaps range requests | **Works**: tiles in 10 s, settlements in 12 s |
+
+`data/osm/import-area.sh` reads settlements out of the basemap's `places` layer with GDAL and `pack:build` does the rest. What to know about such a pack:
+- **It is not the province.** The region key is `gilan-bbox`, the name «گیلان (محدوده‌ی تقریبی)», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
+- **Populations:** Protomaps writes a filler (5000 city, 10000 town, 2000 village, 200 hamlet) when OSM has none. We store those as unknown.
+- **Places** are only the verified seed (D-037), not every POI in the area. Roads for routing are not imported.
+- Pack settlements are now selected by geometry, not `provinceKey`. Rows from a full import are never overwritten by tile data.
+- Spot check: 9 settlements (including رشت and ماسوله) were read one by one from the OSM API; id, name, kind, population and position all matched.
+- GDAL 3.8 can't read multi-zoom extracts ("Non increasing tile_id", though `pmtiles verify` passes), so the script cuts a single zoom first.
+
+When a real extract is available, run `import.sh`, build the real province pack, and unpublish `gilan-bbox`.
 
 ## Before store upload (checklist)
 Don't ship any of these by accident:

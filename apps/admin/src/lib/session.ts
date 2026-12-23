@@ -41,13 +41,15 @@ export async function rawApi(
   init: RequestInit & { token?: string } = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
+  const multipart = init.body instanceof FormData; // fetch sets the boundary itself
+  if (init.body && !multipart && !headers.has('content-type'))
+    headers.set('content-type', 'application/json');
   if (init.token) headers.set('authorization', `Bearer ${init.token}`);
   return fetch(`${API_URL}${path}`, {
     ...init,
     headers,
     cache: 'no-store',
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(multipart ? 60_000 : 5000),
   });
 }
 
@@ -102,5 +104,9 @@ export function isStaff(me: Pick<Me, 'role'>): boolean {
   return (STAFF_ROLES as readonly string[]).includes(me.role);
 }
 
+// mirrors the API's permission table (apps/api/src/auth/rbac.ts); the API enforces it regardless
 export const canWriteCatalog = (me: Pick<Me, 'role'>) =>
   me.role === 'editor' || me.role === 'superadmin';
+export const canWritePlaces = canWriteCatalog;
+export const canModerate = (me: Pick<Me, 'role'>) =>
+  me.role === 'moderator' || me.role === 'superadmin';

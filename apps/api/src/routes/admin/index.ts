@@ -3,6 +3,7 @@ import { requirePermission } from '../../plugins/auth';
 import { registerAuditMiddleware } from '../../plugins/audit';
 import type { AppDeps } from '../../deps';
 import { adminCatalogRoutes } from './catalog';
+import { adminPlaceRoutes } from './places';
 
 /** Everything under /admin: authenticated, staff-only, and audited. */
 export const adminRoutes =
@@ -12,4 +13,5 @@ export const adminRoutes =
     app.addHook('preHandler', app.authenticate);
     app.addHook('preHandler', requirePermission('admin:access'));
     await app.register(adminCatalogRoutes(deps));
+    await app.register(adminPlaceRoutes(deps));
   };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ftsPrefixQuery,
   formatIranMobileLocal,
   formatJalaliDate,
   formatJalaliNumeric,
@@ -101,5 +102,16 @@ describe('geo', () => {
   it('Iran bbox sanity', () => {
     expect(isInIranBbox({ lat: 35.7, lon: 51.4 })).toBe(true); // Tehran
     expect(isInIranBbox({ lat: 48.85, lon: 2.35 })).toBe(false);
+  });
+});
+
+describe('ftsPrefixQuery', () => {
+  it('normalises Arabic letters and makes every word a required prefix', () => {
+    expect(ftsPrefixQuery('ماسوله')).toBe('"ماسوله"*');
+    expect(ftsPrefixQuery('  پمپ‌بنزين  كرج ')).toBe('"پمپ"* "بنزین"* "کرج"*');
+  });
+  it('drops FTS operators and quotes, returns null for nothing searchable', () => {
+    expect(ftsPrefixQuery('"a" OR -b*')).toBe('"a"* "or"* "b"*');
+    expect(ftsPrefixQuery(' ؟ ')).toBeNull();
   });
 });

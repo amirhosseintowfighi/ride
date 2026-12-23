@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
-import { useNav } from '../nav/store';
+import { useRouter } from 'expo-router';
 import { colors, touch, type } from '../theme';
 import { BigButton, ErrorText, Screen } from '../ui';
 
 export function GarageScreen({ onboarding }: { onboarding: boolean }) {
   const api = useApi();
-  const nav = useNav();
+  const router = useRouter();
   const bikes = useQuery({ queryKey: ['bikes'], queryFn: () => api.bikes() });
 
   return (
@@ -26,7 +26,7 @@ export function GarageScreen({ onboarding }: { onboarding: boolean }) {
           accessibilityRole="button"
           accessibilityLabel={`${b.model.make} ${b.model.model}`}
           style={styles.card}
-          onPress={() => nav.push({ name: 'bikeForm', bikeId: b.id })}
+          onPress={() => router.push({ pathname: '/garage/[id]', params: { id: b.id } })}
         >
           <Text style={type.title}>{b.nickname ?? `${b.model.make} ${b.model.model}`}</Text>
           <Text style={[type.body, { color: colors.muted }]}>
@@ -38,14 +38,14 @@ export function GarageScreen({ onboarding }: { onboarding: boolean }) {
       ))}
       <BigButton
         label="افزودن موتور"
-        onPress={() => nav.push({ name: 'bikeForm' })}
+        onPress={() => router.push('/garage/new')}
         testID="add-bike"
       />
       {onboarding && (
         <BigButton
           variant="secondary"
           label={bikes.data?.length ? 'تمام' : 'بعداً'}
-          onPress={() => nav.reset({ name: 'home' })}
+          onPress={() => router.dismissTo('/')}
           testID="garage-done"
         />
       )}

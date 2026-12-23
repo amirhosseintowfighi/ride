@@ -14,6 +14,8 @@ import { NUMBER_FIELDS } from './fields';
 export interface FormState {
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** what was submitted: React resets uncontrolled fields after an action, the form refills from this */
+  values?: Record<string, unknown>;
 }
 
 const num = (v: FormDataEntryValue | null) => {
@@ -60,15 +62,16 @@ function zodErrors(issues: { path: PropertyKey[]; message: string }[]): FormStat
 }
 
 export async function createModelAction(_: FormState, form: FormData): Promise<FormState> {
-  const parsed = createMotorcycleModelBodySchema.safeParse(readForm(form));
-  if (!parsed.success) return zodErrors(parsed.error.issues);
+  const values = readForm(form);
+  const parsed = createMotorcycleModelBodySchema.safeParse(values);
+  if (!parsed.success) return { ...zodErrors(parsed.error.issues), values };
   try {
     await apiForAction<MotorcycleModel>('/admin/motorcycle-models', {
       method: 'POST',
       body: JSON.stringify(parsed.data),
     });
   } catch (e) {
-    return toState(e);
+    return { ...toState(e), values };
   }
   revalidatePath('/catalog');
   redirect('/catalog');
@@ -79,15 +82,16 @@ export async function updateModelAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const parsed = updateMotorcycleModelBodySchema.safeParse(readForm(form));
-  if (!parsed.success) return zodErrors(parsed.error.issues);
+  const values = readForm(form);
+  const parsed = updateMotorcycleModelBodySchema.safeParse(values);
+  if (!parsed.success) return { ...zodErrors(parsed.error.issues), values };
   try {
     await apiForAction<MotorcycleModel>(`/admin/motorcycle-models/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(parsed.data),
     });
   } catch (e) {
-    return toState(e);
+    return { ...toState(e), values };
   }
   revalidatePath('/catalog');
   redirect('/catalog');

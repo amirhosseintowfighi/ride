@@ -22,10 +22,20 @@ export interface ApiClientOptions {
   baseUrl: string;
   store: TokenStore;
   fetchImpl?: typeof fetch;
-  /** called when the session is irrecoverably gone (refresh failed/reused) */
+  /** called when the server rejects the refresh token (expired, revoked or reused) */
   onSessionExpired?: () => void;
+  /** reachability signal: false on a network failure / 5xx, true on any answer from the API */
+  onReachability?: (reachable: boolean) => void;
   timeoutMs?: number;
 }
+
+/**
+ * - `ok`: new token pair stored
+ * - `none`: no refresh token stored (signed out)
+ * - `rejected`: the API refused the token → the session is gone
+ * - `unreachable`: network failure or server error → the session is still presumed valid
+ */
+export type RefreshResult = 'ok' | 'none' | 'rejected' | 'unreachable';
 
 /**
  * Small fetch wrapper:
@@ -35,7 +45,7 @@ export interface ApiClientOptions {
  */
 export class ApiClient {
   private accessToken: string | null = null;
-  private refreshing: Promise<boolean> | null = null;
+  private refreshing: Promise<RefreshResult> | null = null;
   private readonly fetchImpl: typeof fetch;
 
   constructor(private readonly o: ApiClientOptions) {
@@ -62,39 +72,47 @@ export class ApiClient {
     if (token) headers.authorization = `Bearer ${token}`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.o.timeoutMs ?? 10_000);
+    let res: Response;
     try {
-      return await this.fetchImpl(`${this.o.baseUrl}${path}`, {
+      res = await this.fetchImpl(`${this.o.baseUrl}${path}`, {
         ...init,
         headers,
         signal: ctrl.signal,
       });
     } catch {
+      this.o.onReachability?.(false);
       throw new ApiError(0, 'network');
     } finally {
       clearTimeout(timer);
     }
+    this.o.onReachability?.(res.status < 500);
+    return res;
   }
 
-  /** Try to restore/rotate the session from the stored refresh token. */
-  refresh(): Promise<boolean> {
-    this.refreshing ??= (async () => {
+  /** Try to restore/rotate the session from the stored refresh token. Never throws. */
+  refresh(): Promise<RefreshResult> {
+    this.refreshing ??= (async (): Promise<RefreshResult> => {
       try {
         const rt = await this.o.store.getRefresh();
-        if (!rt) return false;
-        const res = await this.raw(
-          '/auth/refresh',
-          { method: 'POST', body: JSON.stringify({ refreshToken: rt }) },
-          null,
-        );
-        if (!res.ok) {
-          if (res.status === 401 || res.status === 403) {
-            await this.clearSession();
-            this.o.onSessionExpired?.();
-          }
-          return false;
+        if (!rt) return 'none';
+        let res: Response;
+        try {
+          res = await this.raw(
+            '/auth/refresh',
+            { method: 'POST', body: JSON.stringify({ refreshToken: rt }) },
+            null,
+          );
+        } catch {
+          return 'unreachable';
         }
+        if (res.status === 401 || res.status === 403) {
+          await this.clearSession();
+          this.o.onSessionExpired?.();
+          return 'rejected';
+        }
+        if (!res.ok) return 'unreachable';
         await this.setSession(tokenPairSchema.parse(await res.json()));
-        return true;
+        return 'ok';
       } finally {
         this.refreshing = null;
       }
@@ -110,7 +128,7 @@ export class ApiClient {
     const auth = opts.auth ?? true;
     if (auth && !this.accessToken) await this.refresh();
     let res = await this.raw(path, init, auth ? this.accessToken : null);
-    if (auth && res.status === 401 && (await this.refresh())) {
+    if (auth && res.status === 401 && (await this.refresh()) === 'ok') {
       res = await this.raw(path, init, this.accessToken);
     }
     if (res.status === 204) return undefined as T;

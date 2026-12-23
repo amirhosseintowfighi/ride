@@ -22,6 +22,15 @@ jobs:
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+      s3:
+        image: versity/versitygw:v1.12.0
+        env:
+          VGW_BACKEND: posix
+          VGW_BACKEND_ARG: /tmp
+          VGW_PORT: ':7070'
+          ROOT_ACCESS_KEY_ID: ride
+          ROOT_SECRET_ACCESS_KEY: ride_dev_only_s3_secret
+        ports: ['7070:7070']
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
@@ -39,4 +48,14 @@ jobs:
       - run: pnpm check
       - run: pnpm db:migrate
       - run: pnpm db:seed
+      - run: pnpm --filter @ride/api storage:init
+      - name: OSM/pack tools for the data pipeline test (osm2pgsql, osmium, GDAL, go-pmtiles)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osm2pgsql osmium-tool gdal-bin postgresql-client
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: false
+      - run: go install github.com/protomaps/go-pmtiles@v1.31.2 && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: pnpm test:integration
+        env:
+          PMTILES_BIN: go-pmtiles

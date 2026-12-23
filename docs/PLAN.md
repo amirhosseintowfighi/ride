@@ -150,6 +150,7 @@ The max term stops one brutal feature from averaging away. The weights are an **
 | Off-route handling | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
 | Ride recording, SOS, fuel log, hazard report | ✅ queued in outbox |
 | Weather | snapshot only, age shown |
+| Signed-in session | ✅ **v1 requirement** (D-029): with a stored refresh token, an offline launch opens offline mode, never sign-in. It reconciles when the API answers. See `docs/OFFLINE-SESSION.md` |
 
 ---
 
@@ -180,10 +181,13 @@ Acceptance criteria that only a device can show (RTL rendering, GPS, background,
 - **Accept:** sign up on Android emulator with mock OTP; add an R1250GS to the garage; admin editor edits catalog defaults and the audit log shows before/after; RBAC tests prove a moderator can't edit the catalog.
 
 ### M2 — Map, POIs, offline packs, offline search
+- **Split (owner decision):**
+  - **M2a** (server, admin, data; container-verifiable): **(a) done in CI**; (b) is in `docs/manual-tests/M2a.md`.
+  - **M2b** (map screen, POI layer and filters, on-device pack download/resume/delete with storage display, FTS5 search on the device) starts only after the M0 device spike report. Nothing in M2b is claimed without a device result.
 - Map screen: location, heading, speed, follow mode, large controls. POI layer with category filters, premium/verified badges, seed badge.
 - Admin POI CRUD: categories, photos (upload → thumbnails job), opening hours, phone, price range, premium/verified + internal tested note (required when premium is set).
 - Offline packs: server catalog of province packs with exact sizes; mobile download/resume/delete with storage shown; POI + settlement index per pack into SQLite FTS.
-- Seed: ≥50 POIs. Fuel stations, hospitals and settlements come from the OSM extract (ODbL attribution); attractions are a curated list with `source: seed`.
+- Seed: ≥50 POIs. Fuel stations, hospitals and settlements come from OSM (ODbL attribution). As built: 85 real OSM places via the Protomaps basemap (D-037). There are no curated `source: seed` attractions yet.
 - **Accept:** in airplane mode on the emulator, the downloaded Gilan pack renders and «ماسوله» is found by search (also with Arabic ي/ك spellings); admin can mark a place premium only with a tested note.
 
 ### M3 — Trip planning: route, elevation, difficulty, fuel, weather

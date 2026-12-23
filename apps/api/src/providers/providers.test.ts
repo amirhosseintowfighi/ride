@@ -23,7 +23,8 @@ import { MockPaymentProvider } from './payment';
 import { MockRoadAttributesProvider } from './roadAttributes';
 import { MockRoutingProvider } from './routing';
 import { LocalStorageProvider } from './storage';
-import { MockTileProvider, PACK_MANIFEST_KEY } from './tile';
+import { PACK_CATALOG_KEY } from '../packs/catalog';
+import { MockTileProvider, PmtilesTileProvider } from './tile';
 import { MockWeatherProvider } from './weather';
 import { TEST_ENV } from '../test/helpers';
 
@@ -38,7 +39,8 @@ notificationContract(() => new MockNotificationProvider());
 paymentContract(() => new MockPaymentProvider('succeed'));
 paymentContract(() => new MockPaymentProvider('fail'));
 storageContract(tmpStorage);
-tileContract(() => new MockTileProvider(tmpStorage()));
+tileContract(() => new MockTileProvider());
+tileContract(() => new PmtilesTileProvider(tmpStorage()));
 
 describe('mock specifics', () => {
   it('mock routing flags its geometry as synthetic', async () => {
@@ -73,28 +75,47 @@ describe('mock specifics', () => {
     ]);
     expect(storm!.gustKph!).toBeGreaterThan(fair!.gustKph!);
   });
-  it('mock tiles read a manifest from storage and validate it', async () => {
+  it('pmtiles reads the published catalogue from storage and validates it', async () => {
     const storage = tmpStorage();
-    const tiles = new MockTileProvider(storage);
+    const tiles = new PmtilesTileProvider(storage);
     expect(await tiles.listPacks()).toEqual([]);
     const pack = {
-      regionKey: 'ir-gilan',
+      regionKey: 'ir-01',
       nameFa: 'گیلان',
       bbox: [48.5, 36.5, 50.6, 38.5],
-      version: '2026-12-01',
+      version: '20261221-abcdef01',
       bytes: 1234,
       sha256: 'a'.repeat(64),
       minZoom: 0,
       maxZoom: 14,
-      storageKey: 'tiles/ir-gilan.pmtiles',
+      basemapBuild: '20261220',
+      osmDataAt: null,
+      builtAt: '2026-12-21T00:00:00.000Z',
+      attribution: '© OpenStreetMap contributors',
+      files: [
+        {
+          name: 'tiles.pmtiles',
+          bytes: 1000,
+          sha256: 'b'.repeat(64),
+          url: '/packs/ir-01/v/tiles.pmtiles',
+        },
+        {
+          name: 'index.sqlite',
+          bytes: 234,
+          sha256: 'c'.repeat(64),
+          url: '/packs/ir-01/v/index.sqlite',
+        },
+      ],
     };
-    await storage.put(PACK_MANIFEST_KEY, Buffer.from(JSON.stringify([pack])), 'application/json');
+    const put = (packs: unknown[]) =>
+      storage.put(
+        PACK_CATALOG_KEY,
+        Buffer.from(JSON.stringify({ generatedAt: '2026-12-21T00:00:00.000Z', packs })),
+        'application/json',
+      );
+    await put([pack]);
     expect(await tiles.listPacks()).toEqual([pack]);
-    await storage.put(
-      PACK_MANIFEST_KEY,
-      Buffer.from(JSON.stringify([{ ...pack, sha256: 'nope' }])),
-      'application/json',
-    );
+    await put([{ ...pack, sha256: 'nope' }]);
     await expect(tiles.listPacks()).rejects.toThrow();
   });
 });
