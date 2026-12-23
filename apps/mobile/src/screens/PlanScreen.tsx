@@ -1,5 +1,14 @@
 import { LocationManager } from '@maplibre/maplibre-react-native';
-import { formatJalaliDate, formatTehranTime, searchPack, t, MAX_WAYPOINTS } from '@ride/shared';
+import {
+  formatJalaliDate,
+  formatTehranTime,
+  packCategories,
+  searchPack,
+  t,
+  MAX_WAYPOINTS,
+  type PlaceCategory,
+  type RunSql,
+} from '@ride/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -266,6 +275,22 @@ export function PlanScreen() {
   );
 }
 
+function usePackCategories(db: { run: RunSql } | null) {
+  const [categories, setCategories] = useState<PlaceCategory[]>();
+  useEffect(() => {
+    let live = true;
+    if (db)
+      void packCategories(db.run).then(
+        (c) => live && setCategories(c),
+        () => {}, // results then show without their kind
+      );
+    return () => {
+      live = false;
+    };
+  }, [db]);
+  return categories;
+}
+
 function PackSearch({
   path,
   onPick,
@@ -283,8 +308,16 @@ function PackSearch({
     }
   }, [path]);
   useEffect(() => () => db?.close(), [db]);
+  const categories = usePackCategories(db);
   if (!db) return null;
-  return <PlaceSearch search={(q) => searchPack(db.run, q)} onPick={onPick} onClose={onClose} />;
+  return (
+    <PlaceSearch
+      categories={categories}
+      search={(q) => searchPack(db.run, q)}
+      onPick={onPick}
+      onClose={onClose}
+    />
+  );
 }
 
 function Option({
