@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiProvider, getAppDeps } from '../AppContext';
 import { reconcileSession, useSession } from '../session/session';
 import { colors } from '../theme';
@@ -16,6 +17,7 @@ const RECONCILE_EVERY_MS = 30_000;
 export default function RootLayout() {
   const { api, queryClient, cache } = getAppDeps();
   const status = useSession((s) => s.status);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const onMe = (me: Me) => queryClient.setQueryData(['me'], me);
@@ -59,16 +61,24 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ApiProvider api={api}>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="(auth)" />
-          </Stack.Protected>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(app)" />
-          </Stack.Protected>
-          {/* device spike (M0) works without an account or an API */}
-          <Stack.Screen name="spike" />
-        </Stack>
+        {/* Android draws the app under its navigation bar; a tap there would leave the app */}
+        <View
+          style={{ flex: 1, paddingBottom: insets.bottom, backgroundColor: colors.bg }}
+          testID="app-root"
+        >
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+          >
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="(app)" />
+            </Stack.Protected>
+            {/* device spike (M0) works without an account or an API */}
+            <Stack.Screen name="spike" />
+          </Stack>
+        </View>
       </ApiProvider>
     </QueryClientProvider>
   );

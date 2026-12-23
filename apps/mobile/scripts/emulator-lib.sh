@@ -65,11 +65,13 @@ hide_keyboard() {
   adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4 && sleep 1
   return 0
 }
-# tap <testID regex> [seconds to wait for it]
+# tap <testID regex> [seconds to wait for it]. uiautomator answers only when the screen is still, so
+# the code screen's 60 s countdown can hide everything until it ends: wait longer than that.
 tap() {
-  local at="" end=$((SECONDS + ${2:-60}))
+  local at="" tries=0 end=$((SECONDS + ${2:-90}))
   until at="$(centre "$1")"; do
     ((SECONDS < end)) || fail "nothing to tap: $1"
+    ((++tries % 4)) || adb shell input swipe 540 1500 540 900 300 # it may be further down
     sleep 1
   done
   adb shell input tap $at
@@ -77,7 +79,8 @@ tap() {
 type_into() { # <testID> <ascii text>
   tap "$1"
   sleep 1
-  adb shell input text "$2"
+  # one key at a time, like a person: a burst of 11 once lost the last two
+  adb shell "for c in $(sed 's/./& /g' <<<"$2"); do input text \$c; done"
   sleep 1
   hide_keyboard
 }
