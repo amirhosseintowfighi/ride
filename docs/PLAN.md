@@ -183,7 +183,7 @@ Acceptance criteria that only a device can show (RTL rendering, GPS, background,
 ### M2 — Map, POIs, offline packs, offline search
 - **Split (owner decision):**
   - **M2a** (server, admin, data; container-verifiable): **(a) done in CI**; (b) is in `docs/manual-tests/M2a.md`.
-  - **M2b** (map screen, POI layer and filters, on-device pack download/resume/delete with storage display, FTS5 search on the device) starts only after the M0 device spike report. Nothing in M2b is claimed without a device result.
+  - **M2b** (map screen, POI layer and filters, on-device pack download/resume/delete with storage display, FTS5 search on the device) **built; screens not verified on a device.** The M0 spike passed on an emulator (D-042), as did the pack download, checksum, install and search code. The list for a phone is in `docs/manual-tests/M2b.md`.
 - Map screen: location, heading, speed, follow mode, large controls. POI layer with category filters, premium/verified badges, seed badge.
 - Admin POI CRUD: categories, photos (upload → thumbnails job), opening hours, phone, price range, premium/verified + internal tested note (required when premium is set).
 - Offline packs: server catalog of province packs with exact sizes; mobile download/resume/delete with storage shown; POI + settlement index per pack into SQLite FTS.

@@ -45,7 +45,6 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | Variable | Notes |
 |---|---|
 | `EXPO_PUBLIC_API_URL` | API base; default `http://10.0.2.2:4000` (Android emulator → host). Use `http://<LAN-IP>:4000` on a phone |
-| `EXPO_PUBLIC_SPIKE_PMTILES_URL` | `https://…/sample.pmtiles` or `file:///…` — see `docs/manual-tests/M0.md` |
-| `EXPO_PUBLIC_SPIKE_GLYPHS_URL` | glyph PBF template with `{fontstack}` and `{range}` |
+| `EXPO_PUBLIC_SPIKE_PMTILES_PATH` | Absolute path of a `.pmtiles` file on the device for the check screen. Default: `spike.pmtiles` in the app's files folder (see `docs/manual-tests/M0.md`) |
 
 Setting a real provider whose adapter doesn't exist yet makes the API exit at boot with `ProviderNotImplementedError … (planned in Mx)`. This is intentional: the API fails at boot instead of in the middle of a request.

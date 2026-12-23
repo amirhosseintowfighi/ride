@@ -1,6 +1,11 @@
 import { rm } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
-import { ftsPrefixQuery, normalizeFa, PACK_INDEX_SCHEMA_VERSION } from '@ride/shared';
+import {
+  normalizeFa,
+  PACK_INDEX_SCHEMA_VERSION,
+  type PlaceCategory,
+  type RunSql,
+} from '@ride/shared';
 
 export interface IndexPlace {
   id: string;
@@ -28,12 +33,13 @@ export interface IndexSettlement {
 }
 
 /**
- * The on-device search/POI file shipped in every pack (`index.sqlite`). Layout v1:
+ * The on-device search/POI file shipped in every pack (`index.sqlite`). Layout v2:
  *   meta(key, value)                      schema_version, region, built_at, osm_data_at, attribution
  *   places(id, category, name, …)         public fields only (no tested note, no photos)
+ *   categories(key, name_fa, icon, ord)   names for the filters, so they work offline
  *   settlements(osm_id, kind, name, …)
  *   search  FTS5(text, kind, ref)         text = normalizeFa(all names); kind = place|settlement
- * The app must query with `ftsPrefixQuery` from @ride/shared so both sides normalise alike.
+ * The app reads it with `packIndex.ts` from @ride/shared so both sides normalise alike.
  */
 export async function writeIndexDb(
   path: string,
@@ -42,6 +48,7 @@ export async function writeIndexDb(
     builtAt: Date;
     osmDataAt: Date | null;
     attribution: string;
+    categories: PlaceCategory[];
     places: IndexPlace[];
     settlements: IndexSettlement[];
   },
@@ -58,6 +65,9 @@ export async function writeIndexDb(
         premium INTEGER NOT NULL, verified INTEGER NOT NULL, fuel_types TEXT NOT NULL
       );
       CREATE INDEX places_category ON places (category);
+      CREATE TABLE categories (
+        key TEXT PRIMARY KEY, name_fa TEXT NOT NULL, icon TEXT NOT NULL, ord INTEGER NOT NULL
+      );
       CREATE TABLE settlements (
         osm_id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, name_fa TEXT,
         name_en TEXT, population INTEGER, lat REAL NOT NULL, lon REAL NOT NULL
@@ -74,12 +84,14 @@ export async function writeIndexDb(
     meta.run('attribution', data.attribution);
 
     const place = db.prepare('INSERT INTO places VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+    const category = db.prepare('INSERT INTO categories VALUES (?,?,?,?)');
     const settlement = db.prepare('INSERT INTO settlements VALUES (?,?,?,?,?,?,?,?)');
     const search = db.prepare('INSERT INTO search (text, kind, ref) VALUES (?, ?, ?)');
     const text = (...names: (string | null)[]) =>
       normalizeFa([...new Set(names.filter((n): n is string => !!n))].join(' '));
 
     db.exec('BEGIN');
+    for (const c of data.categories) category.run(c.key, c.nameFa, c.icon, c.order);
     for (const p of data.places) {
       place.run(
         p.id,
@@ -107,20 +119,11 @@ export async function writeIndexDb(
   }
 }
 
-/** Reference implementation of the device-side lookup (the app runs the same SQL, M2b). */
-export function searchIndexDb(
-  path: string,
-  query: string,
-  limit = 20,
-): { kind: 'place' | 'settlement'; ref: string }[] {
-  const match = ftsPrefixQuery(query);
-  if (!match) return [];
+/** Runs the shared device-side queries (`packIndex.ts`) on a built file, for tests and checks. */
+export function openIndexDb(path: string): { run: RunSql; close: () => void } {
   const db = new DatabaseSync(path, { readOnly: true });
-  try {
-    return db
-      .prepare('SELECT kind, ref FROM search WHERE search MATCH ? ORDER BY rank LIMIT ?')
-      .all(match, limit) as { kind: 'place' | 'settlement'; ref: string }[];
-  } finally {
-    db.close();
-  }
+  return {
+    run: async (sql, params) => db.prepare(sql).all(...params) as Record<string, unknown>[],
+    close: () => db.close(),
+  };
 }

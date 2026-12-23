@@ -10,6 +10,7 @@
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
@@ -50,6 +51,9 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "setupFiles": [
+      "./test/setup.tsx"
+    ],
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/android/",

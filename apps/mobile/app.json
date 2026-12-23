@@ -28,6 +28,7 @@
     "plugins": [
       "expo-dev-client",
       "@maplibre/maplibre-react-native",
+      "./plugins/with-map-assets",
       [
         "expo-font",
         {

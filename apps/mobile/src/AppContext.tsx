@@ -3,7 +3,12 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { ApiClient } from './api/client';
 import { createApi, type Api } from './api/endpoints';
 import { secureTokenStore } from './auth/secureTokenStore';
+import { createPackDisk } from './packs/disk';
+import { openPackIndex, type OpenIndex } from './packs/openIndex';
+import { createPackStore, type PackState } from './packs/store';
+import { createAccountCache, type AccountCache } from './session/accountCache';
 import { useSession } from './session/session';
+import type { StoreApi } from 'zustand/vanilla';
 
 const Ctx = createContext<Api | null>(null);
 
@@ -17,9 +22,14 @@ export function useApi(): Api {
   return api;
 }
 
+export const usePacks = () => getAppDeps().packs;
+
 export interface AppDeps {
   api: Api;
   queryClient: QueryClient;
+  packs: StoreApi<PackState>;
+  openIndex: OpenIndex;
+  cache: AccountCache;
 }
 
 // Android emulator reaches the host machine at 10.0.2.2. On a real phone set EXPO_PUBLIC_API_URL
@@ -44,6 +54,9 @@ export function getAppDeps(): AppDeps {
       }),
     ),
     queryClient: new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }),
+    packs: createPackStore({ disk: createPackDisk(), baseUrl: API_URL }),
+    openIndex: openPackIndex,
+    cache: createAccountCache(),
   };
   return deps;
 }

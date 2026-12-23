@@ -85,6 +85,10 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
     WHERE point IS NOT NULL
       AND ST_Intersects(point, (SELECT geom FROM "Province" WHERE key = ${o.regionKey}))
     ORDER BY "osmId"`;
+  const categories = await prisma.placeCategory.findMany({
+    select: { key: true, nameFa: true, icon: true, order: true },
+    orderBy: { order: 'asc' },
+  });
   const osmDataAt = await importedDataAt(prisma);
   const index = join(dir, 'index.sqlite');
   await writeIndexDb(index, {
@@ -92,6 +96,7 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
     builtAt: now,
     osmDataAt,
     attribution: PACK_ATTRIBUTION,
+    categories,
     places,
     settlements,
   });

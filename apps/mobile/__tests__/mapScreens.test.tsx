@@ -1,0 +1,222 @@
+import { LocationManager } from '@maplibre/maplibre-react-native';
+import { normalizeFa } from '@ride/shared';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { DatabaseSync } from 'node:sqlite';
+import { createPackStore } from '../src/packs/store';
+import { ApiError } from '../src/api/client';
+import type { AccountCache } from '../src/session/accountCache';
+import { fakeApi, memoryCache, ONBOARDED, renderApp } from '../test/helpers';
+import { fakePack, memoryDisk, rangeServer } from '../test/packs';
+
+const flyTo = jest.requireMock<{ __flyTo: jest.Mock }>('@maplibre/maplibre-react-native').__flyTo;
+
+/** Same layout as apps/api/src/packs/indexDb.ts (its tests run the shared queries on the real file). */
+function testIndex(schemaVersion = 2) {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE meta (key TEXT, value TEXT);
+    CREATE TABLE categories (key TEXT, name_fa TEXT, icon TEXT, ord INTEGER);
+    CREATE TABLE places (id TEXT, category TEXT, name TEXT, name_en TEXT, lat REAL, lon REAL, phone TEXT,
+      opening_hours TEXT, premium INTEGER, verified INTEGER, fuel_types TEXT);
+    CREATE TABLE settlements (osm_id TEXT, kind TEXT, name TEXT, name_fa TEXT, name_en TEXT,
+      population INTEGER, lat REAL, lon REAL);
+    CREATE VIRTUAL TABLE search USING fts5(text, kind UNINDEXED, ref UNINDEXED);
+    INSERT INTO meta VALUES ('schema_version', '${schemaVersion}');
+    INSERT INTO categories VALUES ('fuel','پمپ‌بنزین','fuel',1), ('hospital','بیمارستان','hospital',2);
+    INSERT INTO places VALUES
+      ('p1','fuel','جایگاه آزمون',NULL,37.1,49.1,NULL,NULL,0,0,'[]'),
+      ('p2','hospital','بیمارستان آزمون',NULL,37.2,49.2,'+981312345678',NULL,0,1,'[]');
+    INSERT INTO settlements VALUES ('node/729168345','town','ماسوله',NULL,NULL,393,37.155,48.99);
+  `);
+  const add = db.prepare('INSERT INTO search VALUES (?,?,?)');
+  add.run(normalizeFa('جایگاه آزمون'), 'place', 'p1');
+  add.run(normalizeFa('بیمارستان آزمون'), 'place', 'p2');
+  add.run(normalizeFa('ماسوله'), 'settlement', 'node/729168345');
+  return {
+    run: async (sql: string, params: (string | number)[]) =>
+      db.prepare(sql).all(...params) as Record<string, unknown>[],
+    close: () => {},
+  };
+}
+
+function setup(version = 2) {
+  const p = fakePack();
+  const disk = memoryDisk();
+  for (const f of p.pack.files) disk.partial(p.pack, f.name).append(p.content[f.name]);
+  disk.commit(p.pack);
+  const packs = createPackStore({ disk, baseUrl: 'http://api' });
+  return { p, deps: { packs, openIndex: () => testIndex(version) } };
+}
+const shownPois = () =>
+  (screen.getByTestId('pois').props.data as { features: { id: string }[] }).features.map(
+    (f) => f.id,
+  );
+
+describe('map screen (offline)', () => {
+  beforeEach(() => flyTo.mockClear());
+
+  it('without a pack, says so and leads to the downloads', async () => {
+    const r = await renderApp(fakeApi(), { url: '/map', status: 'offline' });
+    await fireEvent.press(await screen.findByTestId('open-packs'));
+    await waitFor(() => expect(r.getPathname()).toBe('/packs'));
+  });
+
+  it('reads the map from the downloaded file only, with attribution', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    const style = String((await screen.findByTestId('maplibre')).props.accessibilityHint);
+    expect(style).toContain('pmtiles://file:///packs/test-area/v1/tiles.pmtiles');
+    expect(style).not.toMatch(/https?:/);
+    expect(screen.getByText('© مشارکت‌کنندگان OpenStreetMap')).toBeTruthy();
+  });
+
+  it('filters places by category', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    const fuel = await screen.findByTestId('filter-fuel');
+    expect(shownPois()).toEqual(['p1', 'p2']);
+    await fireEvent.press(fuel);
+    expect(shownPois()).toEqual(['p2']);
+    await fireEvent.press(screen.getByTestId('filter-fuel'));
+    expect(shownPois()).toEqual(['p1', 'p2']);
+  });
+
+  it('finds «ماسوله» typed with Arabic letters or in part, and flies there', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    await screen.findByTestId('filter-fuel');
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'xyz');
+    expect(await screen.findByText('در این نقشه پیدا نشد.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ماسو');
+    await fireEvent.press(await screen.findByTestId('hit-node/729168345'));
+    expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [48.99, 37.155] }));
+    expect(screen.getByTestId('place-card')).toHaveTextContent(/ماسوله/);
+    expect(screen.queryByTestId('search-panel')).toBeNull();
+  });
+
+  it('a tapped place shows what is known, and says when the fuel type is not', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    await screen.findByTestId('filter-fuel');
+    const tap = (id: string) =>
+      act(() =>
+        screen
+          .getByTestId('pois')
+          .props.onPress({ nativeEvent: { features: [{ properties: { id } }] } }),
+      );
+    await tap('p1');
+    expect(screen.getByText('نوع سوخت معلوم نیست.')).toBeTruthy();
+    expect(screen.getByTestId('place-card')).toHaveTextContent(/تأییدنشده/);
+    expect(screen.queryByTestId('call-place')).toBeNull();
+    await tap('p2');
+    expect(screen.getByTestId('call-place')).toBeTruthy();
+  });
+
+  it('shows position and speed only after permission', async () => {
+    const { deps } = setup();
+    const ask = jest.mocked(LocationManager.requestPermissions);
+    ask.mockResolvedValueOnce(false);
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    await fireEvent.press(await screen.findByTestId('locate'));
+    expect(await screen.findByText(/اجازه‌ی دسترسی به موقعیت/)).toBeTruthy();
+    expect(screen.queryByTestId('user-location')).toBeNull();
+    await fireEvent.press(screen.getByTestId('locate'));
+    expect(await screen.findByTestId('speed')).toHaveTextContent(/۷۲/); // 20 m/s
+  });
+
+  it('an index from another app version is reported, not misread', async () => {
+    const { deps } = setup(1);
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    expect(await screen.findByText(/حذف کن و دوباره دانلود کن/)).toBeTruthy();
+    expect(screen.getByTestId('maplibre')).toBeTruthy();
+  });
+});
+
+describe('offline maps screen', () => {
+  it('downloads, shows the space used, then deletes after a confirmation', async () => {
+    const p = fakePack('v1', 2_000_000);
+    const packs = createPackStore({
+      disk: memoryDisk(),
+      baseUrl: 'http://api',
+      fetchImpl: rangeServer([p]).fetchImpl,
+    });
+    const api = fakeApi({ packs: jest.fn(async () => [p.pack]) });
+    await renderApp(api, { url: '/packs', status: 'online', me: ONBOARDED, deps: { packs } });
+    await fireEvent.press(await screen.findByTestId('download-test-area'));
+    expect(await screen.findByTestId('show-test-area')).toBeTruthy();
+    expect(screen.getByTestId('storage')).toHaveTextContent(/۲٫۰ مگابایت نقشه/);
+    expect(screen.queryByTestId('download-test-area')).toBeNull();
+
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await fireEvent.press(screen.getByTestId('remove-test-area'));
+    expect(packs.getState().installed).toHaveLength(1); // not before the rider confirms
+    await act(() => alert.mock.calls[0]![2]!.find((b) => b.text === 'حذف')!.onPress!());
+    expect(await screen.findByTestId('download-test-area')).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it('a broken download keeps its bytes and offers to continue', async () => {
+    const p = fakePack('v1', 2_000_000);
+    let broken = true;
+    const srv = rangeServer([p], (n) => {
+      if (n === 2 && broken) throw new TypeError('offline');
+    });
+    const packs = createPackStore({
+      disk: memoryDisk(),
+      baseUrl: 'http://api',
+      fetchImpl: srv.fetchImpl,
+    });
+    const api = fakeApi({ packs: jest.fn(async () => [p.pack]) });
+    await renderApp(api, { url: '/packs', status: 'online', me: ONBOARDED, deps: { packs } });
+    await fireEvent.press(await screen.findByTestId('download-test-area'));
+    expect(await screen.findByText(/اتصال قطع شد/)).toBeTruthy();
+    expect(screen.getByText('ادامه‌ی دانلود')).toBeTruthy();
+    broken = false;
+    await fireEvent.press(screen.getByTestId('download-test-area'));
+    expect(await screen.findByTestId('show-test-area')).toBeTruthy();
+  });
+
+  it('offline, still lists the packs on the phone', async () => {
+    const { deps } = setup();
+    const api = fakeApi({
+      packs: jest.fn(async () => {
+        throw new ApiError(0, 'network');
+      }),
+    });
+    await renderApp(api, { url: '/packs', status: 'offline', deps });
+    expect(await screen.findByText(/بدون اینترنت کار می‌کنند/)).toBeTruthy();
+    expect(screen.getByTestId('show-test-area')).toBeTruthy();
+  });
+});
+
+describe('offline account', () => {
+  const bike = {
+    id: '00000000-0000-4000-8000-0000000000b1',
+    nickname: 'آهو',
+    tankL: 7.8,
+    model: { make: 'Honda', model: 'CRF300L' },
+  };
+
+  it('shows the last known name and bike when launched without coverage', async () => {
+    const cache = memoryCache({ me: ONBOARDED, bikes: [bike as never] });
+    const api = fakeApi({ refresh: async () => 'unreachable' });
+    await renderApp(api, { deps: { cache } });
+    expect(await screen.findByText('سلام سارا')).toBeTruthy();
+    expect(screen.getByTestId('active-bike')).toHaveTextContent(/آهو/);
+    expect(screen.getByTestId('offline-banner')).toBeTruthy();
+  });
+
+  it('sign-out wipes it', async () => {
+    const saved: Awaited<ReturnType<AccountCache['load']>> = { me: null, bikes: null };
+    const r = await renderApp(fakeApi({ me: jest.fn(async () => ONBOARDED) }), {
+      deps: { cache: memoryCache(saved) },
+    });
+    await screen.findByText('سلام سارا');
+    await waitFor(() => expect(saved.me).toMatchObject({ displayName: 'سارا' }));
+    await fireEvent.press(screen.getByTestId('sign-out'));
+    await waitFor(() => expect(r.getPathname()).toBe('/sign-in'));
+    expect(saved).toEqual({ me: null, bikes: null });
+  });
+});
