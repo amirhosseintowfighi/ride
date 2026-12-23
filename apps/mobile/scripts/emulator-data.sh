@@ -10,7 +10,9 @@ cd "$(dirname "$0")/../../.."
 db="${DATABASE_URL:?}" && db="${db%%\?*}"
 psql "$db" -v ON_ERROR_STOP=1 -q -f infra/postgres/20_drop_extra_extensions.sql
 if [[ $cmd == restore ]]; then
-  pg_restore --no-owner --exit-on-error -d "$db" "$dir/db.dump"
+  # pg_restore 17+ sets a parameter our PostgreSQL 16 doesn't have, and stops on it
+  pg_restore --no-owner -f - "$dir/db.dump" | sed '/^SET transaction_timeout = 0;$/d' |
+    psql "$db" -v ON_ERROR_STOP=1 -q -o /dev/null
   exit
 fi
 bbox=48.35,36.55,50.50,38.45
