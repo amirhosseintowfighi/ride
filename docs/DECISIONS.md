@@ -190,7 +190,8 @@ With no Iran extract, three routes were tried in the owner's order:
 | c. Protomaps range requests | **Works**: tiles in 10 s, settlements in 12 s |
 
 `data/osm/import-area.sh` reads settlements out of the basemap's `places` layer with GDAL and `pack:build` does the rest. What to know about such a pack:
-- **It is not the province.** The region key is `gilan-bbox`, the name «گیلان (محدوده‌ی تقریبی)», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
+- **It is not the province. A true province boundary requires the Iran extract** (`import.sh` on an Iran `.osm.pbf`), which this container can't download. The region key is `gilan-bbox`, the name «محدوده‌ی آزمایشی: گیلان و اطراف», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
+- **The app says so.** Every pack carries `coverage` (`province` or `area`, taken from whether the region has an OSM boundary) with a Persian coverage note and source note. The download screen shows both before the download button; for a rectangle the note is highlighted.
 - **Populations:** Protomaps writes a filler (5000 city, 10000 town, 2000 village, 200 hamlet) when OSM has none. We store those as unknown.
 - **Places** are only the verified seed (D-037), not every POI in the area. Roads for routing are not imported.
 - Pack settlements are now selected by geometry, not `provinceKey`. Rows from a full import are never overwritten by tile data.
@@ -201,10 +202,10 @@ When a real extract is available, run `import.sh`, build the real province pack,
 
 **D-041: How packs work on the phone** (M2b)
 - **Download:** 1 MB `Range` requests appended to a file, so the file's size is the whole resume state. It survives a killed app, which `expo-file-system`'s own `DownloadTask` does not (its pause state lives in memory). Only `206` answers are written. A pack counts as installed only after both files match their sha256 and `pack.json` is written; an update replaces the old version only at that point.
-- **SHA-256** is ~70 lines of plain JS (`src/packs/sha256.ts`, tested against Node's crypto), because `expo-file-system` offers only MD5 and another dependency wasn't justified. Its speed on a phone is unmeasured; see `docs/manual-tests/M2b.md`.
+- **SHA-256 is native** (`apps/mobile/modules/file-hash`, a small local Expo module: `MessageDigest` in Kotlin, CryptoKit in Swift), because `expo-file-system` offers only MD5. Measured on the real 17,029,130-byte pack on three CI emulators: **0.24, 0.24 and 0.27 s**. The plain JS version it replaced took 8.0, 9.8 and 13.5 s, over the owner's 10 s limit on one of them, and was deleted. The Swift half has never been compiled.
 - **Downloads run only while the app is open.** Background downloading would need a native service. Leaving the app costs at most the current 1 MB.
 - **Index layout v2** adds `categories`, so filters have Persian names offline. The queries live in `@ride/shared` (`packIndex.ts`): the API tests run them on a real built file, the app on op-sqlite, read-only. A pack with another layout version is reported, not guessed at.
-- **Map:** the style reads only the pack file and bundled glyphs made from Vazirmatn (`assets/map`), so nothing is fetched at run time. The config plugin copies the glyphs for Android only: iOS still compiles, but its map would have no labels until the files are added to the Xcode project (not built or tested; Android first, D-003). One pack is shown at a time: the rider's choice, else the first. The OSM attribution is always on screen.
+- **Map:** the style reads only the pack file and bundled glyphs made from Vazirmatn (`assets/map`), so nothing is fetched at run time. All 256 blocks of the font are shipped (about 740 KB), because one label in an unshipped block is an error for its whole tile; names in Azerbaijani near Astara triggered it. The config plugin copies the glyphs for Android only: iOS still compiles, but its map would have no labels until the files are added to the Xcode project (not built or tested; Android first, D-003). One pack is shown at a time: the rider's choice, else the first. The OSM attribution is always on screen.
 - **Location** uses MapLibre's own manager and asks for permission only when the rider taps «موقعیت من». Background location is M5.
 - `expo-file-system` was approved in PLAN §9. No other dependency was added.
 - **Offline account:** the last known profile and garage are kept in `app.db` (op-sqlite) and wiped on sign-out.
@@ -215,8 +216,13 @@ When a real extract is available, run `import.sh`, build the real province pack,
 - **System image:** plain AOSP. With `google_apis`, "System UI isn't responding" covered the app in the run whose screen we logged.
 - **Dev menu:** it opens over the app unless the launch link has `__expo_disable_auto_launch=1`.
 - **Graphics:** `swiftshader_indirect` draws no map labels and no dashed lines, although MapLibre reports the labels as rendered. `swangle_indirect` draws both. So the check also counts label-coloured pixels in the screenshot.
-- **Cost:** about 19 minutes when native inputs change; otherwise the APK comes from a cache and a run takes about 5 minutes on three runners.
-- **What it caught:** packs were marked installed with an asynchronous write, so a finished download could be missing from the list. Fixed, with a test on real files (`packDisk.test.ts`).
+- **Cost:** about 19 minutes when native inputs change; otherwise the APK comes from a cache and a run takes about 14 minutes on three runners, 4 of them for the data.
+- **The real screens** (`emulator-screens.sh`) run after the engine checks, with the real API and the real Gilan rectangle: sign-in with a mock OTP, onboarding, pack list, download, checksum, then everything else without network or API. adb can't type Persian, so search is opened with a link (`rekab://map?q=…`); **typing on a Persian keyboard is not covered**.
+- **What it caught,** all fixed and tested:
+  - Packs were marked installed with an asynchronous write, so a finished download could be missing from the list.
+  - The last button of long screens and the map's bottom buttons sat partly under Android's navigation bar, so a tap could leave the app. The root layout now ends above it.
+  - The missing font blocks (D-041). The run now fails on any error MapLibre logs.
+  - Three search results all read «ماسوله». Each now says what it is.
 
 It can't answer for speed, real GPU drivers, GPS, SMS, crash detection or manufacturers' battery killers. Those stay manual (M5).
 

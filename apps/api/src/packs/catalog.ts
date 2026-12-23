@@ -1,4 +1,9 @@
-import { packCatalogSchema, type OfflinePack, type PackCatalog } from '@ride/shared';
+import {
+  packCatalogSchema,
+  type OfflinePack,
+  type PackCatalog,
+  type PackCoverage,
+} from '@ride/shared';
 import type { PrismaClient } from '../db/client';
 import type { StorageProvider } from '../providers/storage';
 
@@ -13,6 +18,22 @@ export const packFileUrl = (regionKey: string, version: string, name: string) =>
 export const PACK_ATTRIBUTION =
   'Map data © OpenStreetMap contributors, ODbL (openstreetmap.org/copyright). Basemap tiles: Protomaps (protomaps.com).';
 
+/** Generated from the stored kind, so a rectangle can't be published without saying what it is. */
+export const PACK_COVERAGE: Record<PackCoverage['kind'], PackCoverage> = {
+  province: {
+    kind: 'province',
+    noteFa: 'تا مرز رسمی استان در OpenStreetMap.',
+    sourceFa: 'شهرها، روستاها و مکان‌ها از OpenStreetMap.',
+  },
+  area: {
+    kind: 'area',
+    noteFa:
+      'این نقشه یک محدوده‌ی مستطیلی است، نه مرز استان. بخش‌هایی از استان‌های همسایه را هم دارد و ممکن است همه‌ی استان را نپوشاند.',
+    sourceFa:
+      'شهرها و روستاها از OpenStreetMap. مکان‌ها فقط یک فهرست اولیه است و همه‌ی پمپ‌بنزین‌ها و بیمارستان‌ها را ندارد.',
+  },
+};
+
 export async function catalogFromDb(prisma: PrismaClient): Promise<PackCatalog> {
   const rows = await prisma.offlinePack.findMany({
     where: { published: true },
@@ -22,6 +43,7 @@ export async function catalogFromDb(prisma: PrismaClient): Promise<PackCatalog> 
   const packs: OfflinePack[] = rows.map((p) => ({
     regionKey: p.regionKey,
     nameFa: p.nameFa,
+    coverage: PACK_COVERAGE[p.coverage],
     bbox: p.bbox as [number, number, number, number],
     version: p.version,
     bytes: Number(p.bytes),

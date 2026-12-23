@@ -1,26 +1,9 @@
-import { randomBytes } from 'node:crypto';
-import { Sha256 } from '../src/packs/sha256';
 import { formatBytesFa } from '../src/packs/format';
 import { activePack, createPackStore } from '../src/packs/store';
-import { fakePack, memoryDisk, rangeServer, sha } from '../test/packs';
+import { fakePack, memoryDisk, rangeServer } from '../test/packs';
 
 const store = (disk: ReturnType<typeof memoryDisk>, fetchImpl: typeof fetch) =>
   createPackStore({ disk, baseUrl: 'http://api', fetchImpl, chunkBytes: 1000 });
-
-describe('Sha256', () => {
-  it('matches Node crypto for every padding case and any chunking', () => {
-    for (const n of [0, 1, 55, 56, 63, 64, 65, 119, 120, 128, 1000, 70_001]) {
-      const data = new Uint8Array(randomBytes(n));
-      const h = new Sha256();
-      for (let i = 0; i < n;) {
-        const step = 1 + ((i * 31 + 7) % 200);
-        h.update(data.subarray(i, i + step));
-        i += step;
-      }
-      expect(h.hex()).toBe(sha(data));
-    }
-  });
-});
 
 describe('pack downloads', () => {
   it('downloads in ranges, verifies, and only then lists the pack as installed', async () => {

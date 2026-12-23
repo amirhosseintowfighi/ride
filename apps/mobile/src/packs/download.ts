@@ -1,10 +1,9 @@
-import { Sha256 } from './sha256';
-
 /** The bytes on disk are the only resume state: kill the app at any point and nothing else is needed. */
 export interface PartialFile {
   size(): number;
   append(bytes: Uint8Array): void;
-  read(offset: number, length: number): Uint8Array;
+  /** lowercase hex of the whole file */
+  sha256(): Promise<string>;
   remove(): void;
 }
 
@@ -81,18 +80,10 @@ export async function downloadFile(o: DownloadOptions): Promise<void> {
     have += body.length;
     o.onProgress?.(have);
   }
-  if ((await hashFile(o.file, o.bytes, o.signal)) !== o.sha256) {
+  const actual = await o.file.sha256();
+  aborted(o.signal);
+  if (actual !== o.sha256) {
     o.file.remove();
     throw new PackError('corrupt');
   }
-}
-
-export async function hashFile(file: PartialFile, bytes: number, signal: AbortSignal) {
-  const h = new Sha256();
-  for (let at = 0; at < bytes; at += CHUNK / 4) {
-    aborted(signal);
-    h.update(file.read(at, Math.min(CHUNK / 4, bytes - at)));
-    await new Promise((r) => setTimeout(r, 0)); // let the UI breathe
-  }
-  return h.hex();
 }

@@ -47,8 +47,8 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
   if (o.maxZoom < 0 || o.maxZoom > 15) throw new Error('maxZoom must be 0–15');
 
   const [province] = await prisma.$queryRaw<
-    { key: string; nameFa: string; bbox: number[]; geojson: string | null }[]
-  >`SELECT key, "nameFa", bbox, ST_AsGeoJSON(geom) AS geojson FROM "Province" WHERE key = ${o.regionKey}`;
+    { key: string; nameFa: string; bbox: number[]; geojson: string | null; official: boolean }[]
+  >`SELECT key, "nameFa", bbox, "osmRelationId" IS NOT NULL AS official, ST_AsGeoJSON(geom) AS geojson FROM "Province" WHERE key = ${o.regionKey}`;
   if (!province)
     throw new Error(
       `region ${o.regionKey} not found — run data/osm/import.sh or import-area.sh first`,
@@ -124,6 +124,7 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
   }
   const pack = {
     nameFa: province.nameFa,
+    coverage: province.official ? ('province' as const) : ('area' as const),
     bbox: province.bbox,
     version,
     bytes: BigInt(bytes),

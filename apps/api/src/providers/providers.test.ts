@@ -82,6 +82,7 @@ describe('mock specifics', () => {
     const pack = {
       regionKey: 'ir-01',
       nameFa: 'گیلان',
+      coverage: { kind: 'area', noteFa: 'مستطیل', sourceFa: 'OpenStreetMap' },
       bbox: [48.5, 36.5, 50.6, 38.5],
       version: '20261221-abcdef01',
       bytes: 1234,

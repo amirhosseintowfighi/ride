@@ -1,5 +1,5 @@
 # Native checks that Node tests can't give: RTL, Vazirmatn, MapLibre + local PMTiles, FTS5, restart
-# persistence. Three independent emulators, so flakiness is visible. See docs/manual-tests/M0.md.
+# persistence, and the M2b screens with the real Gilan rectangle pack from the real API. Three independent emulators, so flakiness is visible. See docs/manual-tests/M0.md.
 name: Android emulator
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
         id: apk
         with:
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          key: apk-debug-x86_64-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/plugins/**', 'apps/mobile/assets/**') }}
+          key: apk-debug-x86_64-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**') }}
       - uses: pnpm/action-setup@v4
         if: steps.apk.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v4
@@ -54,14 +54,70 @@ jobs:
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
 
+  # The real pack (17 MB) and its database, built once from the newest Protomaps build.
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: ride
+          POSTGRES_PASSWORD: ride_dev_only
+          POSTGRES_DB: ride
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ride" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ride:ride_dev_only@localhost:5432/ride
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env && pnpm --filter @ride/api generate
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends gdal-bin postgresql-client
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: false
+      - run: go install github.com/protomaps/go-pmtiles@v1.31.2
+      - run: PMTILES_BIN="$(go env GOPATH)/bin/go-pmtiles" apps/mobile/scripts/emulator-data.sh build gilan-data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gilan-data
+          path: gilan-data
+          retention-days: 7
+
   check:
-    needs: build
+    needs: [build, data]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         attempt: [1, 2, 3]
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: ride
+          POSTGRES_PASSWORD: ride_dev_only
+          POSTGRES_DB: ride
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ride" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ride:ride_dev_only@localhost:5432/ride
+      LOCAL_STORAGE_DIR: ${{ github.workspace }}/gilan-data/storage
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -74,12 +130,17 @@ jobs:
         with:
           name: app-debug
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: gilan-data
+          path: gilan-data
       # The emulator insists on 7.4 GB for its data partition; the runner starts with about 6 GB free.
       - name: Free disk space (toolchains this job never uses)
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
           df -h /
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick postgresql-client
+      - run: cp .env.example .env && pnpm --filter @ride/api generate && apps/mobile/scripts/emulator-data.sh restore gilan-data
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

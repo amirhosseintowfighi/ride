@@ -24,7 +24,7 @@ export function memoryDisk(
       return {
         size: () => get().length,
         append: (b) => void files.set(key, Buffer.concat([get(), b])),
-        read: (at, n) => get().subarray(at, at + n),
+        sha256: async () => sha(get()),
         remove: () => void files.delete(key),
       };
     },
@@ -54,6 +54,7 @@ export function fakePack(version = 'v1', size = 2500) {
   const pack: OfflinePack = {
     regionKey: 'test-area',
     nameFa: 'محدوده‌ی آزمون',
+    coverage: { kind: 'area', noteFa: 'مستطیلی است، نه مرز استان.', sourceFa: 'فهرست اولیه' },
     bbox: [49, 36, 51, 38],
     version,
     bytes: files.reduce((n, f) => n + f.bytes, 0),
