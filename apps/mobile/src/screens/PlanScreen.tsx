@@ -2,6 +2,7 @@ import { LocationManager } from '@maplibre/maplibre-react-native';
 import {
   formatJalaliDate,
   formatTehranTime,
+  normalizeFa,
   packCategories,
   searchPack,
   t,
@@ -32,14 +33,15 @@ const UNPAVED = [
   ['prefer', 'خاکی بهتر'],
 ] as const;
 
-export function PlanScreen() {
+/** `initialQuery` opens search straight away: rekab://plan?q=رامسر */
+export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
   const api = useApi();
   const router = useRouter();
   const d = useDraft();
   const online = useSession((s) => s.status) === 'online';
   const bikes = useQuery({ queryKey: ['bikes'], queryFn: () => api.bikes(), enabled: online });
   const bike = bikes.data?.find((b) => b.id === d.bikeId) ?? bikes.data?.[0];
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(!!initialQuery);
   const [notice, setNotice] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
@@ -272,8 +274,10 @@ export function PlanScreen() {
       </Screen>
       {searching && (
         <PointSearch
+          key={pack?.path ?? ''}
           path={pack?.path ?? null}
           online={online}
+          initialQuery={initialQuery}
           onPick={addPoint}
           onClose={() => setSearching(false)}
         />
@@ -298,15 +302,17 @@ function usePackCategories(db: { run: RunSql } | null) {
   return categories;
 }
 
-/** The map on the phone first; the service only for what it doesn't have, once typing pauses. */
+/** The map on the phone first, then the service, unless the phone has a place with exactly this name. */
 function PointSearch({
   path,
   online,
+  initialQuery,
   onPick,
   onClose,
 }: {
   path: string | null;
   online: boolean;
+  initialQuery?: string;
   onPick: (p: { name: string; lat: number; lon: number }) => void;
   onClose: () => void;
 }) {
@@ -320,13 +326,17 @@ function PointSearch({
   }, [path]);
   useEffect(() => () => db?.close(), [db]);
   const categories = usePackCategories(db);
-  const latest = useRef('');
+  const latest = useRef<string | null>(null);
+  useEffect(() => () => void (latest.current = null), []); // closed: nothing more to ask online
   const search = async (q: string): Promise<SearchHit[]> => {
     latest.current = q;
-    const here = db ? await searchPack(db.run, q) : [];
-    if (here.length || !online || q.trim().length < 2) return here;
-    await new Promise((r) => setTimeout(r, 400));
-    if (latest.current !== q) return [];
+    return db ? searchPack(db.run, q) : [];
+  };
+  const more = async (q: string, found: SearchHit[]): Promise<SearchHit[] | null> => {
+    const name = normalizeFa(q);
+    if (!online || name.length < 2 || found.some((h) => normalizeFa(h.name) === name)) return null;
+    await new Promise((r) => setTimeout(r, 400)); // once typing pauses
+    if (latest.current !== q) return null;
     const { provider, hits } = await api.geocode(q.trim());
     return hits.map((h, i) => ({
       kind: 'online',
@@ -340,7 +350,9 @@ function PointSearch({
   return (
     <PlaceSearch
       categories={categories}
+      initialQuery={initialQuery}
       search={search}
+      more={more}
       onPick={onPick}
       onClose={onClose}
       emptyText="پیدا نشد."

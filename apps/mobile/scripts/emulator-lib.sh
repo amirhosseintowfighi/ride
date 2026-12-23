@@ -65,13 +65,15 @@ hide_keyboard() {
   adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4 && sleep 1
   return 0
 }
+# in the empty side padding, so that a map or a button under the finger can't take the swipe
+scroll_down() { adb shell input swipe 25 1700 25 $((1700 - $1)) 400; }
 # tap <testID regex> [seconds to wait for it]. uiautomator answers only when the screen is still, so
 # the code screen's 60 s countdown can hide everything until it ends: wait longer than that.
 tap() {
   local at="" tries=0 end=$((SECONDS + ${2:-90}))
   until at="$(centre "$1")"; do
     ((SECONDS < end)) || fail "nothing to tap: $1"
-    ((++tries % 4)) || adb shell input swipe 540 1500 540 900 300 # it may be further down
+    ((++tries % 2)) || scroll_down 700 # it may be further down
     sleep 1
   done
   adb shell input tap $at
@@ -96,4 +98,16 @@ label_ink() {
 colour_px() {
   convert "$out/$1.png" -alpha off -resize 540x -crop "$2" +repage -fuzz 8% -fill white +opaque "$3" \
     -fill black -opaque "$3" -colorspace Gray -negate -threshold 50% -format '%[fx:int(mean*w*h)]' info:
+}
+# layout <what>: fails on text past the side padding (24 dp) or over other text
+layout() {
+  local faults density
+  density="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
+  faults="$(dump | python3 scripts/layout-check.py 1080 $((24 * density / 160)))" ||
+    result layout FAIL "$1: $faults"
+}
+# right_of <testID> <testID>: the first one is further right, as RTL wants
+right_of() {
+  local a b
+  a="$(centre "$1")" && b="$(centre "$2")" && ((${a% *} > ${b% *}))
 }

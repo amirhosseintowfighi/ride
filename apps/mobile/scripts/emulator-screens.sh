@@ -23,9 +23,13 @@ type_into weight-input 80
 type_into contact-name-0 Ali
 type_into contact-phone-0 09120000002
 tap profile-save
-tap garage-done # no bike for now
+tap add-bike
+tap 'model-[0-9a-f-]{36}'
+tap bike-save
+wait_for 60 'garage with a bike' on_screen garage-done || fail "the bike was not saved"
+tap garage-done
 wait_for 60 'home screen' on_screen open-packs || fail "no home screen"
-result sign-in ok "mock OTP, onboarding, home"
+result sign-in ok "mock OTP, onboarding with a bike, home"
 
 tap open-packs
 wait_for 60 'pack list' on_screen "download-$region" || fail "the pack is not offered"
@@ -45,6 +49,42 @@ wait_for 240 checksum logged 'RIDE_CHECK checksum ' || fail "no checksum result"
 adb logcat -d | grep -o 'RIDE_CHECK checksum.*' | tail -1 | tee -a "$out/summary.txt"
 logged 'RIDE_CHECK checksum ok' || fail "checksum"
 
+# The planner, with the mock routing, elevation, weather and place search. The Gilan pack knows only
+# «ماشک تهرانچی», so «تهران» also proves that places outside the phone's map are found online.
+for city in %D8%AA%D9%87%D8%B1%D8%A7%D9%86 %DA%86%D8%A7%D9%84%D9%88%D8%B3 %D8%B1%D8%A7%D9%85%D8%B3%D8%B1; do
+  open_url "rekab://plan?q=$city" # تهران، چالوس، رامسر
+  tap hit-online-0
+done
+wait_for 30 'three points' on_screen remove-point-2 || fail "the trip has no three points"
+hide_keyboard
+layout planner
+shot 6a-plan-form
+tap option-unpaved-avoid # no road data here: the plan must say so
+tap make-plan
+wait_for 60 'planned trip' on_screen trip-distance || fail "no plan"
+sleep 3
+seen="" page=0
+while :; do # down the whole plan, checking every screenful
+  ((++page))
+  layout "plan, page $page"
+  shot "6b-plan-$page"
+  ui="$(dump)"
+  seen+="$ui"
+  if [[ $ui == *'"trip-duration"'* ]]; then right_of trip-distance trip-duration || result rtl-plan FAIL "distance is not right of duration"; fi
+  [[ $ui == *'"edit-plan"'* ]] && break
+  ((page < 9)) || fail "the plan never ends"
+  scroll_down 1100
+  sleep 1
+done
+result plan-layout ok "$page screens: nothing past the edges, no text over text"
+for part in warning-mock_geometry preference-note trip-duration trip-difficulty factor- trip-elevation fuel-range weather-score; do
+  [[ $seen == *"\"$part"* ]] || missing+=" $part"
+done
+[[ $seen =~ fuel-(stop-|after|problem) ]] || missing+=" fuel advice"
+result plan "$([[ -z ${missing:-} ]] && echo ok || echo FAIL)" "Tehran, Chalus, Ramsar: ${missing:-difficulty, fuel, elevation, weather and mock notes shown}"
+tap save-trip
+wait_for 30 'saved trip' on_screen trip-screen || fail "the trip was not saved"
+
 log "no network and no API from here on"
 adb shell cmd connectivity airplane-mode enable
 adb reverse --remove tcp:4000
@@ -53,6 +93,16 @@ launch
 wait_for 240 'home, offline' on_screen offline-banner || fail "no offline home screen"
 on_screen 'Sara' || fail "the offline home forgot the rider"
 result offline-home ok "still signed in, name kept"
+
+tap open-trips
+tap 'trip-[0-9a-f-]{36}'
+wait_for 30 'saved trip, offline' on_screen trip-difficulty || scroll_down 1100
+wait_for 30 'its difficulty' on_screen trip-difficulty || fail "the saved trip does not open offline"
+layout "saved trip"
+shot 6c-trip-offline
+result offline-trip ok "opens with its difficulty"
+adb shell input keyevent 4 && sleep 2
+adb shell input keyevent 4
 
 tap open-map
 wait_for 60 'map with filters' on_screen filter-fuel || fail "no map screen"

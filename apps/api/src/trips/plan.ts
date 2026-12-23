@@ -51,12 +51,12 @@ const STEP_M = 50;
 const MAX_STEPS = 20_000;
 const PROFILE_POINTS = 400;
 /** Less than this on a closed road is a matching error next to a motorway, not a route on it. */
-const BANNED_MIN_M = 300;
+export const BANNED_MIN_M = 300;
 /**
  * How much of the route runs on roads the routing service itself calls آزادراه. Our road data covers
  * few regions, and Neshan has no option to avoid motorways (D-046).
  */
-function namedMotorwayM({ maneuvers, distanceM }: RouteResult): number {
+export function namedMotorwayM({ maneuvers, distanceM }: RouteResult): number {
   return maneuvers.reduce((m, step, i) => {
     const name = normalizeFa(step.roadName ?? '').replace(/[\s\u200c]/g, '');
     if (!/[اآ]زادراه/.test(name)) return m;
