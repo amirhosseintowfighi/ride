@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import type * as nodePath from 'node:path';
 import { join } from 'node:path';
 import { createPackDisk } from '../src/packs/disk';
+import { createTripDisk } from '../src/trips/disk';
 import { fakePack } from '../test/packs';
+import { fakeTrip, TRIP_ID } from '../test/trip';
 
 const mockRoot = fs.mkdtempSync(join(tmpdir(), 'pack-disk-'));
 
@@ -97,4 +99,37 @@ it('keeps only the named versions', () => {
   expect(disk.installed().map((i) => i.pack.version)).toEqual(['v2']);
   disk.remove(pack.regionKey);
   expect(disk.installed()).toEqual([]);
+});
+
+describe('saved trips', () => {
+  const other = '00000000-0000-4000-8000-0000000000c2';
+  it('are on disk as soon as save returns, and survive a new start of the app', () => {
+    const disk = createTripDisk();
+    expect(disk.list()).toEqual([]);
+    disk.save(fakeTrip());
+    disk.save(fakeTrip({ id: other, createdAt: '2026-12-24T06:00:00.000Z' }));
+    const again = createTripDisk();
+    expect(again.list().map((t) => t.id)).toEqual([other, TRIP_ID]); // newest first
+    expect(again.get(TRIP_ID)).toEqual(fakeTrip());
+  });
+  it('saving again replaces, also when the new content is shorter', () => {
+    const disk = createTripDisk();
+    disk.save(fakeTrip({ title: 'x'.repeat(80) }));
+    disk.save(fakeTrip({ title: 'کوتاه' }));
+    expect(disk.get(TRIP_ID)!.title).toBe('کوتاه');
+  });
+  it('a damaged file is skipped, not a crash', () => {
+    const disk = createTripDisk();
+    fs.writeFileSync(join(mockRoot, 'trips', `${other}.json`), '{"id":');
+    expect(disk.get(other)).toBeNull();
+    expect(disk.list().map((t) => t.id)).toEqual([TRIP_ID]);
+  });
+  it('remove and clear', () => {
+    const disk = createTripDisk();
+    disk.remove(TRIP_ID);
+    disk.remove(TRIP_ID);
+    expect(disk.get(TRIP_ID)).toBeNull();
+    disk.clear();
+    expect(disk.list()).toEqual([]);
+  });
 });

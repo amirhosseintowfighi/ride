@@ -51,6 +51,10 @@ ON CONFLICT ("osmWayId") DO UPDATE SET
   toll = EXCLUDED.toll, "motorcycleBanned" = EXCLUDED."motorcycleBanned", geom = EXCLUDED.geom,
   "importedAt" = EXCLUDED."importedAt";
 
+-- the regions where route preferences and road surfaces can be answered
+UPDATE "Province" SET "roadsImportedAt" = now()
+WHERE key IN (SELECT lower(iso) FROM osm_import.provinces) AND EXISTS (SELECT 1 FROM osm_import.roads);
+
 -- POIs → Place (source osm). Only refresh rows that are still pure OSM.
 INSERT INTO "Place" (id, "categoryKey", name, "nameEn", point, address, phone, "openingHours", source, "osmId", "createdAt", "updatedAt")
 SELECT gen_random_uuid(), p.category, p.name, p.name_en, p.geom, p.addr, left(p.phone, 30), left(p.opening_hours, 200), 'osm',

@@ -66,12 +66,17 @@ export class ApiClient {
     return this.accessToken !== null;
   }
 
-  private async raw(path: string, init: RequestInit, token: string | null): Promise<Response> {
+  private async raw(
+    path: string,
+    init: RequestInit,
+    token: string | null,
+    timeoutMs = this.o.timeoutMs ?? 10_000,
+  ): Promise<Response> {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (init.body) headers['content-type'] = 'application/json';
     if (token) headers.authorization = `Bearer ${token}`;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), this.o.timeoutMs ?? 10_000);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.o.baseUrl}${path}`, {
@@ -123,13 +128,13 @@ export class ApiClient {
   async request<T>(
     path: string,
     init: RequestInit = {},
-    opts: { auth?: boolean } = {},
+    opts: { auth?: boolean; timeoutMs?: number } = {},
   ): Promise<T> {
     const auth = opts.auth ?? true;
     if (auth && !this.accessToken) await this.refresh();
-    let res = await this.raw(path, init, auth ? this.accessToken : null);
+    let res = await this.raw(path, init, auth ? this.accessToken : null, opts.timeoutMs);
     if (auth && res.status === 401 && (await this.refresh()) === 'ok') {
-      res = await this.raw(path, init, this.accessToken);
+      res = await this.raw(path, init, this.accessToken, opts.timeoutMs);
     }
     if (res.status === 204) return undefined as T;
     const body = (await res.json().catch(() => ({}))) as { error?: string; retryAfterS?: number };

@@ -9,12 +9,19 @@ export interface Probe {
   check(): Promise<{ ok: boolean; detail?: string }>;
 }
 
+export interface Cache {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, ttlS: number): Promise<void>;
+}
+
 export interface AppDeps {
   config: AppConfig;
   providers: Providers;
   probes: Record<string, Probe>;
   prisma: PrismaClient;
   limiter: RateLimiter;
+  /** plans that were shown but not saved yet */
+  cache: Cache;
   close(): Promise<void>;
 }
 
@@ -28,8 +35,14 @@ export function createDeps(config: AppConfig, log: (msg: string) => void): AppDe
   return {
     config,
     prisma,
-    providers: createProviders(config, log),
+    providers: createProviders(config, log, prisma),
     limiter: new RedisRateLimiter(redis),
+    cache: {
+      get: (key) => redis.get(`cache:${key}`),
+      set: async (key, value, ttlS) => {
+        await redis.set(`cache:${key}`, value, 'EX', ttlS);
+      },
+    },
     probes: {
       postgres: {
         async check() {

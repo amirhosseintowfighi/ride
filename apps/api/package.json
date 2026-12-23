@@ -31,6 +31,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@ride/geo": "workspace:*",
+    "@ride/models": "workspace:*",
     "@ride/shared": "workspace:*",
     "fastify": "^5.12.10",
     "fastify-plugin": "^6.0.1",

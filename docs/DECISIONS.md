@@ -193,7 +193,7 @@ With no Iran extract, three routes were tried in the owner's order:
 - **It is not the province. A true province boundary requires the Iran extract** (`import.sh` on an Iran `.osm.pbf`), which this container can't download. The region key is `gilan-bbox`, the name «محدوده‌ی آزمایشی: گیلان و اطراف», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
 - **The app says so.** Every pack carries `coverage` (`province` or `area`, taken from whether the region has an OSM boundary) with a Persian coverage note and source note. The download screen shows both before the download button; for a rectangle the note is highlighted.
 - **Populations:** Protomaps writes a filler (5000 city, 10000 town, 2000 village, 200 hamlet) when OSM has none. We store those as unknown.
-- **Places** are only the verified seed (D-037), not every POI in the area. Roads for routing are not imported.
+- **Places** are only the verified seed (D-037), not every POI in the area. **Roads are not imported either**, so surfaces and route preferences are unknown there (D-045).
 - Pack settlements are now selected by geometry, not `provinceKey`. Rows from a full import are never overwritten by tile data.
 - Spot check: 9 settlements (including رشت and ماسوله) were read one by one from the OSM API; id, name, kind, population and position all matched.
 - GDAL 3.8 can't read multi-zoom extracts ("Non increasing tile_id", though `pmtiles verify` passes), so the script cuts a single zoom first.
@@ -225,6 +225,41 @@ When a real extract is available, run `import.sh`, build the real province pack,
   - Three search results all read «ماسوله». Each now says what it is.
 
 It can't answer for speed, real GPU drivers, GPS, SMS, crash detection or manufacturers' battery killers. Those stay manual (M5).
+
+**D-043: Fuel and difficulty models** (M3a, `packages/models`)
+Follows PLAN §4–5, with these choices:
+- **What ±15 % means:** the plan's parameter bounds are read as two standard deviations, which gives ranges about 25–35 % wide before calibration. The seed is fixed, so a trip always shows the same numbers.
+- **Wind error** is an average along the whole trip: 0.7 m/s with a forecast, 1.5 m/s without (a typical 3 m/s wind at rider height, any direction).
+- **Never less than idling:** downhill and braking give no fuel back.
+- **Reserve, range and stops use the P90 curve.** It is one simulated ride, not a P90 per kilometre.
+- **Fuel stops** use a shortest path over the stations (fewest stops, then least detour) instead of the plan's "farthest reachable" greedy, which picks wrong when a far station has a long detour. Checked against brute force on 300 random routes.
+- **Calibrated** needs 2 full-to-full intervals and 300 km.
+- **Difficulty:** a missing input is left out, the other weights are scaled up, and it is listed as «نامشخص». Unknown never makes a route look easy.
+- **All thresholds, weights and class speeds are our own heuristics.** They are written as tables in the code and not derived from data. Real rides have to confirm them (M5).
+- The tests were checked by breaking the models on purpose: 39 single-line faults, all caught.
+
+**D-044: Trip planning** (M3a)
+- **Our own riding time**, from road class, surface, bends and the rider's cruising speed. The provider's car time is not shown.
+- **Elevation** is sampled every 200 m or more (up to 1,000 points), and grades are capped at 18 % because bridges and tunnels confuse height models.
+- **If elevation or weather fails,** the plan is still made, without it, and says so. If routing fails there is no plan.
+- **Mock parts are labelled** in the plan itself (`mock_geometry`, `mock_elevation`, `mock_weather`), so the app and the share page always show it.
+- **Detours** to fuel stations are straight line × 1.4, labelled «تخمینی». Stations verified to sell no petrol are skipped; an unknown fuel type is shown as unknown.
+- **Saving** stores the plan the server made (kept 24 hours in Redis under the rider's id), never one sent by the phone. The phone keeps the whole plan as a file and can re-plan fuel stops offline.
+- **Share link** `/t/<slug>`: a page without scripts or outside assets. It leaves out rider, bike, fuel, weather and departure time. It does show where the route starts and ends; the app says so before sharing. The rider can turn it off.
+- `react-native-svg` (approved in PLAN §9) draws the elevation chart.
+
+**D-045: Where road attributes exist** (M3a, owner request)
+`RoadSegment` is only filled by a full OSM import. `Province.roadsImportedAt` records for which regions that happened, and every plan lists them.
+
+| Region | Road attributes |
+|---|---|
+| `ir-99` (test fixture, CI only) | yes, 3 roads |
+| `gilan-bbox` (rectangle, D-040) | **no**: it was cut from basemap tiles, which don't carry them |
+| Everywhere else in Iran | no, until an Iran extract is imported |
+
+So today **no real region has road attributes**. Where under 80 % of a route has them, surface and «بدون بزرگراه» preferences are not applied and the app says «ترجیح اعمال نشد» with the regions that do have data. «جاده‌ی پیچ‌دار» still works, because bends come from the route line. A route on آزادراه can only be recognised where road data exists.
+- **Matching:** each 50 m step takes the road closest to both its ends, within 25 m, so roads that only cross the route are ignored.
+- **Untagged surface** counts as asphalt on trunk, primary and secondary roads, and as unknown on smaller ones.
 
 ## Before store upload (checklist)
 Don't ship any of these by accident:

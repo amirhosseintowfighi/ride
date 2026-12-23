@@ -25,6 +25,9 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     Layer: () => null,
     UserLocation: () => <View testID="user-location" />,
     useCurrentPosition: jest.fn(() => ({ coords: { speed: 20 } })),
-    LocationManager: { requestPermissions: jest.fn(async () => true) },
+    LocationManager: {
+      requestPermissions: jest.fn(async () => true),
+      getCurrentPosition: jest.fn(async () => ({ coords: { latitude: 37.28, longitude: 49.58 } })),
+    },
   };
 });

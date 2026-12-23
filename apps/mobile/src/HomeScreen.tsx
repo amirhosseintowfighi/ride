@@ -9,6 +9,8 @@ interface Props {
   /** signed in, but the API can't be reached right now (D-029) */
   offline: boolean;
   now?: Date;
+  onPlan: () => void;
+  onTrips: () => void;
   onMap: () => void;
   onPacks: () => void;
   onGarage: () => void;
@@ -22,6 +24,8 @@ export function HomeScreen({
   bikes,
   offline,
   now = new Date(),
+  onPlan,
+  onTrips,
   onMap,
   onPacks,
   onGarage,
@@ -56,7 +60,9 @@ export function HomeScreen({
           <Text style={[type.body, styles.muted]}>هنوز موتوری در گاراژ نیست.</Text>
         ))}
       <View style={styles.spacer} />
+      <BigButton label="برنامه‌ریزی سفر" onPress={onPlan} testID="open-plan" />
       <BigButton label="نقشه" onPress={onMap} testID="open-map" />
+      <BigButton label="سفرهای من" variant="secondary" onPress={onTrips} testID="open-trips" />
       <BigButton
         label="نقشه‌های آفلاین"
         variant="secondary"

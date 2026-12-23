@@ -13,6 +13,7 @@ import { createPrisma, type PrismaClient } from './db/client';
 import { buildPack } from './packs/build';
 import { publishCatalog } from './packs/catalog';
 import { openIndexDb } from './packs/indexDb';
+import { PostgisOsmRoadAttributesProvider } from './providers/roadAttributes';
 import { harness } from './test/harness';
 import { tmpDir } from './test/helpers';
 
@@ -97,6 +98,10 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
         { osmWayId: 401n, highway: 'track', surface: 'unpaved', motorcycleBanned: false },
         { osmWayId: 402n, highway: 'secondary', surface: 'paved', motorcycleBanned: true }, // motorcycle=no
       ]); // the footway is not imported
+
+      // the province now counts as having road data, and the provider reads these roads
+      const attributes = new PostgisOsmRoadAttributesProvider(prisma);
+      expect(await attributes.regions()).toEqual([{ key: 'ir-99', nameFa: 'استان آزمون' }]);
 
       const places = await prisma.place.findMany({
         orderBy: { osmId: 'asc' },
@@ -292,6 +297,13 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
         expect((await searchFile(idx, 'قزوين'))[0]?.id).toBe(qazvin.osmId);
         const { packs } = (await h.app.inject({ url: '/packs' })).json();
         const pack = packs.find((p: { regionKey: string }) => p.regionKey === 'test-area');
+        // roads are not in the basemap: route preferences don't work in a rectangle (D-040)
+        expect(
+          await prisma.province.findUniqueOrThrow({
+            where: { key: 'test-area' },
+            select: { roadsImportedAt: true },
+          }),
+        ).toEqual({ roadsImportedAt: null });
         // a rectangle must say so, whatever it is called
         expect(pack.coverage.kind).toBe('area');
         expect(pack.coverage.noteFa).toContain('نه مرز استان');

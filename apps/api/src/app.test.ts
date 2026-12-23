@@ -14,6 +14,7 @@ function fakeDeps(probeOk: Record<string, boolean>): AppDeps {
     providers: createProviders(config),
     prisma: createPrisma(config.DATABASE_URL), // lazy: never connects in these tests
     limiter: new MemoryRateLimiter(),
+    cache: { get: async () => null, set: async () => {} },
     probes: Object.fromEntries(
       Object.entries(probeOk).map(([k, ok]) => [
         k,

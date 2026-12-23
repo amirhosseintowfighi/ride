@@ -14,6 +14,8 @@ describe('HomeScreen', () => {
         offline={false}
         now={new Date('2026-12-20T10:00:00Z')}
         onOpenSpike={onOpenSpike}
+        onPlan={noop}
+        onTrips={noop}
         onMap={noop}
         onPacks={noop}
         onGarage={noop}
@@ -36,6 +38,8 @@ describe('HomeScreen', () => {
         bikes={[]}
         offline
         onOpenSpike={noop}
+        onPlan={noop}
+        onTrips={noop}
         onMap={noop}
         onPacks={noop}
         onGarage={noop}

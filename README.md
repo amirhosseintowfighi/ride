@@ -93,6 +93,7 @@ apps/admin      Next.js App Router + Tailwind, RTL, bundled Vazirmatn font
 apps/mobile     Expo SDK 58 + React Native, RTL forced natively, Vazirmatn embedded
 packages/shared Persian digits/normalisation, Jalali dates, Iranian phone numbers, i18n, Zod schemas
 packages/geo    distance/bearing/geometry helpers (pure TS, used by mobile and API)
+packages/models fuel, difficulty, speed and weather models (pure TS, used by mobile and API)
 infra/          docker-compose: PostGIS 16 + Redis 7 + versitygw (S3-compatible, D-032)
 data/           OSM import (osm2pgsql) and offline pack pipeline (optional, see data/README.md)
 docs/           plan, decisions, env reference, manual device checklists

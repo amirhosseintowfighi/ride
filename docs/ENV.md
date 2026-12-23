@@ -15,7 +15,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `GEOCODING_PROVIDER` | `mock` | api | `mock` \| `neshan` (M2) — `neshan` requires `NESHAN_API_KEY` |
 | `ROUTING_PROVIDER` | `mock` | api | `mock` \| `neshan` (M3) — `neshan` requires `NESHAN_API_KEY` |
 | `ELEVATION_PROVIDER` | `mock` | api | `mock` \| `open-meteo` (M3) |
-| `ROAD_ATTRIBUTES_PROVIDER` | `mock` | api | `mock` \| `postgis-osm` (M3) |
+| `ROAD_ATTRIBUTES_PROVIDER` | `mock` | api | `mock` (every road unknown) \| `postgis-osm` (needs no key; set in `.env.example`). It only knows regions whose roads were imported with `data/osm/import.sh`; elsewhere it answers "unknown" |
 | `WEATHER_PROVIDER` | `mock` | api | `mock` \| `open-meteo` (M3). **Free tier: non-commercial only (pre-launch blocker)** |
 | `NOTIFICATION_PROVIDER` | `mock` | api | `mock` \| `kavenegar` (M1) — `kavenegar` requires `KAVENEGAR_API_KEY` |
 | `PAYMENT_PROVIDER` | `mock` | api | `mock` \| `zarinpal` (post-v1) |

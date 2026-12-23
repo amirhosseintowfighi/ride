@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { getAppDeps, useApi } from '../../AppContext';
 import { secureTokenStore } from '../../auth/secureTokenStore';
 import { HomeScreen } from '../../HomeScreen';
+import { useDraft } from '../../trips/draft';
 import { needsOnboarding, useSession } from '../../session/session';
 
 export default function Home() {
@@ -32,6 +33,8 @@ export default function Home() {
       me={me.data ?? null}
       bikes={bikes.data ?? []}
       offline={!online}
+      onPlan={() => router.push('/plan')}
+      onTrips={() => router.push('/trips')}
       onMap={() => router.push('/map')}
       onPacks={() => router.push('/packs')}
       onGarage={() => router.push('/garage')}
@@ -40,6 +43,8 @@ export default function Home() {
       onSignOut={async () => {
         await api.logout(await secureTokenStore.getRefresh());
         await getAppDeps().cache.clear();
+        getAppDeps().trips.clear();
+        useDraft.getState().reset();
         qc.clear();
         setStatus('signedOut');
       }}

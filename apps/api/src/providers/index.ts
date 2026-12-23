@@ -1,4 +1,5 @@
 import type { AppConfig } from '../config';
+import type { PrismaClient } from '../generated/prisma/client';
 import {
   MockElevationProvider,
   OpenMeteoElevationProvider,
@@ -42,7 +43,13 @@ export interface Providers {
 export function createProviders(
   config: AppConfig,
   log: (msg: string) => void = () => {},
+  prisma?: PrismaClient,
 ): Providers {
+  const roadAttributes = (): RoadAttributesProvider => {
+    if (config.ROAD_ATTRIBUTES_PROVIDER === 'mock') return new MockRoadAttributesProvider();
+    if (!prisma) throw new Error('road-attributes:postgis-osm needs the database');
+    return new PostgisOsmRoadAttributesProvider(prisma);
+  };
   const storage: StorageProvider =
     config.STORAGE_PROVIDER === 'local'
       ? new LocalStorageProvider(config.LOCAL_STORAGE_DIR)
@@ -70,10 +77,7 @@ export function createProviders(
       config.ELEVATION_PROVIDER === 'mock'
         ? new MockElevationProvider()
         : new OpenMeteoElevationProvider(config.OPEN_METEO_BASE_URL),
-    roadAttributes:
-      config.ROAD_ATTRIBUTES_PROVIDER === 'mock'
-        ? new MockRoadAttributesProvider()
-        : new PostgisOsmRoadAttributesProvider(),
+    roadAttributes: roadAttributes(),
     weather:
       config.WEATHER_PROVIDER === 'mock'
         ? new MockWeatherProvider(config.MOCK_WEATHER_SCENARIO)
