@@ -107,6 +107,16 @@ describe('map screen (offline)', () => {
     expect(screen.queryByTestId('search-panel')).toBeNull();
   });
 
+  it('results say what they are: a town and an attraction can share a name', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    await screen.findByTestId('filter-fuel');
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'آزمون');
+    expect(await screen.findByTestId('hit-p1')).toHaveTextContent('جایگاه آزمونپمپ‌بنزین');
+    expect(screen.getByTestId('hit-p2')).toHaveTextContent('بیمارستان آزمونبیمارستان');
+  });
+
   it('a tapped place shows what is known, and says when the fuel type is not', async () => {
     const { deps } = setup();
     await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });

@@ -28,7 +28,7 @@ import type { InstalledPack } from '../packs/disk';
 import { activePack } from '../packs/store';
 import { colors, fonts, touch, type } from '../theme';
 import { BigButton, Screen } from '../ui';
-import { PlaceSearch, SETTLEMENT_FA } from './PlaceSearch';
+import { kindFa, PlaceSearch } from './PlaceSearch';
 
 const FUEL_FA: Record<string, string> = {
   regular: 'معمولی',
@@ -280,6 +280,7 @@ function PackMap({
       {searching && db && (
         <PlaceSearch
           initialQuery={initialQuery}
+          categories={index?.categories}
           onPick={choose}
           onClose={() => setSearching(false)}
           search={(q) => searchPack(db.run, q)}
@@ -342,9 +343,7 @@ function PlaceCard({
     <View style={styles.card} testID="place-card">
       <Text style={type.title}>{hit.name}</Text>
       <Text style={[type.body, styles.muted]}>
-        {hit.kind === 'settlement'
-          ? SETTLEMENT_FA[hit.settlement]
-          : (index?.categories.find((c) => c.key === hit.place.category)?.nameFa ?? '')}
+        {kindFa(hit, index?.categories)}
         {place?.premium ? ' · پیشنهاد ویژه' : ''}
         {place ? (place.verified ? ' · تأییدشده' : ' · تأییدنشده') : ''}
       </Text>

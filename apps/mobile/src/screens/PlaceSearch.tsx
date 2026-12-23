@@ -1,24 +1,32 @@
-import type { PackHit } from '@ride/shared';
+import type { PackHit, PlaceCategory } from '@ride/shared';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, touch, type } from '../theme';
 import { BigButton } from '../ui';
 
-export const SETTLEMENT_FA = {
+const SETTLEMENT_FA = {
   city: 'شهر',
   town: 'شهر',
   village: 'روستا',
   hamlet: 'آبادی',
 } as const;
 
+/** «شهر», «پمپ‌بنزین»…: what a result is, since a town and an attraction can share a name */
+export const kindFa = (hit: PackHit, categories: PlaceCategory[] = []) =>
+  hit.kind === 'settlement'
+    ? SETTLEMENT_FA[hit.settlement]
+    : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
+
 /** Full-screen search in a downloaded pack. */
 export function PlaceSearch({
   initialQuery = '',
+  categories,
   search,
   onPick,
   onClose,
 }: {
   initialQuery?: string;
+  categories?: PlaceCategory[];
   search: (q: string) => Promise<PackHit[]>;
   onPick: (h: PackHit) => void;
   onClose: () => void;
@@ -71,9 +79,7 @@ export function PlaceSearch({
             testID={`hit-${item.id}`}
           >
             <Text style={type.title}>{item.name}</Text>
-            {item.kind === 'settlement' && (
-              <Text style={[type.body, styles.muted]}>{SETTLEMENT_FA[item.settlement]}</Text>
-            )}
+            <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
           </Pressable>
         )}
       />
