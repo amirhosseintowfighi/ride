@@ -102,6 +102,9 @@ importers:
       '@ride/geo':
         specifier: workspace:*
         version: link:../../packages/geo
+      '@ride/models':
+        specifier: workspace:*
+        version: link:../../packages/models
       '@ride/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -8811,7 +8814,9 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.88.1': {}
 

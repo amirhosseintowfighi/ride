@@ -534,15 +534,18 @@ model AuditLog {
 /// Province (admin_level=4) boundaries imported from OSM. Packs are cut along these.
 model Province {
   /// ISO 3166-2 code from the OSM boundary, lowercased, e.g. "ir-01"; or an area key, e.g. "gilan-bbox"
-  key           String                                       @id
+  key             String                                       @id
   /// null = an approximate rectangle (data/osm/import-area.sh), not an administrative boundary
-  osmRelationId BigInt?                                      @unique
-  nameFa        String
-  nameEn        String?
+  osmRelationId   BigInt?                                      @unique
+  nameFa          String
+  nameEn          String?
   /// [minLon, minLat, maxLon, maxLat] of the boundary
-  bbox          Float[]
-  geom          Unsupported("geometry(MultiPolygon, 4326)")?
-  importedAt    DateTime
+  bbox            Float[]
+  geom            Unsupported("geometry(MultiPolygon, 4326)")?
+  importedAt      DateTime
+  /// set when the roads of this region were imported too; null = no surface or road class here,
+  /// so route preferences can't be applied («ترجیح اعمال نشد»)
+  roadsImportedAt DateTime?
 
   packs OfflinePack[]
 
@@ -596,7 +599,7 @@ enum PackCoverageKind {
 
 model OfflinePack {
   /// same as Province.key
-  regionKey    String    @id
+  regionKey    String           @id
   nameFa       String
   coverage     PackCoverageKind
   /// [minLon, minLat, maxLon, maxLat]
@@ -613,7 +616,7 @@ model OfflinePack {
   basemapBuild String?
   /// OSM data timestamp of the POI/settlement index
   osmDataAt    DateTime?
-  published    Boolean   @default(false)
+  published    Boolean          @default(false)
   builtAt      DateTime
 
   province Province?         @relation(fields: [regionKey], references: [key])

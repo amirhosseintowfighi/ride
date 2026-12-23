@@ -37,7 +37,7 @@ if (!a.build || !/^\d{8}$/.test(a.build)) {
 }
 const config = loadConfig(process.env);
 const prisma = createPrisma(config.DATABASE_URL);
-const { storage } = createProviders(config);
+const { storage } = createProviders(config, undefined, prisma);
 try {
   const regions = a.all
     ? (

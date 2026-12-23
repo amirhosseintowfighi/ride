@@ -8,3 +8,4 @@ export * from './api';
 export * from './places';
 export * from './packs';
 export * from './packIndex';
+export * from './trips';
