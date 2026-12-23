@@ -75,7 +75,6 @@ export function planFuelStops(o: {
     for (const station of [...o.stations].sort((a, b) => a.atM - b.atM)) {
       const cum = valueAt(distM, cumHighL, station.atM);
       const side = (station.detourM / 2) * litresPerM;
-      if (tankL - side < reserveL) continue; // the way back alone would need the reserve
       let best: Node | null = null;
       for (const from of reached) {
         const arrivalL = from.fuel - (cum - from.cum) - side;

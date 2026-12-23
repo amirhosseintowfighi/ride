@@ -62,6 +62,25 @@ describe('one segment: physics', () => {
     expect(segmentFuelL(GS, RIDER, flat(90, { altitudeM: 0 }))).toBeCloseTo(5.024e-3, 5);
   });
 
+  it('a 10 % climb by hand', () => {
+    // 10 m/s: drag 42.88 N, rolling 64.21 N, slope 329·9.80665·sin(atan 0.1) = 321.04 N
+    // (428.1·10/0.88 + 200)/7.68e6 · 10 s = 6.595e-3 L
+    expect(segmentFuelL(GS, RIDER, flat(36, { altitudeM: 0, gradePct: 10 }))).toBeCloseTo(
+      6.595e-3,
+      5,
+    );
+  });
+
+  it('speeding up from 8 to 12 m/s by hand', () => {
+    // a = (144 − 64)/200 = 0.4 m/s² → 131.6 N on top of 64.53 + 42.88 N → 3.797e-3 L
+    const seg = flat(36, { altitudeM: 0, v0: 8, v1: 12 });
+    expect(segmentFuelL(GS, RIDER, seg)).toBeCloseTo(3.797e-3, 5);
+  });
+
+  it('an unknown surface counts as asphalt', () => {
+    expect(per100(flat(50, { surface: 'unknown' }))).toBe(per100(flat(50)));
+  });
+
   it.each([
     ['GS at 60', GS, 60, 2.2, 4],
     ['GS at 90', GS, 90, 4, 5.8],
@@ -212,6 +231,33 @@ describe('a whole route', () => {
     expect(cal.medianL / raw.medianL).toBeGreaterThan(1.15);
     expect(cal.medianL / raw.medianL).toBeLessThan(1.25);
     expect((cal.highL - cal.lowL) / cal.medianL).toBeLessThan((raw.highL - raw.lowL) / raw.medianL);
+  });
+
+  it('"high" is the 90th percentile: 1.28 standard deviations', () => {
+    // no air drag → the fill-up spread is the only thing that varies
+    const run = (spread: number) =>
+      predictFuel({
+        bike: { ...GS, cdA: 0 },
+        load: RIDER,
+        segments: route,
+        calibration: { factor: 1, spread, calibrated: true },
+        samples: 4000,
+      });
+    const f = run(0.2);
+    expect(f.highL / f.medianL).toBeGreaterThan(1.22);
+    expect(f.highL / f.medianL).toBeLessThan(1.3);
+    expect(f.lowL / f.medianL).toBeGreaterThan(0.7);
+    expect(f.lowL / f.medianL).toBeLessThan(0.78);
+  });
+
+  it('the calibration factor is in the cumulative curves too', () => {
+    const f = predictFuel({
+      bike: GS,
+      load: RIDER,
+      segments: route,
+      calibration: { factor: 1.3, spread: 0.05, calibrated: true },
+    });
+    expect(f.cumHighL.at(-1)).toBeCloseTo(f.highL, 9);
   });
 
   it('a factor from too little data still shifts the estimate but keeps the wide range', () => {
@@ -454,6 +500,14 @@ describe('calibration from fill-ups', () => {
     expect(calibrate(history(1.1, 2), predictL).calibrated).toBe(true);
     const short = [0, 1, 2].map((i) => fill(i, 1000 + i * 100, 5));
     expect(calibrate(short, predictL)).toMatchObject({ n: 2, km: 200, calibrated: false });
+  });
+  it('one long interval is still not calibrated', () => {
+    const c = calibrate([fill(0, 1000, 15), fill(1, 1500, 25)], predictL);
+    expect(c).toMatchObject({ n: 1, km: 500, calibrated: false, spread: null });
+  });
+  it('spread is the sample standard deviation', () => {
+    const c = calibrate([fill(0, 1000, 15), fill(1, 1200, 10), fill(2, 1400, 12)], predictL);
+    expect(c.spread).toBeCloseTo(Math.sqrt(0.02)); // factors 1.0 and 1.2
   });
   it.each([0.75, 0.9, 1.15, 1.4])('converges to the true factor %d', (k) => {
     const err = [2, 5, 20].map((n) => Math.abs(calibrate(history(k, n), predictL).factor - k));
