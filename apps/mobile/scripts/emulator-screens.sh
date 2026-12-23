@@ -84,3 +84,8 @@ sleep 2
 tap app-root # its middle is the middle of the map, where the chosen place is
 wait_for 30 'card from the map' on_screen place-card || fail "tapping the dot opened no card"
 result place-card ok "opened from search and by tapping the dot"
+
+# MapLibre keeps drawing when something fails (a font block, a layer), so ask its log. The app
+# was started again for the offline part; the log still holds the whole sign-in session too.
+errors="$(adb logcat -d | grep -E ' E Mbgl|MapLibre Native \[ERROR' | cut -c1-300 | sort -u -k6)"
+result map-errors "$([[ -z $errors ]] && echo ok || echo FAIL)" "${errors:-none logged}"

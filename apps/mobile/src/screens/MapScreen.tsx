@@ -289,6 +289,7 @@ function PackMap({
       {searching && db && (
         <Search
           initialQuery={initialQuery}
+          categories={index?.categories}
           onPick={choose}
           onClose={() => setSearching(false)}
           search={(q) => searchPack(db.run, q)}
@@ -351,9 +352,7 @@ function PlaceCard({
     <View style={styles.card} testID="place-card">
       <Text style={type.title}>{hit.name}</Text>
       <Text style={[type.body, styles.muted]}>
-        {hit.kind === 'settlement'
-          ? SETTLEMENT_FA[hit.settlement]
-          : (index?.categories.find((c) => c.key === hit.place.category)?.nameFa ?? '')}
+        {kindFa(hit, index?.categories)}
         {place?.premium ? ' · پیشنهاد ویژه' : ''}
         {place ? (place.verified ? ' · تأییدشده' : ' · تأییدنشده') : ''}
       </Text>
@@ -377,13 +376,21 @@ function PlaceCard({
   );
 }
 
+/** «شهر», «پمپ‌بنزین»…: what a result is, since a town and an attraction can share a name */
+const kindFa = (hit: PackHit, categories: PlaceCategory[] = []) =>
+  hit.kind === 'settlement'
+    ? SETTLEMENT_FA[hit.settlement]
+    : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
+
 function Search({
   initialQuery = '',
+  categories,
   search,
   onPick,
   onClose,
 }: {
   initialQuery?: string;
+  categories?: PlaceCategory[];
   search: (q: string) => Promise<PackHit[]>;
   onPick: (h: PackHit) => void;
   onClose: () => void;
@@ -436,9 +443,7 @@ function Search({
             testID={`hit-${item.id}`}
           >
             <Text style={type.title}>{item.name}</Text>
-            {item.kind === 'settlement' && (
-              <Text style={[type.body, styles.muted]}>{SETTLEMENT_FA[item.settlement]}</Text>
-            )}
+            <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
           </Pressable>
         )}
       />

@@ -1,6 +1,5 @@
 import { Camera, Map, type MapRef } from '@maplibre/maplibre-react-native';
 import { ANDROID_FILES_PATH, open } from '@op-engineering/op-sqlite';
-import { File, FileMode } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { I18nManager, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -8,7 +7,6 @@ import { sha256File } from '../../modules/file-hash';
 import { BigButton } from '../BigButton';
 import { mapStyle } from '../map/style';
 import { createPackDisk } from '../packs/disk';
-import { Sha256 } from '../packs/sha256';
 import { colors, fonts, type } from '../theme';
 import { fontCheck, mapCheck, rtlCheck, type Check } from './deviceChecks';
 import { runFtsSpike } from './sqliteSpike';
@@ -33,29 +31,17 @@ async function ftsCheck(): Promise<Check> {
   }
 }
 
-/** How long checking the installed pack takes: the shipped native hash, and the JS one it replaced. */
+/** How long checking the installed pack takes. */
 async function checksumCheck(): Promise<Check> {
   try {
     const [found] = createPackDisk().installed();
     if (!found) return { name: 'checksum', ok: false, detail: 'no pack installed' };
     const { pack, path } = found;
     let ok = true;
-    let started = Date.now();
+    const started = Date.now();
     for (const f of pack.files) ok &&= (await sha256File(`${path}/${f.name}`)) === f.sha256;
     const native = Date.now() - started;
-    started = Date.now();
-    for (const f of pack.files) {
-      const h = new Sha256();
-      const handle = new File(`file://${path}/${f.name}`).open(FileMode.ReadOnly);
-      for (let at = 0; at < f.bytes; at += 262144) {
-        h.update(handle.readBytesSync(Math.min(262144, f.bytes - at)));
-        await new Promise((r) => setTimeout(r, 0));
-      }
-      handle.close();
-      ok &&= h.hex() === f.sha256;
-    }
-    const js = Date.now() - started;
-    return { name: 'checksum', ok, detail: `bytes=${pack.bytes} native=${native}ms js=${js}ms` };
+    return { name: 'checksum', ok, detail: `bytes=${pack.bytes} native=${native}ms` };
   } catch (e) {
     return { name: 'checksum', ok: false, detail: message(e) };
   }
