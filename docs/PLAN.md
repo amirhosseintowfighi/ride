@@ -64,7 +64,7 @@ Why `geo` and `models` are separate from `shared`: they're pure computation that
 | `StorageProvider` | S3-compatible (ArvanCloud Object Storage or any S3) | local disk / MinIO | photos, PMTiles packs, GPX |
 | `VoiceProvider` (mobile) | pre-recorded Persian clip set + phrase concatenation; OS TTS fallback | text-only banner + beep | Persian TTS isn't reliably available on devices (R3) |
 
-Why Neshan over Map.ir: as far as I know Neshan publishes direction (with alternatives), search and reverse-geocoding web APIs with a free developer tier, and it supports a motorcycle vehicle type **[verify M0; if the motorcycle type doesn't exist, fall back to car + our own motorway exclusion]**. Map.ir is a reasonable second adapter. Final choice goes in D-002 after I read both APIs' current docs.
+Why Neshan over Map.ir: as far as I know Neshan publishes direction (with alternatives), search and reverse-geocoding web APIs with a free developer tier, and it supports a motorcycle vehicle type (confirmed, D-046). Map.ir is a reasonable second adapter. Final choice goes in D-002 after I read both APIs' current docs.
 
 ---
 
@@ -274,7 +274,7 @@ Tooling (not runtime): `osmium`/`osm2pgsql` and `pmtiles` CLI for data prep scri
 ## 11. Decisions taken provisionally (move to DECISIONS.md in M0)
 
 - **D-001** Fastify over NestJS.
-- **D-002** Neshan for geocoding + routing (pending M0 doc check).
+- **D-002** Neshan for geocoding + routing. Doc check done: motorcycle profile and alternatives exist, no option to avoid آزادراه (D-046).
 - **D-003** Android is the primary target; iOS must compile but isn't release-tested in v1 (pending Q1).
 - **D-004** Offline packs = predefined province packs with exact sizes; custom bbox later.
 - **D-005** Admin auth reuses phone OTP; roles on `User`. No separate password store.

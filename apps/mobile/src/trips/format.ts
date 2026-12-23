@@ -35,6 +35,8 @@ export const WARNING_FA: Record<PlanWarning, string> = {
   elevation_unavailable: 'ارتفاع مسیر در دسترس نبود. مصرف بنزین بدون سربالایی حساب شده است.',
   weather_unavailable: 'هوای مسیر در دسترس نبود.',
   weather_beyond_forecast: 'برای این زمان هنوز پیش‌بینی هوا نیست.',
+  motorway_unchecked:
+    'معلوم نیست این مسیر از آزادراه می‌گذرد یا نه. تابلوها را ببین و وارد آزادراه نشو.',
   surface_unknown: 'آسفالت یا خاکی بودن همه‌ی این مسیر را نمی‌دانیم.',
 };
 

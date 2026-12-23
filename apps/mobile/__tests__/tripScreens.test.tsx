@@ -87,10 +87,31 @@ describe('planning', () => {
     );
   });
 
-  it('adding a point needs a map on the phone, and says so', async () => {
-    const r = await renderApp(fakeApi(), { ...online, url: '/plan' });
+  it('offline without a map on the phone, adding a point leads to the maps', async () => {
+    const r = await renderApp(fakeApi(), { status: 'offline', me: ONBOARDED, url: '/plan' });
     await fireEvent.press(await screen.findByTestId('add-point'));
     expect(r.getPathname()).toBe('/packs');
+  });
+
+  it('online search finds what the phone does not have, once typing pauses', async () => {
+    const hit = { name: 'رامسر', region: 'مازندران', lat: 36.9, lon: 50.66 };
+    const geocode = jest.fn(async () => ({ provider: 'neshan', hits: [hit] }));
+    await renderApp(fakeApi({ geocode }), { ...online, url: '/plan' });
+    await fireEvent.press(await screen.findByTestId('add-point'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'رام');
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'رامسر');
+    expect(await screen.findByText('مازندران')).toBeTruthy();
+    expect(geocode.mock.calls).toEqual([['رامسر']]);
+    await fireEvent.press(screen.getByTestId('hit-online-0'));
+    expect(useDraft.getState().points).toEqual([{ name: 'رامسر', lat: 36.9, lon: 50.66 }]);
+  });
+  it('demo results are labelled', async () => {
+    const hit = { name: 'رامسر', region: 'مازندران', lat: 36.9, lon: 50.66 };
+    const geocode = jest.fn(async () => ({ provider: 'mock', hits: [hit] }));
+    await renderApp(fakeApi({ geocode }), { ...online, url: '/plan' });
+    await fireEvent.press(await screen.findByTestId('add-point'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'رامسر');
+    expect(await screen.findByText(/فقط برای نمایش/)).toBeTruthy();
   });
 
   it('offline: says a new route is not possible, keeps the draft, does not call the API', async () => {
@@ -150,6 +171,13 @@ describe('a planned trip', () => {
     await show(fakePlan({ preference: 'no_road_data' }));
     expect(text('preference-note')).toHaveTextContent(/ترجیح اعمال نشد/);
     expect(text('preference-note')).toHaveTextContent(/گیلان/);
+  });
+  it('credits real sources, and only those', async () => {
+    const providers = { ...fakePlan().providers, routing: 'neshan', weather: 'open-meteo' };
+    await show(fakePlan({ providers, warnings: ['motorway_unchecked'] }));
+    expect(text('credits')).toHaveTextContent(/نشان.*Open-Meteo/s);
+    expect(text('credits')).not.toHaveTextContent(/Copernicus/);
+    expect(text('warning-motorway_unchecked')).toHaveTextContent(/آزادراه/);
   });
   it('no region at all is said plainly; an applied preference shows no note', async () => {
     await show(

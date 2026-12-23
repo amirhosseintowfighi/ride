@@ -11,28 +11,36 @@ const SETTLEMENT_FA = {
   hamlet: 'آبادی',
 } as const;
 
+export type SearchHit =
+  | PackHit
+  | { kind: 'online'; id: string; name: string; lat: number; lon: number; detail: string | null };
+
 /** «شهر», «پمپ‌بنزین»…: what a result is, since a town and an attraction can share a name */
-export const kindFa = (hit: PackHit, categories: PlaceCategory[] = []) =>
+export const kindFa = (hit: SearchHit, categories: PlaceCategory[] = []) =>
   hit.kind === 'settlement'
     ? SETTLEMENT_FA[hit.settlement]
-    : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
+    : hit.kind === 'online'
+      ? hit.detail
+      : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
 
-/** Full-screen search in a downloaded pack. */
-export function PlaceSearch({
+/** Full-screen search, in a downloaded pack or online. */
+export function PlaceSearch<T extends SearchHit>({
   initialQuery = '',
   categories,
   search,
   onPick,
   onClose,
+  emptyText = 'در این نقشه پیدا نشد.',
 }: {
   initialQuery?: string;
   categories?: PlaceCategory[];
-  search: (q: string) => Promise<PackHit[]>;
-  onPick: (h: PackHit) => void;
+  search: (q: string) => Promise<T[]>;
+  onPick: (h: T) => void;
   onClose: () => void;
+  emptyText?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [result, setResult] = useState<{ query: string; hits: PackHit[] } | null>(null);
+  const [result, setResult] = useState<{ query: string; hits: T[] } | null>(null);
   const latest = useRef(initialQuery);
 
   const run = (q: string) =>
@@ -68,7 +76,7 @@ export function PlaceSearch({
         keyExtractor={(h) => h.id}
         ListEmptyComponent={
           result && result.query.trim() ? (
-            <Text style={[type.body, styles.muted]}>در این نقشه پیدا نشد.</Text>
+            <Text style={[type.body, styles.muted]}>{emptyText}</Text>
           ) : undefined
         }
         renderItem={({ item }) => (
@@ -79,7 +87,9 @@ export function PlaceSearch({
             testID={`hit-${item.id}`}
           >
             <Text style={type.title}>{item.name}</Text>
-            <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
+            {kindFa(item, categories) && (
+              <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
+            )}
           </Pressable>
         )}
       />

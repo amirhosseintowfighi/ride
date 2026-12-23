@@ -11,7 +11,7 @@ import {
 } from '@ride/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi, usePacks } from '../AppContext';
@@ -23,7 +23,7 @@ import { useDraft } from '../trips/draft';
 import { eighthsFa } from '../trips/format';
 import { TripView } from '../trips/TripView';
 import { BigButton, ErrorText, Field, Screen, Stepper } from '../ui';
-import { PlaceSearch } from './PlaceSearch';
+import { PlaceSearch, type SearchHit } from './PlaceSearch';
 
 const PASSENGER_KG = 70;
 const UNPAVED = [
@@ -160,15 +160,17 @@ export function PlanScreen() {
         ))}
         {d.points.length < MAX_WAYPOINTS && (
           <>
-            {!pack && (
+            {!pack && !online && (
               <Text style={type.body}>
                 شهرها و جاها را از نقشه‌ی روی گوشی پیدا می‌کنیم. اول یک نقشه دانلود کن.
               </Text>
             )}
             <BigButton
-              label={!pack ? 'دانلود نقشه' : d.points.length ? 'افزودن نقطه' : 'انتخاب شروع'}
+              label={
+                !pack && !online ? 'دانلود نقشه' : d.points.length ? 'افزودن نقطه' : 'انتخاب شروع'
+              }
               variant={d.points.length >= 2 ? 'secondary' : undefined}
-              onPress={() => (pack ? setSearching(true) : router.push('/packs'))}
+              onPress={() => (pack || online ? setSearching(true) : router.push('/packs'))}
               testID="add-point"
             />
             <BigButton
@@ -268,8 +270,13 @@ export function PlanScreen() {
           testID="make-plan"
         />
       </Screen>
-      {searching && pack && (
-        <PackSearch path={pack.path} onPick={addPoint} onClose={() => setSearching(false)} />
+      {searching && (
+        <PointSearch
+          path={pack?.path ?? null}
+          online={online}
+          onPick={addPoint}
+          onClose={() => setSearching(false)}
+        />
       )}
     </View>
   );
@@ -291,31 +298,52 @@ function usePackCategories(db: { run: RunSql } | null) {
   return categories;
 }
 
-function PackSearch({
+/** The map on the phone first; the service only for what it doesn't have, once typing pauses. */
+function PointSearch({
   path,
+  online,
   onPick,
   onClose,
 }: {
-  path: string;
+  path: string | null;
+  online: boolean;
   onPick: (p: { name: string; lat: number; lon: number }) => void;
   onClose: () => void;
 }) {
+  const api = useApi();
   const db = useMemo(() => {
     try {
-      return getAppDeps().openIndex(path);
+      return path ? getAppDeps().openIndex(path) : null;
     } catch {
       return null;
     }
   }, [path]);
   useEffect(() => () => db?.close(), [db]);
   const categories = usePackCategories(db);
-  if (!db) return null;
+  const latest = useRef('');
+  const search = async (q: string): Promise<SearchHit[]> => {
+    latest.current = q;
+    const here = db ? await searchPack(db.run, q) : [];
+    if (here.length || !online || q.trim().length < 2) return here;
+    await new Promise((r) => setTimeout(r, 400));
+    if (latest.current !== q) return [];
+    const { provider, hits } = await api.geocode(q.trim());
+    return hits.map((h, i) => ({
+      kind: 'online',
+      id: `online-${i}`,
+      name: h.name,
+      lat: h.lat,
+      lon: h.lon,
+      detail: provider === 'mock' ? 'جای تقریبی، فقط برای نمایش' : h.region,
+    }));
+  };
   return (
     <PlaceSearch
       categories={categories}
-      search={(q) => searchPack(db.run, q)}
+      search={search}
       onPick={onPick}
       onClose={onClose}
+      emptyText="پیدا نشد."
     />
   );
 }

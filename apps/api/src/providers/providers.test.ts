@@ -142,8 +142,32 @@ describe('provider registry', () => {
   });
 
   it('fails fast when an unbuilt real provider is selected', () => {
-    const cfg = loadConfig({ ...base, ROUTING_PROVIDER: 'neshan', NESHAN_API_KEY: 'k' });
+    const cfg = loadConfig({
+      ...base,
+      NOTIFICATION_PROVIDER: 'kavenegar',
+      KAVENEGAR_API_KEY: 'k',
+      KAVENEGAR_OTP_TEMPLATE: 't',
+    });
     expect(() => createProviders(cfg)).toThrow(ProviderNotImplementedError);
+  });
+
+  it('selects the real routing, geocoding, elevation and weather adapters by env', () => {
+    const p = createProviders(
+      loadConfig({
+        ...base,
+        ROUTING_PROVIDER: 'neshan',
+        GEOCODING_PROVIDER: 'neshan',
+        NESHAN_API_KEY: 'k',
+        ELEVATION_PROVIDER: 'open-meteo',
+        WEATHER_PROVIDER: 'open-meteo',
+      }),
+    );
+    expect(providerNames(p)).toMatchObject({
+      routing: 'neshan',
+      geocoding: 'neshan',
+      elevation: 'open-meteo',
+      weather: 'open-meteo',
+    });
   });
 });
 

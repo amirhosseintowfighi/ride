@@ -23,6 +23,7 @@ import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
 import { packRoutes } from './routes/packs';
 import { placeRoutes } from './routes/places';
+import { geocodeRoutes } from './routes/geocode';
 import { tripRoutes } from './routes/trips';
 
 export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
@@ -102,6 +103,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(placeRoutes(deps));
   await app.register(packRoutes(deps));
   await app.register(tripRoutes(deps));
+  await app.register(geocodeRoutes(deps));
   await app.register(adminRoutes(deps));
 
   if (

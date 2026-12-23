@@ -2,6 +2,7 @@ import {
   meSchema,
   motorcycleModelSchema,
   otpRequestResponseSchema,
+  geocodeAnswerSchema,
   packCatalogSchema,
   savedTripSchema,
   tokenPairSchema,
@@ -11,6 +12,7 @@ import {
   type EmergencyContact,
   type Me,
   type MotorcycleModel,
+  type GeocodeAnswer,
   type OfflinePack,
   type PlanTripBody,
   type SavedTrip,
@@ -86,6 +88,10 @@ export function createApi(c: ApiClient) {
       return tripPlanSchema.parse(
         await c.request('/trips/plan', post(body), { timeoutMs: 30_000 }),
       );
+    },
+    /** places the maps on the phone don't have */
+    async geocode(q: string): Promise<GeocodeAnswer> {
+      return geocodeAnswerSchema.parse(await c.request(`/geocode?q=${encodeURIComponent(q)}`));
     },
     async trips(): Promise<TripSummary[]> {
       return z.array(tripSummarySchema).parse(await c.request('/trips'));

@@ -1,5 +1,7 @@
 import type { LatLon } from '@ride/shared';
-import { ProviderNotImplementedError } from './errors';
+import { z } from 'zod';
+import { ProviderError } from './errors';
+import { getJson } from './http';
 
 export interface ElevationProvider {
   readonly name: string;
@@ -20,13 +22,37 @@ export class MockElevationProvider implements ElevationProvider {
   }
 }
 
-/** Open-Meteo Elevation API (Copernicus DEM GLO-90) — implemented in M3. */
+const POINTS_PER_CALL = 100; // the service's own limit
+
+/** Open-Meteo Elevation API: Copernicus DEM GLO-90, one value per ~90 m cell. */
 export class OpenMeteoElevationProvider implements ElevationProvider {
   readonly name = 'open-meteo';
-  constructor(_baseUrl: string) {
-    throw new ProviderNotImplementedError('elevation:open-meteo', 'M3');
-  }
-  elevations(): Promise<(number | null)[]> {
-    throw new ProviderNotImplementedError('elevation:open-meteo', 'M3');
+  constructor(
+    private readonly baseUrl: string,
+    private readonly fetchFn: typeof fetch = fetch,
+  ) {}
+
+  async elevations(points: LatLon[]): Promise<(number | null)[]> {
+    const batches: LatLon[][] = [];
+    for (let i = 0; i < points.length; i += POINTS_PER_CALL)
+      batches.push(points.slice(i, i + POINTS_PER_CALL));
+    const answers = await Promise.all(
+      batches.map(async (batch) => {
+        const url = new URL('/v1/elevation', this.baseUrl);
+        url.searchParams.set('latitude', batch.map((p) => coordinate(p.lat)).join(','));
+        url.searchParams.set('longitude', batch.map((p) => coordinate(p.lon)).join(','));
+        const { elevation } = await getJson('elevation:open-meteo', url, elevationSchema, {
+          fetch: this.fetchFn,
+        });
+        if (elevation.length !== batch.length)
+          throw new ProviderError('elevation:open-meteo', 'wrong number of values', false);
+        return elevation;
+      }),
+    );
+    return answers.flat();
   }
 }
+
+const elevationSchema = z.object({ elevation: z.array(z.number().nullable()) });
+/** 5 decimals, about a metre */
+const coordinate = (v: number) => String(Math.round(v * 1e5) / 1e5);

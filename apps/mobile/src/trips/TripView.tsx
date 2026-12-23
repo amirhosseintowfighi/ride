@@ -5,6 +5,7 @@ import {
   formatDecimalFa,
   formatNumberFa,
   formatTehranTime,
+  planCreditsFa,
   type TripPlan,
 } from '@ride/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -44,6 +45,7 @@ export function TripView({
     return { range: fuelRange(curve), stops: planFuelStops({ ...curve, tankL, stations }) };
   }, [plan, startL]);
   const note = preferenceNoteFa(plan);
+  const credits = planCreditsFa(plan);
   const { difficulty, elevation, weather } = plan;
 
   return (
@@ -175,6 +177,11 @@ export function TripView({
           )}
           <WeatherAge fetchedAt={weather.fetchedAt} />
         </Section>
+      )}
+      {credits.length > 0 && (
+        <Text style={styles.attribution} testID="credits">
+          {credits.join('\n')}
+        </Text>
       )}
     </View>
   );

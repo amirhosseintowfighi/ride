@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearingDeg, haversineM, headingDelta, lerp, lineLengthM } from './index';
+import { bearingDeg, haversineM, headingDelta, lerp, lineLengthM, decodePolyline } from './index';
 
 const tehran = { lat: 35.6892, lon: 51.389 };
 const karaj = { lat: 35.8327, lon: 50.9915 };
@@ -23,5 +23,20 @@ describe('geo', () => {
     const mid = lerp(tehran, karaj, 0.5);
     expect(lineLengthM([tehran, mid, karaj])).toBeCloseTo(haversineM(tehran, karaj), -1);
     expect(lineLengthM([tehran])).toBe(0);
+  });
+});
+
+describe('decodePolyline', () => {
+  it('reads the published example of the format', () => {
+    expect(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([
+      { lat: 38.5, lon: -120.2 },
+      { lat: 40.7, lon: -120.95 },
+      { lat: 43.252, lon: -126.453 },
+    ]);
+  });
+  it('empty is no points; a cut or foreign string is refused', () => {
+    expect(decodePolyline('')).toEqual([]);
+    expect(() => decodePolyline('_p~iF')).toThrow();
+    expect(() => decodePolyline('سلام')).toThrow();
   });
 });

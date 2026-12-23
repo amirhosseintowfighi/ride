@@ -6,6 +6,14 @@ export default defineConfig({
       { test: { name: 'unit', include: ['src/**/*.test.ts'], environment: 'node' } },
       {
         test: {
+          name: 'live',
+          include: ['src/**/*.live.ts'],
+          environment: 'node',
+          testTimeout: 30_000,
+        },
+      },
+      {
+        test: {
           name: 'integration',
           include: ['src/**/*.itest.ts'],
           environment: 'node',

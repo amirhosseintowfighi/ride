@@ -261,6 +261,33 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **Matching:** each 50 m step takes the road closest to both its ends, within 25 m, so roads that only cross the route are ignored.
 - **Untagged surface** counts as asphalt on trunk, primary and secondary roads, and as unknown on smaller ones.
 
+**D-046: Real routing, search, weather and elevation** (M3b; answers the doc check left open in D-002)
+**What Neshan's documentation says.** `platform.neshan.org` and `api.neshan.org` drop every connection from the development container, so the pages were read through a search engine's copy on 2026-12-23, not directly. Pages: [routing](https://platform.neshan.org/docs/api/routing-category/routing/), [search](https://platform.neshan.org/api/search/), [reverse geocoding](https://platform.neshan.org/docs/api/search-category/reverse-geocoding).
+
+| Question | Answer |
+|---|---|
+| Motorcycle profile | **Yes**: `type` is `car` or `motorcycle` |
+| Alternatives | **Yes**: `alternative=true` |
+| Avoid آزادراه, بزرگراه or unpaved | **No option** |
+| Does the motorcycle profile avoid آزادراه? | Not stated |
+| Most via points | Not stated |
+
+**What we do about it**
+- **Motorcycle first.** If the service refuses the parameters (400), the car profile is asked once and the plan says «مسیر برای خودرو حساب شده».
+- **آزادراه:** a route is dropped when our road data says so, or when 300 m or more of it runs on roads Neshan itself names «آزادراه». If the road data covers less than 80 % of the route, the plan warns that nobody could check. This also drops service roads named after a motorway, which is the safe side.
+- **«بدون بزرگراه» and «بدون خاکی»** only re-rank alternatives, and only where we have road data (D-045).
+- **Turn angles** are measured from the route line. Neshan only gives words like "slight right".
+- **Not verified live.** The adapters are tested against stand-ins built from the documented format. The search answer's fields come from an SDK page, so they are the least certain. Someone with a key and a network that reaches Neshan has to run `pnpm --filter @ride/api test:live` before we rely on them.
+
+**Open-Meteo**
+- **Weather** was checked against one real answer (recorded in the tests). Rain, its probability and gusts describe the hour before their timestamp, so they are read from the next one. Plans more than 15 days ahead get no forecast instead of a guess.
+- **Elevation** is written from the documentation. Every live call from the container hit the free tier's daily limit, which is counted per address, so no real elevation answer has been seen yet.
+- A long route costs up to 10 elevation calls (100 points each) and 1 weather call with many points. The free tier is for development only (R4).
+
+**Online place search** (`GET /geocode`) is used only when the map on the phone finds nothing, and after typing pauses. It is limited to 30 searches a minute per rider.
+
+**Credits:** the plan and the share page name Neshan, Open-Meteo, Copernicus and OpenStreetMap when their data is used. Neshan's exact terms of use still have to be read before launch.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

@@ -6,6 +6,7 @@ import {
   formatJalaliNumeric,
   formatDecimalFa,
   formatNumberFa,
+  planCreditsFa,
   formatTehranTime,
   iranMobileSchema,
   isInIranBbox,
@@ -16,6 +17,21 @@ import {
   toPersianDigits,
   toTehranJalali,
 } from './index';
+
+describe('planCreditsFa', () => {
+  const real = {
+    routing: 'neshan',
+    elevation: 'open-meteo',
+    weather: 'open-meteo',
+    roadAttributes: 'postgis-osm',
+  };
+  const roads = { knownShare: 0.4, unpavedShare: null, trunkShare: null, regions: [] };
+  it('names every real source, and none for mocks or unused road data', () => {
+    expect(planCreditsFa({ providers: real, roads })).toHaveLength(4);
+    const mock = { ...real, routing: 'mock', elevation: 'mock', weather: 'mock' };
+    expect(planCreditsFa({ providers: mock, roads: { ...roads, knownShare: 0 } })).toEqual([]);
+  });
+});
 
 describe('formatDecimalFa', () => {
   it('shows one decimal only when there is one', () => {

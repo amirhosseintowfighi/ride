@@ -1,6 +1,8 @@
 import { normalizeFa, type DataSource, type LatLon } from '@ride/shared';
 import { haversineM } from '@ride/geo';
-import { ProviderNotImplementedError } from './errors';
+import { z } from 'zod';
+import { ProviderHttpError } from './http';
+import { neshanGet } from './neshan';
 
 export interface GeocodeResult {
   name: string;
@@ -97,15 +99,79 @@ export class MockGeocodingProvider implements GeocodingProvider {
   }
 }
 
+const searchSchema = z.object({
+  items: z.array(
+    z.object({
+      title: z.string(),
+      region: z.string().nullish(),
+      type: z.string().nullish(),
+      location: z.object({ x: z.number(), y: z.number() }), // x = longitude
+    }),
+  ),
+});
+const reverseSchema = z.object({
+  formatted_address: z.string().nullish(),
+  state: z.string().nullish(),
+});
+const KIND: Record<string, GeocodeResult['kind']> = {
+  city: 'city',
+  town: 'city',
+  village: 'village',
+  hamlet: 'village',
+};
+/** The service needs a point to search around. The middle of Iran, when we don't know the rider's. */
+const IRAN_CENTRE: LatLon = { lat: 32.5, lon: 53.7 };
+
+/** Neshan search v1 and reverse geocoding v5. */
 export class NeshanGeocodingProvider implements GeocodingProvider {
   readonly name = 'neshan';
-  constructor(_apiKey: string) {
-    throw new ProviderNotImplementedError('geocoding:neshan', 'M2');
+  constructor(
+    private readonly apiKey: string,
+    private readonly fetchFn: typeof fetch = fetch,
+  ) {}
+
+  async search({ text, near, limit = 10 }: GeocodeQuery): Promise<GeocodeResult[]> {
+    const term = normalizeFa(text);
+    if (!term) return [];
+    const { lat, lon } = near ?? IRAN_CENTRE;
+    const { items } = await neshanGet(
+      'geocoding',
+      '/v1/search',
+      { term, lat: String(lat), lng: String(lon) },
+      searchSchema,
+      this.apiKey,
+      this.fetchFn,
+    );
+    return items.slice(0, limit).map((i) => ({
+      name: i.title,
+      location: { lat: i.location.y, lon: i.location.x },
+      kind: KIND[i.type ?? ''] ?? 'other',
+      ...(i.region && { region: i.region }),
+      source: 'provider',
+    }));
   }
-  search(): Promise<GeocodeResult[]> {
-    throw new ProviderNotImplementedError('geocoding:neshan', 'M2');
-  }
-  reverse(): Promise<GeocodeResult | null> {
-    throw new ProviderNotImplementedError('geocoding:neshan', 'M2');
+
+  async reverse(p: LatLon): Promise<GeocodeResult | null> {
+    try {
+      const a = await neshanGet(
+        'geocoding',
+        '/v5/reverse',
+        { lat: String(p.lat), lng: String(p.lon) },
+        reverseSchema,
+        this.apiKey,
+        this.fetchFn,
+      );
+      if (!a.formatted_address) return null;
+      return {
+        name: a.formatted_address,
+        location: p,
+        kind: 'address',
+        ...(a.state && { region: a.state }),
+        source: 'provider',
+      };
+    } catch (e) {
+      if (e instanceof ProviderHttpError && e.status === 470) return null; // not a place it knows
+      throw e;
+    }
   }
 }
