@@ -11,14 +11,19 @@ launch
 wait_for 240 'sign-in screen' on_screen phone-input || fail "no sign-in screen"
 type_into phone-input "$phone"
 tap phone-submit
-wait_for 60 'code screen' on_screen code-input || fail "no code screen"
+# its countdown hides the screen from uiautomator for up to 60 s
+wait_for 100 'code screen' on_screen code-input || fail "no code screen"
 code="$(grep -oE "OTP for \+98${phone:1}: [0-9]{6}" "$out/api.txt" | tail -1 | grep -oE '[0-9]{6}$')"
 [[ -n $code ]] || fail "no mock OTP in the API log"
 type_into code-input "$code"
 tap code-submit
 wait_for 60 onboarding on_screen name-input || fail "no onboarding after sign-in"
 type_into name-input Sara
+type_into weight-input 80
+type_into contact-name-0 Ali
+type_into contact-phone-0 09120000002
 tap profile-save
+tap garage-done # no bike for now
 wait_for 60 'home screen' on_screen open-packs || fail "no home screen"
 result sign-in ok "mock OTP, onboarding, home"
 
