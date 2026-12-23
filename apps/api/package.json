@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --project unit",
+    "test:live": "vitest run --project live",
     "test:integration": "prisma generate && vitest run --project integration",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",

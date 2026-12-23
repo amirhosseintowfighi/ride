@@ -45,6 +45,8 @@ export const planWarningSchema = z.enum([
   'weather_unavailable',
   'weather_beyond_forecast',
   'surface_unknown',
+  /** neither the road data nor the routing service can tell whether آزادراه is on the route */
+  'motorway_unchecked',
 ]);
 export type PlanWarning = z.infer<typeof planWarningSchema>;
 
@@ -254,6 +256,7 @@ export type SavedTrip = z.infer<typeof savedTripSchema>;
 export const sharedTripSchema = tripPlanSchema
   .pick({
     waypoints: true,
+    providers: true,
     warnings: true,
     distanceM: true,
     durationS: true,
@@ -265,3 +268,34 @@ export const sharedTripSchema = tripPlanSchema
   })
   .extend({ title: z.string() });
 export type SharedTrip = z.infer<typeof sharedTripSchema>;
+
+/** Who the parts of a plan come from. Their licences ask us to say so; mocks have no source. */
+export function planCreditsFa(plan: Pick<TripPlan, 'providers' | 'roads'>): string[] {
+  const { routing, elevation, weather } = plan.providers;
+  return [
+    routing === 'neshan' && 'مسیر: نشان',
+    weather === 'open-meteo' && 'هوا: Open-Meteo.com (CC BY 4.0)',
+    elevation === 'open-meteo' && 'ارتفاع: Open-Meteo.com، Copernicus DEM GLO-90',
+    plan.roads.knownShare > 0 && 'داده‌ی راه‌ها: © مشارکت‌کنندگان OpenStreetMap',
+  ].filter((c) => c !== false);
+}
+
+/** Online place search, for points outside the maps on the phone. */
+export const geocodeQuerySchema = z.object({
+  q: z.string().trim().min(2).max(100),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lon: z.coerce.number().min(-180).max(180).optional(),
+});
+export const geocodeAnswerSchema = z.object({
+  /** "mock" = made-up demo results, labelled in the app */
+  provider: z.string(),
+  hits: z.array(
+    z.object({
+      name: z.string(),
+      region: z.string().nullable(),
+      lat: z.number(),
+      lon: z.number(),
+    }),
+  ),
+});
+export type GeocodeAnswer = z.infer<typeof geocodeAnswerSchema>;

@@ -450,3 +450,70 @@ describe('road attributes from PostGIS', () => {
     expect(regions.map((r) => r.key)).not.toContain(key);
   });
 });
+
+describe('آزادراه without road data', () => {
+  // a real service names its roads; ours knows nothing about these
+  const service = (names: string[][]): RoutingProvider => {
+    const mock = h.deps.providers.routing;
+    return {
+      name: 'service',
+      capabilities: () => mock.capabilities(),
+      route: async (req) =>
+        Promise.all(
+          names.map(async (roads) => {
+            const [r] = await mock.route({ ...req, waypoints: [TEHRAN, CHALUS] });
+            const part = r!.distanceM / roads.length;
+            const maneuvers = roads.map((roadName, i) => ({
+              type: i ? ('continue' as const) : ('depart' as const),
+              location: TEHRAN,
+              distanceFromStartM: i * part,
+              roadName,
+            }));
+            return { ...r!, warnings: [], maneuvers };
+          }),
+        ),
+    };
+  };
+
+  it('a route whose road is called آزادراه is dropped', async () => {
+    const routing = service([['خیابان', 'آزادراه تهران - شمال'], ['جاده چالوس']]);
+    const p = await using({ routing }, () => planOk({}));
+    expect(p.droppedMotorway).toBe(1);
+    expect(p.maneuvers[0]!.roadName).toBe('جاده چالوس');
+  });
+  it('other spellings count too; when only such routes exist, there is no plan', async () => {
+    const routing = service([['ازادراه تهران شمال'], ['آزاد راه کرج']]);
+    await using({ routing }, async () => {
+      const r = await plan({});
+      expect([r.statusCode, r.json().error]).toEqual([422, 'only_motorway_routes']);
+    });
+  });
+  it('otherwise says that nobody checked it', async () => {
+    const p = await using({ routing: service([['جاده چالوس']]) }, () => planOk({}));
+    expect(p.warnings).toContain('motorway_unchecked');
+    expect((await planOk({})).warnings).not.toContain('motorway_unchecked'); // the mock has no roads
+  });
+});
+
+describe('online place search', () => {
+  it('needs a session and answers with the provider name', async () => {
+    const url = `/geocode?q=${encodeURIComponent('رامسر')}`;
+    expect((await h.app.inject({ url })).statusCode).toBe(401);
+    const r = await h.app.inject({ url, headers: rider });
+    expect(r.json()).toEqual({
+      provider: 'mock',
+      hits: [{ name: 'رامسر', region: 'مازندران', lat: 36.9031, lon: 50.6583 }],
+    });
+  });
+  it('service down: 502, not an empty list', async () => {
+    const geocoding = {
+      name: 'broken',
+      search: () => Promise.reject(new Error('down')),
+      reverse: () => Promise.reject(new Error('down')),
+    };
+    const r = await using({ geocoding }, () =>
+      h.app.inject({ url: '/geocode?q=abc', headers: rider }),
+    );
+    expect([r.statusCode, r.json().error]).toEqual([502, 'search_unavailable']);
+  });
+});

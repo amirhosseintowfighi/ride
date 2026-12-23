@@ -11,20 +11,29 @@ export const SETTLEMENT_FA = {
   hamlet: 'آبادی',
 } as const;
 
-/** Full-screen search in a downloaded pack. */
-export function PlaceSearch({
+export type SearchHit =
+  | PackHit
+  | { kind: 'online'; id: string; name: string; lat: number; lon: number; detail: string | null };
+
+const detailFa = (h: SearchHit) =>
+  h.kind === 'settlement' ? SETTLEMENT_FA[h.settlement] : h.kind === 'online' ? h.detail : null;
+
+/** Full-screen search, in a downloaded pack or online. */
+export function PlaceSearch<T extends SearchHit>({
   initialQuery = '',
   search,
   onPick,
   onClose,
+  emptyText = 'در این نقشه پیدا نشد.',
 }: {
   initialQuery?: string;
-  search: (q: string) => Promise<PackHit[]>;
-  onPick: (h: PackHit) => void;
+  search: (q: string) => Promise<T[]>;
+  onPick: (h: T) => void;
   onClose: () => void;
+  emptyText?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [result, setResult] = useState<{ query: string; hits: PackHit[] } | null>(null);
+  const [result, setResult] = useState<{ query: string; hits: T[] } | null>(null);
   const latest = useRef(initialQuery);
 
   const run = (q: string) =>
@@ -60,7 +69,7 @@ export function PlaceSearch({
         keyExtractor={(h) => h.id}
         ListEmptyComponent={
           result && result.query.trim() ? (
-            <Text style={[type.body, styles.muted]}>در این نقشه پیدا نشد.</Text>
+            <Text style={[type.body, styles.muted]}>{emptyText}</Text>
           ) : undefined
         }
         renderItem={({ item }) => (
@@ -71,9 +80,7 @@ export function PlaceSearch({
             testID={`hit-${item.id}`}
           >
             <Text style={type.title}>{item.name}</Text>
-            {item.kind === 'settlement' && (
-              <Text style={[type.body, styles.muted]}>{SETTLEMENT_FA[item.settlement]}</Text>
-            )}
+            {detailFa(item) && <Text style={[type.body, styles.muted]}>{detailFa(item)}</Text>}
           </Pressable>
         )}
       />

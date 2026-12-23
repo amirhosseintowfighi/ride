@@ -30,6 +30,7 @@ import {
   type RoadStep,
 } from '@ride/models';
 import {
+  normalizeFa,
   isInIranBbox,
   type LatLon,
   type planTripBodySchema,
@@ -51,6 +52,18 @@ const MAX_STEPS = 20_000;
 const PROFILE_POINTS = 400;
 /** Less than this on a closed road is a matching error next to a motorway, not a route on it. */
 const BANNED_MIN_M = 300;
+/**
+ * How much of the route runs on roads the routing service itself calls آزادراه. Our road data covers
+ * few regions, and Neshan has no option to avoid motorways (D-046).
+ */
+function namedMotorwayM({ maneuvers, distanceM }: RouteResult): number {
+  return maneuvers.reduce((m, step, i) => {
+    const name = normalizeFa(step.roadName ?? '').replace(/[\s\u200c]/g, '');
+    if (!/[اآ]زادراه/.test(name)) return m;
+    return m + (maneuvers[i + 1]?.distanceFromStartM ?? distanceM) - step.distanceFromStartM;
+  }, 0);
+}
+
 /** Bridges, tunnels and cliffs beside the road give the height model impossible grades. */
 const MAX_GRADE_PCT = 18;
 const DEFAULT_RIDER_KG = 80;
@@ -247,7 +260,7 @@ export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<Trip
       unpavedShare: c.unpavedShare,
       trunkShare: c.trunkShare,
       knownShare: c.knownShare,
-      hasMotorway: c.bannedM >= BANNED_MIN_M,
+      hasMotorway: Math.max(c.bannedM, namedMotorwayM(c.route)) >= BANNED_MIN_M,
     })),
     {
       preferCurvy: options.preferCurvy,
@@ -277,7 +290,10 @@ export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<Trip
   if (weather && providers.weather.name === 'mock') warnings.add('mock_weather');
   if (!weather) warnings.add('weather_unavailable');
   else if (!weather.plan.score) warnings.add('weather_beyond_forecast');
-  if (c.knownShare < MIN_KNOWN_SHARE) warnings.add('surface_unknown');
+  if (c.knownShare < MIN_KNOWN_SHARE) {
+    warnings.add('surface_unknown');
+    if (!warnings.has('mock_geometry')) warnings.add('motorway_unchecked');
+  }
 
   const elevation = elevations && {
     gainM: round(elevationGainM(elevations)),

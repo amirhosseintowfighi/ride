@@ -1,6 +1,9 @@
-import { bearingDeg, haversineM, headingDelta, lerp } from '@ride/geo';
+import { bearingDeg, decodePolyline, haversineM, headingDelta, lerp } from '@ride/geo';
 import type { LatLon } from '@ride/shared';
-import { ProviderNotImplementedError } from './errors';
+import { z } from 'zod';
+import { ProviderError } from './errors';
+import { ProviderHttpError } from './http';
+import { neshanGet } from './neshan';
 
 /**
  * Valhalla-ready routing contract. Real adapters translate these options to their API and report
@@ -142,16 +145,167 @@ export class MockRoutingProvider implements RoutingProvider {
   }
 }
 
-/** Neshan direction API adapter — implemented in M3 after verifying its current docs (PLAN D-002). */
+const amount = z.object({ value: z.number() });
+const neshanDirectionSchema = z.object({
+  routes: z.array(
+    z.object({
+      overview_polyline: z.object({ points: z.string() }).optional(),
+      legs: z.array(
+        z.object({
+          distance: amount,
+          duration: amount,
+          steps: z.array(
+            z.object({
+              name: z.string().nullish(),
+              type: z.string().nullish(),
+              modifier: z.string().nullish(),
+              distance: amount,
+              polyline: z.string().nullish(),
+              start_location: z.tuple([z.number(), z.number()]), // longitude first
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+});
+type NeshanRoute = z.infer<typeof neshanDirectionSchema>['routes'][number];
+
+const NESHAN_MANEUVER: Record<string, ManeuverType> = {
+  depart: 'depart',
+  arrive: 'arrive',
+  turn: 'turn',
+  'end of road': 'turn',
+  fork: 'fork',
+  'on ramp': 'fork',
+  'off ramp': 'fork',
+  merge: 'merge',
+  roundabout: 'roundabout',
+  rotary: 'roundabout',
+  'roundabout turn': 'roundabout',
+};
+
+/**
+ * Neshan direction API v4, with its motorcycle profile. It has no option to avoid motorways,
+ * expressways or unpaved roads: planTrip checks the result for آزادراه itself.
+ */
 export class NeshanRoutingProvider implements RoutingProvider {
   readonly name = 'neshan';
-  constructor(_apiKey: string) {
-    throw new ProviderNotImplementedError('routing:neshan', 'M3');
-  }
+  constructor(
+    private readonly apiKey: string,
+    private readonly fetchFn: typeof fetch = fetch,
+  ) {}
+
   capabilities(): RoutingCapabilities {
-    throw new ProviderNotImplementedError('routing:neshan', 'M3');
+    return {
+      maxWaypoints: 25, // our own limit; the docs name none
+      alternatives: true,
+      avoidTrunk: false,
+      avoidUnpaved: false,
+      offline: false,
+    };
   }
-  route(): Promise<RouteResult[]> {
-    throw new ProviderNotImplementedError('routing:neshan', 'M3');
+
+  async route(req: RouteRequest): Promise<RouteResult[]> {
+    if (req.waypoints.length < 2) throw new RangeError('at least 2 waypoints required');
+    if (req.waypoints.length > this.capabilities().maxWaypoints)
+      throw new RangeError('too many waypoints');
+
+    const warnings: RouteWarning[] = [];
+    if (req.avoidUnpaved) warnings.push('avoid_unpaved_not_supported');
+    if (req.avoidTrunk) warnings.push('avoid_trunk_not_supported');
+    let answer;
+    try {
+      answer = await this.ask(req, 'motorcycle');
+    } catch (e) {
+      // 400 = a parameter was refused; a car route is still usable, if we say so
+      if (!(e instanceof ProviderHttpError) || e.status !== 400) throw e;
+      answer = await this.ask(req, 'car');
+      warnings.push('motorcycle_profile_not_supported');
+    }
+    if (req.alternatives > 0 && answer.routes.length === 1)
+      warnings.push('alternatives_not_supported');
+    return answer.routes
+      .slice(0, 1 + req.alternatives)
+      .map((r) => ({ ...this.read(r), provider: this.name, warnings }));
   }
+
+  private ask(req: RouteRequest, type: 'motorcycle' | 'car') {
+    const at = (p: LatLon) => `${p.lat},${p.lon}`;
+    const via = req.waypoints.slice(1, -1).map(at).join('|');
+    return neshanGet(
+      'routing',
+      '/v4/direction',
+      {
+        type,
+        origin: at(req.waypoints[0]!),
+        ...(via && { waypoints: via }),
+        destination: at(req.waypoints.at(-1)!),
+        alternative: String(req.alternatives > 0),
+      },
+      neshanDirectionSchema,
+      this.apiKey,
+      this.fetchFn,
+    );
+  }
+
+  private read(route: NeshanRoute): Omit<RouteResult, 'provider' | 'warnings'> {
+    const lines = route.legs.map((l) => l.steps.map((s) => decode(s.polyline)));
+    let geometry = joined(lines.flat(2));
+    if (geometry.length < 2) geometry = decode(route.overview_polyline?.points);
+    if (geometry.length < 2)
+      throw new ProviderError('routing:neshan', 'a route without a line', false);
+
+    const maneuvers: Maneuver[] = [];
+    let fromStart = 0;
+    route.legs.forEach((leg, l) => {
+      const lastLeg = l === route.legs.length - 1;
+      leg.steps.forEach((step, i) => {
+        // a via point is an arrival plus a departure: keep only the first, as a waypoint
+        if (l > 0 && step.type === 'depart') {
+          fromStart += step.distance.value;
+          return;
+        }
+        let type =
+          step.modifier === 'uturn' ? 'uturn' : (NESHAN_MANEUVER[step.type ?? ''] ?? 'continue');
+        if (type === 'arrive' && !lastLeg) type = 'waypoint';
+        const [lon, lat] = step.start_location;
+        const turnDeg = i > 0 ? turnBetween(lines[l]![i - 1]!, lines[l]![i]!) : null;
+        maneuvers.push({
+          type,
+          ...(turnDeg !== null && { turnDeg }),
+          location: { lat, lon },
+          distanceFromStartM: fromStart,
+          ...(step.name && { roadName: step.name }),
+        });
+        fromStart += step.distance.value;
+      });
+    });
+    return {
+      geometry,
+      distanceM: route.legs.reduce((m, l) => m + l.distance.value, 0),
+      providerDurationS: route.legs.reduce((s, l) => s + l.duration.value, 0),
+      maneuvers,
+    };
+  }
+}
+
+function decode(line: string | null | undefined): LatLon[] {
+  try {
+    return decodePolyline(line ?? '');
+  } catch (cause) {
+    throw new ProviderError('routing:neshan', 'a broken line', false, { cause });
+  }
+}
+
+/** Steps share their end points: drop the doubles. */
+const joined = (points: LatLon[]) =>
+  points.filter((p, i) => i === 0 || p.lat !== points[i - 1]!.lat || p.lon !== points[i - 1]!.lon);
+
+/** How far the road turns where one step ends and the next begins; null when a line is too short. */
+function turnBetween(before: LatLon[], after: LatLon[]): number | null {
+  if (before.length < 2 || after.length < 2) return null;
+  return Math.round(
+    headingDelta(bearingDeg(before.at(-2)!, before.at(-1)!), bearingDeg(after[0]!, after[1]!)),
+  );
 }

@@ -1,4 +1,4 @@
-import { formatDecimalFa, formatNumberFa, type SharedTrip } from '@ride/shared';
+import { formatDecimalFa, formatNumberFa, planCreditsFa, type SharedTrip } from '@ride/shared';
 
 const esc = (s: string) =>
   s
@@ -64,10 +64,9 @@ export function sharePage(t: SharedTrip): string {
         false,
       )}"/></svg><p class="axis"><span>شروع</span><span>پایان</span></p>`
     : '';
-  const osm =
-    t.roads.knownShare > 0
-      ? '<br>داده‌ی راه‌ها: © مشارکت‌کنندگان <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      : '';
+  const credits = planCreditsFa(t)
+    .map((c) => `<br>${c}`)
+    .join('');
   return `<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
@@ -90,8 +89,9 @@ ${t.warnings.includes('mock_geometry') ? '<p class="note">مسیر نمایشی 
     true,
   )}"/></svg>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+${t.warnings.includes('motorway_unchecked') ? '<p class="note">معلوم نیست این مسیر از آزادراه می‌گذرد یا نه. تابلوها را ببینید.</p>' : ''}
 ${chart}
 ${chart && t.warnings.includes('mock_elevation') ? '<p class="note">ارتفاع‌ها نمایشی است، نه ارتفاع واقعی.</p>' : ''}
-<footer>زمان و سختی تخمینی است. وضعیت راه را پیش از حرکت بپرسید.${osm}</footer>
+<footer>زمان و سختی تخمینی است. وضعیت راه را پیش از حرکت بپرسید.${credits}</footer>
 </body></html>`;
 }
