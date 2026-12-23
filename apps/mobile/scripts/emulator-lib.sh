@@ -83,13 +83,14 @@ type_into() { # <testID> <ascii text>
 }
 
 # MapLibre reports labels as rendered even when the GPU draws nothing, so look at the pixels.
+# -alpha off: ImageMagick 7 counts the (always full) alpha channel as a colour otherwise
 # label_ink <screenshot> <crop on the 540 px wide image>: near-black pixels, which only text has here
 label_ink() {
-  convert "$out/$1.png" -resize 540x -crop "$2" +repage -separate -evaluate-sequence max \
+  convert "$out/$1.png" -alpha off -resize 540x -crop "$2" +repage -separate -evaluate-sequence max \
     -threshold 25% -negate -format '%[fx:int(mean*w*h)]' info:
 }
 # colour_px <screenshot> <crop> <colour>: pixels close to that colour
 colour_px() {
-  convert "$out/$1.png" -resize 540x -crop "$2" +repage -fuzz 8% -fill white +opaque "$3" \
+  convert "$out/$1.png" -alpha off -resize 540x -crop "$2" +repage -fuzz 8% -fill white +opaque "$3" \
     -fill black -opaque "$3" -colorspace Gray -negate -threshold 50% -format '%[fx:int(mean*w*h)]' info:
 }
