@@ -200,6 +200,7 @@ Split by the owner: **M3a** mock-only (models, planner API, app screens, saved t
 - **Accept:** with mocks, planning Tehran→Chalus→Ramsar returns route + elevation + difficulty + fuel plan + weather. The fuel model test suite is green. A trip pack opens in airplane mode. A scenario where no fuel plan is feasible is reported honestly.
 
 ### M4 — Turn-by-turn navigation
+Split (owner, 2026-12-23): **M4a** is everything below on the mock routing, with text and text-to-speech only. **M4b** is rerouting through the real Neshan API, once a key exists.
 - Maneuver list from the provider, mapped to Persian phrases; clip-based voice engine (distance buckets «۵۰۰ متر دیگر، به راست بپیچید»); full-screen glanceable nav UI; screen-on; mute button.
 - Off-route detection (distance > 40 m for > 5 s, with heading check). Online reroute via provider; offline, "return to route" guidance plus the honest message «مسیریابی جدید آفلاین در دسترس نیست».
 - **Accept:** simulated GPS replay (fixture track) on the emulator triggers the correct prompts in order and a reroute. Unit tests cover the maneuver/distance announcement scheduler. A manual on-road checklist is provided.

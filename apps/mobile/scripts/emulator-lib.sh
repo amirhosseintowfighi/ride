@@ -99,11 +99,11 @@ colour_px() {
   convert "$out/$1.png" -alpha off -resize 540x -crop "$2" +repage -fuzz 8% -fill white +opaque "$3" \
     -fill black -opaque "$3" -colorspace Gray -negate -threshold 50% -format '%[fx:int(mean*w*h)]' info:
 }
-# layout <what>: fails on text past the side padding (24 dp) or over other text
+# layout <what> [dp]: fails on text past the side padding (24 dp by default) or over other text
 layout() {
   local faults density
   density="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
-  faults="$(dump | python3 scripts/layout-check.py 1080 $((24 * density / 160)))" ||
+  faults="$(dump | python3 scripts/layout-check.py 1080 $((${2:-24} * density / 160)))" ||
     result layout FAIL "$1: $faults"
 }
 # right_of <testID> <testID>: the first one is further right, as RTL wants

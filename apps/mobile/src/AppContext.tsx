@@ -3,6 +3,8 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { ApiClient } from './api/client';
 import { createApi, type Api } from './api/endpoints';
 import { secureTokenStore } from './auth/secureTokenStore';
+import { gpsPositions, type Positions } from './nav/positions';
+import { createVoice, type VoiceProvider } from './nav/voice';
 import { createPackDisk } from './packs/disk';
 import { openPackIndex, type OpenIndex } from './packs/openIndex';
 import { createPackStore, type PackState } from './packs/store';
@@ -32,6 +34,8 @@ export interface AppDeps {
   openIndex: OpenIndex;
   cache: AccountCache;
   trips: TripDisk;
+  positions: Positions;
+  voice: () => Promise<VoiceProvider>;
   /** where the API and the share pages live */
   baseUrl: string;
 }
@@ -62,6 +66,8 @@ export function getAppDeps(): AppDeps {
     openIndex: openPackIndex,
     cache: createAccountCache(),
     trips: createTripDisk(),
+    positions: gpsPositions,
+    voice: createVoice,
     baseUrl: API_URL,
   };
   return deps;

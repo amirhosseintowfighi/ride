@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import {
   planTripBodySchema,
+  rerouteBodySchema,
+  reroutedSchema,
   savedTripSchema,
   saveTripBodySchema,
   sharedTripSchema,
@@ -16,13 +18,15 @@ import { z } from 'zod';
 import type { AppDeps } from '../deps';
 import type { PlannedTrip } from '../generated/prisma/client';
 import { AppError, notFound, rateLimited } from '../lib/errors';
-import { planTrip } from '../trips/plan';
+import { planTrip, rerouteTrip } from '../trips/plan';
 import { sharePage } from '../trips/sharePage';
 
 /** a plan can be saved for a day after it was shown */
 const PLAN_TTL_S = 24 * 3600;
 /** planning calls paid or metered services */
 const PLANS_PER_10_MIN = 30;
+/** every request is one call to the routing service; a lost rider asks a few times a minute */
+const REROUTES_PER_10_MIN = 30;
 const MAX_TRIPS = 200;
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -81,6 +85,23 @@ const ownTripRoutes =
         const plan = await planTrip(req.body, { prisma, providers, rider, bike });
         await cache.set(`plan:${userId}:${plan.planId}`, JSON.stringify(plan), PLAN_TTL_S);
         return plan;
+      },
+    );
+
+    app.post(
+      '/trips/reroute',
+      {
+        schema: {
+          tags: ['trips'],
+          summary: 'A new way to the destination during a ride: routing only, nothing is stored',
+          body: rerouteBodySchema,
+          response: { 200: reroutedSchema },
+        },
+      },
+      async (req) => {
+        const hit = await limiter.hit(`reroute:${req.auth!.userId}`, REROUTES_PER_10_MIN, 600);
+        if (!hit.allowed) throw rateLimited(hit.retryAfterS);
+        return rerouteTrip(req.body, providers);
       },
     );
 

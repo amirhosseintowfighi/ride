@@ -1,6 +1,7 @@
 import { Camera, Map, type MapRef } from '@maplibre/maplibre-react-native';
 import { ANDROID_FILES_PATH, open } from '@op-engineering/op-sqlite';
 import * as SecureStore from 'expo-secure-store';
+import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { I18nManager, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { sha256File } from '../../modules/file-hash';
@@ -47,6 +48,31 @@ async function checksumCheck(): Promise<Check> {
   }
 }
 
+/** What the phone's own text-to-speech does with Persian. A finding, not a pass or fail. */
+async function ttsCheck(): Promise<Check> {
+  const voices = await Speech.getAvailableVoicesAsync().catch((e) => message(e));
+  const list = typeof voices === 'string' ? [] : voices;
+  const persian = list.filter((v) => /^(fa|fas|per)\b/i.test(v.language));
+  const languages = [...new Set(list.map((v) => v.language.split('-')[0]))].join(',');
+  const started = Date.now();
+  const outcome = await new Promise<string>((resolve) => {
+    const end = (what: string) => () => resolve(`${what} after ${Date.now() - started}ms`);
+    setTimeout(end('no answer'), 20_000);
+    Speech.speak('پانصد متر دیگر، به راست بپیچید', {
+      language: 'fa',
+      ...(persian[0] && { voice: persian[0].identifier }),
+      onDone: end('done'),
+      onError: end('error'),
+      onStopped: end('stopped'),
+    });
+  });
+  return {
+    name: 'tts',
+    ok: true,
+    detail: `voices=${typeof voices === 'string' ? voices : list.length} persian=${persian.length} languages=${languages || 'none'} speak=${outcome}`,
+  };
+}
+
 /** After a restart: the SecureStore value and the SQLite rows of the first run are still there. */
 async function persistCheck(): Promise<Check> {
   try {
@@ -86,6 +112,7 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
     if (!auto) return;
     void (async () => {
       if (auto === '3') return report(await checksumCheck());
+      if (auto === '4') return report(await ttsCheck());
       if (auto === '2') report(await persistCheck());
       report(await ftsCheck());
       await SecureStore.setItemAsync(PERSIST_KEY, 'ok');

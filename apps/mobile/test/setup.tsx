@@ -31,3 +31,12 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     },
   };
 });
+
+// Metro's require.context; the folder has no recordings yet
+jest.mock('../src/nav/clipFiles', () => ({ CLIP_FILES: {} }));
+jest.mock('expo-speech', () => ({
+  getAvailableVoicesAsync: jest.fn(async () => []),
+  speak: jest.fn(),
+  stop: jest.fn(async () => {}),
+}));
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));

@@ -1,5 +1,6 @@
 # Native checks that Node tests can't give: RTL, Vazirmatn, MapLibre + local PMTiles, FTS5, restart
-# persistence, and the M2b screens with the real Gilan rectangle pack from the real API. Three independent emulators, so flakiness is visible. See docs/manual-tests/M0.md.
+# persistence, and the M2b screens with the real Gilan rectangle pack from the real API.
+# Independent emulators, so flakiness is visible: three for the screens, two for a simulated ride. See docs/manual-tests/M0.md.
 name: Android emulator
 on:
   workflow_dispatch:
@@ -7,6 +8,8 @@ on:
     paths:
       - 'apps/mobile/**'
       - 'packages/shared/**'
+      - 'packages/geo/**'
+      - 'packages/nav/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/android-emulator.yml'
 concurrency:
@@ -99,7 +102,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3]
+        # navigation replays a ride in real time, so it runs beside the screens, not after them
+        run: [screens-1, screens-2, screens-3, nav-1, nav-2]
     services:
       postgres:
         image: postgis/postgis:16-3.4
@@ -159,13 +163,13 @@ jobs:
           emulator-boot-timeout: 300
           # not swiftshader_indirect: it draws no map text or dashed lines (D-042)
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: apps/mobile/scripts/emulator-check.sh apk/app-debug.apk data/osm/test/basemap-fixture.pmtiles device-report
+          script: apps/mobile/scripts/emulator-check.sh apk/app-debug.apk data/osm/test/basemap-fixture.pmtiles device-report $(echo ${{ matrix.run }} | cut -d- -f1)
       - name: Summary
         if: always()
         run: cat device-report/summary.txt >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-report-${{ matrix.attempt }}
+          name: device-report-${{ matrix.run }}
           path: device-report
           retention-days: 14

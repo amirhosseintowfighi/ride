@@ -35,6 +35,9 @@ import {
   type LatLon,
   type planTripBodySchema,
   type PlanWarning,
+  type rerouteBodySchema,
+  type Rerouted,
+  type TripOptions,
   type TripPlan,
 } from '@ride/shared';
 import type { z } from 'zod';
@@ -219,19 +222,17 @@ function fuelBike(bike: NonNullable<PlanContext['bike']>): FuelBike {
   return { ...bike.model, tankL: typeof tank === 'number' ? tank : bike.model.tankL };
 }
 
-export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<TripPlan> {
-  const { prisma, providers } = ctx;
-  const now = ctx.now ?? new Date();
-  const departAt = input.departAt ? new Date(input.departAt) : now;
-  if (departAt.getTime() < now.getTime() - 3_600_000) throw unprocessable('depart_in_past');
-  if (!input.waypoints.every(isInIranBbox)) throw unprocessable('outside_iran');
-  if (lineLengthM(input.waypoints) < 100) throw unprocessable('route_too_short');
-
-  const { options } = input;
+/** Routes from the service, with آزادراه left out and the rider's preference first. */
+async function rankedRoutes(
+  { waypoints, options, departAt }: { waypoints: LatLon[]; options: TripOptions; departAt: Date },
+  providers: Providers,
+) {
+  if (!waypoints.every(isInIranBbox)) throw unprocessable('outside_iran');
+  if (lineLengthM(waypoints) < 100) throw unprocessable('route_too_short');
   let routes: RouteResult[];
   try {
     routes = await providers.routing.route({
-      waypoints: input.waypoints,
+      waypoints,
       avoidMotorway: true,
       avoidTrunk: options.avoidHighways,
       avoidUnpaved: options.unpaved === 'avoid',
@@ -271,6 +272,59 @@ export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<Trip
   );
   const ranked = ranking.order.map((id) => candidates[Number(id)]!);
   if (ranked.length === 0) throw unprocessable('only_motorway_routes');
+  return { ranked, ranking };
+}
+
+/** The chart points of the route, and the arrays the phone works with. */
+function profilePoints({ points, distM }: Sampled): { shown: number[]; distM: number[] } {
+  const n = Math.min(PROFILE_POINTS, points.length);
+  const shown = Array.from({ length: n }, (_, i) =>
+    Math.round((i * (points.length - 1)) / (n - 1)),
+  );
+  return { shown, distM: shown.map((i) => round(distM[i]!)) };
+}
+
+/** Neither the road data nor the service's road names could rule آزادراه out. */
+function roadWarnings(c: Candidate): Set<PlanWarning> {
+  const warnings = new Set<PlanWarning>(c.route.warnings);
+  if (c.knownShare < MIN_KNOWN_SHARE) {
+    warnings.add('surface_unknown');
+    if (!warnings.has('mock_geometry')) warnings.add('motorway_unchecked');
+  }
+  return warnings;
+}
+
+/** A rider left the planned way: only routing, so a wrong turn costs one call to one service. */
+export async function rerouteTrip(
+  { waypoints, options }: z.output<typeof rerouteBodySchema>,
+  providers: Providers,
+): Promise<Rerouted> {
+  const { ranked } = await rankedRoutes({ waypoints, options, departAt: new Date() }, providers);
+  const c = ranked[0]!;
+  const { shown, distM } = profilePoints(c);
+  return {
+    provider: c.route.provider,
+    warnings: [...roadWarnings(c)],
+    waypoints,
+    distanceM: round(c.distanceM),
+    durationS: round(c.etaS.at(-1)!),
+    geometry: lonLat(c.route.geometry),
+    maneuvers: c.route.maneuvers,
+    profile: { distM, etaS: shown.map((i) => round(c.etaS[i]!)) },
+  };
+}
+
+export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<TripPlan> {
+  const { prisma, providers } = ctx;
+  const now = ctx.now ?? new Date();
+  const departAt = input.departAt ? new Date(input.departAt) : now;
+  if (departAt.getTime() < now.getTime() - 3_600_000) throw unprocessable('depart_in_past');
+
+  const { options } = input;
+  const { ranked, ranking } = await rankedRoutes(
+    { waypoints: input.waypoints, options, departAt },
+    providers,
+  );
   const c = ranked[input.pick];
   if (!c) throw unprocessable('no_such_alternative');
   const { points, distM, etaS, distanceM } = c;
@@ -284,16 +338,12 @@ export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<Trip
     providers.roadAttributes.regions(),
   ]);
 
-  const warnings = new Set<PlanWarning>(c.route.warnings);
+  const warnings = roadWarnings(c);
   if (!elevations) warnings.add('elevation_unavailable');
   else if (providers.elevation.name === 'mock') warnings.add('mock_elevation');
   if (weather && providers.weather.name === 'mock') warnings.add('mock_weather');
   if (!weather) warnings.add('weather_unavailable');
   else if (!weather.plan.score) warnings.add('weather_beyond_forecast');
-  if (c.knownShare < MIN_KNOWN_SHARE) {
-    warnings.add('surface_unknown');
-    if (!warnings.has('mock_geometry')) warnings.add('motorway_unchecked');
-  }
 
   const elevation = elevations && {
     gainM: round(elevationGainM(elevations)),
@@ -316,11 +366,7 @@ export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<Trip
   });
 
   // the charts, and the arrays the phone re-plans fuel with
-  const n = Math.min(PROFILE_POINTS, points.length);
-  const shown = Array.from({ length: n }, (_, i) =>
-    Math.round((i * (points.length - 1)) / (n - 1)),
-  );
-  const profileDistM = shown.map((i) => round(distM[i]!));
+  const { shown, distM: profileDistM } = profilePoints(c);
 
   let fuel: TripPlan['fuel'] = null;
   if (ctx.bike) {

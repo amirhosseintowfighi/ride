@@ -1,6 +1,18 @@
-import { formatNumberFa, type PlanWarning, type SavedTrip, type TripPlan } from '@ride/shared';
+import {
+  formatDecimalFa,
+  formatNumberFa,
+  type PlanWarning,
+  type SavedTrip,
+  type TripPlan,
+} from '@ride/shared';
 
 export const kmFa = (m: number) => `${formatNumberFa(Math.round(m / 1000))} کیلومتر`;
+
+/** While riding: «۳۴۰ متر», «۲٫۴ کیلومتر», «۱۰۷ کیلومتر» */
+export function nearFa(m: number): string {
+  if (m < 995) return `${formatNumberFa(Math.round(m / 10) * 10)} متر`;
+  return m < 9950 ? `${formatDecimalFa(m / 1000)} کیلومتر` : kmFa(m);
+}
 
 export function durationFa(s: number): string {
   const minutes = Math.round(s / 60);
