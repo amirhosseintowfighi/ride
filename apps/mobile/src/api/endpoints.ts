@@ -3,12 +3,19 @@ import {
   motorcycleModelSchema,
   otpRequestResponseSchema,
   packCatalogSchema,
+  savedTripSchema,
   tokenPairSchema,
+  tripPlanSchema,
+  tripSummarySchema,
   userMotorcycleSchema,
   type EmergencyContact,
   type Me,
   type MotorcycleModel,
   type OfflinePack,
+  type PlanTripBody,
+  type SavedTrip,
+  type TripPlan,
+  type TripSummary,
   type UserMotorcycle,
 } from '@ride/shared';
 import { z } from 'zod';
@@ -73,6 +80,35 @@ export function createApi(c: ApiClient) {
     },
     async updateBike(id: string, b: Partial<Omit<BikeInput, 'modelId'>>): Promise<UserMotorcycle> {
       return userMotorcycleSchema.parse(await c.request(`/me/motorcycles/${id}`, patch(b)));
+    },
+    async planTrip(body: PlanTripBody): Promise<TripPlan> {
+      // several outside services work on one plan
+      return tripPlanSchema.parse(
+        await c.request('/trips/plan', post(body), { timeoutMs: 30_000 }),
+      );
+    },
+    async trips(): Promise<TripSummary[]> {
+      return z.array(tripSummarySchema).parse(await c.request('/trips'));
+    },
+    async trip(id: string): Promise<SavedTrip> {
+      return savedTripSchema.parse(await c.request(`/trips/${id}`));
+    },
+    async saveTrip(id: string, body: { planId: string; title: string }): Promise<SavedTrip> {
+      return savedTripSchema.parse(
+        await c.request(`/trips/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      );
+    },
+    async deleteTrip(id: string): Promise<void> {
+      await c.request(`/trips/${id}`, { method: 'DELETE' });
+    },
+    /** returns the slug of the public page */
+    async shareTrip(id: string): Promise<string> {
+      return z
+        .object({ slug: z.string() })
+        .parse(await c.request(`/trips/${id}/share`, { method: 'POST' })).slug;
+    },
+    async unshareTrip(id: string): Promise<void> {
+      await c.request(`/trips/${id}/share`, { method: 'DELETE' });
     },
     async deleteBike(id: string): Promise<void> {
       await c.request(`/me/motorcycles/${id}`, { method: 'DELETE' });

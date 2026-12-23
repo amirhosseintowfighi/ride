@@ -6,6 +6,7 @@ import { setAppDeps, type AppDeps } from '../src/AppContext';
 import { createPackStore } from '../src/packs/store';
 import type { AccountCache } from '../src/session/accountCache';
 import { memoryDisk } from './packs';
+import { memoryTrips } from './trip';
 import { useSession, type SessionStatus } from '../src/session/session';
 
 export const ME = {
@@ -54,6 +55,7 @@ export function fakeApi(over: Fns = {}): Api {
     addBike: jest.fn(async () => ({})),
     updateBike: jest.fn(async () => ({})),
     deleteBike: jest.fn(async () => {}),
+    trips: jest.fn(async () => []),
   };
   return { ...base, ...rest } as unknown as Api;
 }
@@ -90,6 +92,8 @@ export async function renderApp(
       throw new Error('no pack in this test');
     },
     cache: memoryCache(),
+    trips: memoryTrips(),
+    baseUrl: 'http://api',
     ...opts.deps,
   });
   useSession.setState({ status: opts.status ?? 'booting' });

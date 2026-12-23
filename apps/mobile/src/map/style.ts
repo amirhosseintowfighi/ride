@@ -19,8 +19,18 @@ const roads = (id: string, kinds: string[], color: string, width: [number, numbe
   },
 });
 
-/** Daylight style over the Protomaps v4 schema. `pmtilesPath` is an absolute path on the device. */
-export function mapStyle(pmtilesPath: string): StyleSpecification {
+const BACKGROUND: LayerSpec = {
+  id: 'background',
+  type: 'background',
+  paint: { 'background-color': '#dfe9ee' },
+};
+
+/**
+ * Daylight style over the Protomaps v4 schema. `pmtilesPath` is an absolute path on the device;
+ * null = no pack downloaded, an empty map that can still show a route.
+ */
+export function mapStyle(pmtilesPath: string | null): StyleSpecification {
+  if (!pmtilesPath) return { version: 8, glyphs: GLYPHS, sources: {}, layers: [BACKGROUND] };
   return {
     version: 8,
     glyphs: GLYPHS,
@@ -32,7 +42,7 @@ export function mapStyle(pmtilesPath: string): StyleSpecification {
       },
     },
     layers: [
-      { id: 'background', type: 'background', paint: { 'background-color': '#dfe9ee' } },
+      BACKGROUND,
       {
         id: 'earth',
         type: 'fill',

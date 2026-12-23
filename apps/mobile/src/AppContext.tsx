@@ -8,6 +8,7 @@ import { openPackIndex, type OpenIndex } from './packs/openIndex';
 import { createPackStore, type PackState } from './packs/store';
 import { createAccountCache, type AccountCache } from './session/accountCache';
 import { useSession } from './session/session';
+import { createTripDisk, type TripDisk } from './trips/disk';
 import type { StoreApi } from 'zustand/vanilla';
 
 const Ctx = createContext<Api | null>(null);
@@ -30,6 +31,9 @@ export interface AppDeps {
   packs: StoreApi<PackState>;
   openIndex: OpenIndex;
   cache: AccountCache;
+  trips: TripDisk;
+  /** where the API and the share pages live */
+  baseUrl: string;
 }
 
 // Android emulator reaches the host machine at 10.0.2.2. On a real phone set EXPO_PUBLIC_API_URL
@@ -57,6 +61,8 @@ export function getAppDeps(): AppDeps {
     packs: createPackStore({ disk: createPackDisk(), baseUrl: API_URL }),
     openIndex: openPackIndex,
     cache: createAccountCache(),
+    trips: createTripDisk(),
+    baseUrl: API_URL,
   };
   return deps;
 }

@@ -23,6 +23,20 @@ export function errorFa(e: unknown): string {
         return 'این حساب موقتاً معلق است.';
       case 'garage_full':
         return 'گاراژ پر است (حداکثر ۱۰ موتور).';
+      case 'only_motorway_routes':
+        return 'همه‌ی مسیرهای پیداشده از آزادراه می‌گذرد و موتور اجازه‌ی ورود ندارد. یک نقطه‌ی میانی اضافه کن.';
+      case 'routing_unavailable':
+        return 'سرویس مسیریابی جواب نداد. کمی بعد دوباره امتحان کن.';
+      case 'no_route':
+        return 'بین این نقطه‌ها راهی پیدا نشد.';
+      case 'route_too_short':
+        return 'این نقطه‌ها خیلی نزدیک هم هستند.';
+      case 'outside_iran':
+        return 'فعلاً فقط داخل ایران مسیر می‌سازیم.';
+      case 'plan_expired':
+        return 'این مسیر قدیمی شده. دوباره بسازش، بعد ذخیره کن.';
+      case 'too_many_trips':
+        return 'سفرهای ذخیره‌شده زیاد شده. یکی را حذف کن.';
       case 'validation_error':
         return 'یکی از مقادیر نامعتبر است.';
     }

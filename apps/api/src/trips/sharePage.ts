@@ -1,4 +1,4 @@
-import { formatNumberFa, type SharedTrip } from '@ride/shared';
+import { formatDecimalFa, formatNumberFa, type SharedTrip } from '@ride/shared';
 
 const esc = (s: string) =>
   s
@@ -43,7 +43,7 @@ export function sharePage(t: SharedTrip): string {
   const facts: [string, string][] = [
     ['مسافت', `${formatNumberFa(Math.round(t.distanceM / 1000))} کیلومتر`],
     ['زمان سواری', duration],
-    ['سختی', `${formatNumberFa(t.difficulty.score)} از ${formatNumberFa(10)}`],
+    ['سختی', `${formatDecimalFa(t.difficulty.score)} از ${formatNumberFa(10)}`],
     [
       'خاکی',
       unpavedShare === null ? 'نامشخص' : `${formatNumberFa(Math.round(unpavedShare * 100))}٪`,
@@ -56,7 +56,13 @@ export function sharePage(t: SharedTrip): string {
     );
   const title = esc(t.title);
   const chart = t.profile.elevationM
-    ? `<h2>نیمرخ ارتفاع</h2><svg viewBox="0 0 600 140" role="img" aria-label="نیمرخ ارتفاع"><path d="${path(t.profile.distM, t.profile.elevationM, 600, 130, false)}"/></svg>`
+    ? `<h2>نیمرخ ارتفاع</h2><svg viewBox="0 0 600 140" role="img" aria-label="نیمرخ ارتفاع"><path d="${path(
+        t.profile.distM.map((d) => -d),
+        t.profile.elevationM,
+        600,
+        130,
+        false,
+      )}"/></svg><p class="axis"><span>شروع</span><span>پایان</span></p>`
     : '';
   const osm =
     t.roads.knownShare > 0
@@ -71,6 +77,7 @@ h1{font-size:1.5rem;margin:.5rem 0}h2{font-size:1rem;margin:1.5rem 0 .5rem}
 .note{background:#fef3c7;border:1px solid #b45309;border-radius:8px;padding:8px 12px}
 dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}dt{color:#555;font-size:.9rem}dd{margin:0;font-size:1.2rem;font-weight:700}
 svg{width:100%;background:#f5f5f4;border-radius:8px}path{fill:none;stroke:#c2410c;stroke-width:3;stroke-linejoin:round}
+.axis{display:flex;justify-content:space-between;margin:0;color:#555;font-size:.85rem}
 footer{margin-top:2rem;color:#555;font-size:.85rem}
 </style></head><body>
 <h1>${title}</h1>

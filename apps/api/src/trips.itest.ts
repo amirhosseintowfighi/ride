@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { tripPlanSchema, type PlanTripBody, type TripPlan } from '@ride/shared';
+import { formatDecimalFa, tripPlanSchema, type PlanTripBody, type TripPlan } from '@ride/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ElevationProvider } from './providers/elevation';
 import { PostgisOsmRoadAttributesProvider } from './providers/roadAttributes';
@@ -390,6 +390,7 @@ describe('saved trips and sharing', () => {
     expect(page.body).toContain('dir="rtl"');
     expect(page.body).toContain('&lt;b&gt;شمال&lt;/b&gt;');
     expect(page.body).not.toContain('<b>شمال');
+    expect(page.body).toContain(`${formatDecimalFa(p.difficulty.score)} از ۱۰`);
     expect(page.body).toContain('مسیر نمایشی'); // the mock route says it isn't real
     expect(page.body).toContain('ارتفاع‌ها نمایشی');
     expect(page.body).not.toContain('openstreetmap.org'); // none of its data was used here

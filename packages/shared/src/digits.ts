@@ -35,3 +35,9 @@ export function formatNumberFa(value: number, opts: FormatNumberFaOptions = {}):
   // U+2212 minus would be typographically nicer but breaks copy/paste into forms; keep ASCII-ish.
   return toPersianDigits(negative && Number(fixed) !== 0 ? `-${body}` : body);
 }
+
+/** At most one decimal, and none when it would be zero: «۵٫۵» but «۶». */
+export function formatDecimalFa(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return formatNumberFa(rounded, { fractionDigits: Number.isInteger(rounded) ? 0 : 1 });
+}

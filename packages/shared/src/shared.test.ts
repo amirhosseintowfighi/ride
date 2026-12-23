@@ -4,6 +4,7 @@ import {
   formatIranMobileLocal,
   formatJalaliDate,
   formatJalaliNumeric,
+  formatDecimalFa,
   formatNumberFa,
   formatTehranTime,
   iranMobileSchema,
@@ -15,6 +16,19 @@ import {
   toPersianDigits,
   toTehranJalali,
 } from './index';
+
+describe('formatDecimalFa', () => {
+  it('shows one decimal only when there is one', () => {
+    expect([5.5, 6, 4.04, 4.96, 0, 1234.5].map(formatDecimalFa)).toEqual([
+      '۵٫۵',
+      '۶',
+      '۴',
+      '۵',
+      '۰',
+      '۱٬۲۳۴٫۵',
+    ]);
+  });
+});
 
 describe('digits', () => {
   it('round-trips Persian and Arabic-Indic digits', () => {
