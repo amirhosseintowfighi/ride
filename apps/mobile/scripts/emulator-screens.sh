@@ -76,7 +76,6 @@ ink="$(label_ink 9-place "$map_area")"
 result place-labels "$([[ $ink -ge 100 ]] && echo ok || echo FAIL)" "$ink label pixels at street level"
 tap close-card
 sleep 2
-read -r w h < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
-adb shell input tap $((w / 2)) $((h / 2)) # the chosen place is in the middle of the map
+tap app-root # its middle is the middle of the map, where the chosen place is
 wait_for 30 'card from the map' on_screen place-card || fail "tapping the dot opened no card"
 result place-card ok "opened from search and by tapping the dot"
