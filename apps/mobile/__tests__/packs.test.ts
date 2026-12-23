@@ -1,7 +1,6 @@
-import { randomBytes } from 'node:crypto';
 import { formatBytesFa } from '../src/packs/format';
 import { activePack, createPackStore } from '../src/packs/store';
-import { fakePack, memoryDisk, rangeServer, sha } from '../test/packs';
+import { fakePack, memoryDisk, rangeServer } from '../test/packs';
 
 const store = (disk: ReturnType<typeof memoryDisk>, fetchImpl: typeof fetch) =>
   createPackStore({ disk, baseUrl: 'http://api', fetchImpl, chunkBytes: 1000 });
