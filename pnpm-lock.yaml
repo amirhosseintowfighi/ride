@@ -241,6 +241,19 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
 
+  packages/models:
+    dependencies:
+      '@ride/geo':
+        specifier: workspace:*
+        version: link:../geo
+      '@ride/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/jalaali-js':
+        specifier: ^1.2.0
+        version: 1.2.0
+
   packages/shared:
     dependencies:
       jalaali-js:

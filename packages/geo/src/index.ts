@@ -41,3 +41,5 @@ export function lineLengthM(line: readonly LatLon[]): number {
   for (let i = 1; i < line.length; i++) total += haversineM(line[i - 1]!, line[i]!);
   return total;
 }
+
+export * from './profile';
