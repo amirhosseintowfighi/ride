@@ -16,9 +16,19 @@ export const packFileSchema = z.object({
   url: z.string(),
 });
 
+/** What a pack really covers and where its data comes from. Shown before every download. */
+export const packCoverageSchema = z.object({
+  /** province = cut along the OSM boundary; area = a rectangle that follows no boundary */
+  kind: z.enum(['province', 'area']),
+  noteFa: z.string().min(1),
+  sourceFa: z.string().min(1),
+});
+export type PackCoverage = z.infer<typeof packCoverageSchema>;
+
 export const offlinePackSchema = z.object({
   regionKey: z.string(),
   nameFa: z.string(),
+  coverage: packCoverageSchema,
   /** [minLon, minLat, maxLon, maxLat] */
   bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
   version: z.string(),

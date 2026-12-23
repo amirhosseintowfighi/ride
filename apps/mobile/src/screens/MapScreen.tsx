@@ -46,7 +46,8 @@ const FUEL_FA: Record<string, string> = {
   diesel: 'گازوئیل',
 };
 
-export function MapScreen() {
+/** `initialQuery` opens search straight away: rekab://map?q=ماسوله */
+export function MapScreen({ initialQuery }: { initialQuery?: string }) {
   const router = useRouter();
   const store = usePacks();
   const installed = useStore(store, (s) => s.installed);
@@ -66,7 +67,7 @@ export function MapScreen() {
       </Screen>
     );
   }
-  return <PackMap key={pack.path} installed={pack} />;
+  return <PackMap key={pack.path} installed={pack} initialQuery={initialQuery} />;
 }
 
 interface Index {
@@ -74,14 +75,20 @@ interface Index {
   places: PackPlace[];
 }
 
-function PackMap({ installed: { pack, path } }: { installed: InstalledPack }) {
+function PackMap({
+  installed: { pack, path },
+  initialQuery,
+}: {
+  installed: InstalledPack;
+  initialQuery?: string;
+}) {
   const router = useRouter();
   const camera = useRef<CameraRef>(null);
   const [index, setIndex] = useState<Index | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<PackHit | null>(null);
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(!!initialQuery);
   const [located, setLocated] = useState(false);
   const [follow, setFollow] = useState(false);
 
@@ -281,6 +288,7 @@ function PackMap({ installed: { pack, path } }: { installed: InstalledPack }) {
 
       {searching && db && (
         <Search
+          initialQuery={initialQuery}
           onPick={choose}
           onClose={() => setSearching(false)}
           search={(q) => searchPack(db.run, q)}
@@ -370,27 +378,33 @@ function PlaceCard({
 }
 
 function Search({
+  initialQuery = '',
   search,
   onPick,
   onClose,
 }: {
+  initialQuery?: string;
   search: (q: string) => Promise<PackHit[]>;
   onPick: (h: PackHit) => void;
   onClose: () => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [result, setResult] = useState<{ query: string; hits: PackHit[] } | null>(null);
-  const latest = useRef('');
+  const latest = useRef(initialQuery);
 
-  const onType = (q: string) => {
-    setQuery(q);
-    latest.current = q;
+  const run = (q: string) =>
     void search(q)
       .catch(() => [])
       .then((hits) => {
         if (latest.current === q) setResult({ query: q, hits }); // drop answers to older letters
       });
+  const onType = (q: string) => {
+    setQuery(q);
+    latest.current = q;
+    run(q);
   };
+  const runInitial = useRef(() => initialQuery && run(initialQuery));
+  useEffect(() => void runInitial.current(), []);
 
   return (
     <View style={styles.search} testID="search-panel">

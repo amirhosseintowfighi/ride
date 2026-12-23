@@ -157,6 +157,7 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
           minZoom: 0,
           maxZoom: 10,
           basemapBuild: '20261220',
+          coverage: { kind: 'province' },
         });
         expect(pack.attribution).toMatch(/OpenStreetMap contributors, ODbL/);
 
@@ -291,6 +292,9 @@ describe.skipIf(!haveTools && !required)('OSM import pipeline', () => {
         expect((await searchFile(idx, 'قزوين'))[0]?.id).toBe(qazvin.osmId);
         const { packs } = (await h.app.inject({ url: '/packs' })).json();
         const pack = packs.find((p: { regionKey: string }) => p.regionKey === 'test-area');
+        // a rectangle must say so, whatever it is called
+        expect(pack.coverage.kind).toBe('area');
+        expect(pack.coverage.noteFa).toContain('نه مرز استان');
         // data time comes from the basemap itself
         expect(new Date(pack.osmDataAt).toISOString()).toBe('2026-12-20T04:00:00.000Z');
       } finally {

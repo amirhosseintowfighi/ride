@@ -1,5 +1,6 @@
 import { offlinePackSchema, type OfflinePack } from '@ride/shared';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
+import { sha256File } from '../../modules/file-hash';
 import type { PartialFile } from './download';
 
 export interface InstalledPack {
@@ -59,15 +60,7 @@ export function createPackDisk(): PackDisk {
             h.close();
           }
         },
-        read(offset, length) {
-          const h = file.open(FileMode.ReadOnly);
-          try {
-            h.offset = offset;
-            return h.readBytesSync(length);
-          } finally {
-            h.close();
-          }
-        },
+        sha256: () => sha256File(plainPath(file.uri)),
         remove: () => file.exists && file.delete(),
       };
     },

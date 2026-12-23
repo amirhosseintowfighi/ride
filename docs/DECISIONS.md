@@ -190,7 +190,8 @@ With no Iran extract, three routes were tried in the owner's order:
 | c. Protomaps range requests | **Works**: tiles in 10 s, settlements in 12 s |
 
 `data/osm/import-area.sh` reads settlements out of the basemap's `places` layer with GDAL and `pack:build` does the rest. What to know about such a pack:
-- **It is not the province.** The region key is `gilan-bbox`, the name «گیلان (محدوده‌ی تقریبی)», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
+- **It is not the province. A true province boundary requires the Iran extract** (`import.sh` on an Iran `.osm.pbf`), which this container can't download. The region key is `gilan-bbox`, the name «محدوده‌ی آزمایشی: گیلان و اطراف», and it includes parts of neighbouring provinces. `Province.osmRelationId` is null for areas, `ir-NN` keys are refused, and `--all` skips areas.
+- **The app says so.** Every pack carries `coverage` (`province` or `area`, taken from whether the region has an OSM boundary) with a Persian coverage note and source note. The download screen shows both before the download button; for a rectangle the note is highlighted.
 - **Populations:** Protomaps writes a filler (5000 city, 10000 town, 2000 village, 200 hamlet) when OSM has none. We store those as unknown.
 - **Places** are only the verified seed (D-037), not every POI in the area. Roads for routing are not imported.
 - Pack settlements are now selected by geometry, not `provinceKey`. Rows from a full import are never overwritten by tile data.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the device checks on a booted Android emulator (CI: .github/workflows/android-emulator.yml).
 #   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir>
+# First the engine checks (M0) with a tiny fixture, then the real screens with the real pack
+# (emulator-screens.sh). Needs a database and storage from emulator-data.sh and the API's .env.
 # Dev build + Metro on the host. The map and search checks run in airplane mode (Metro stays
 # reachable through `adb reverse`, which does not use the emulator's network).
 set -uo pipefail
@@ -8,54 +10,7 @@ apk="$(realpath "$1")" pack="$(realpath "$2")"
 mkdir -p "$3" && out="$(realpath "$3")"
 pkg=app.rekab.ride
 cd "$(dirname "$0")/.."
-log() { echo "[$(date +%T)] $*" | tee -a "$out/summary.txt"; }
-# Evidence also goes to the job log: artifacts aren't always reachable, and a log line always is.
-shot() {
-  adb exec-out screencap -p >"$out/$1.png"
-  if command -v convert >/dev/null; then
-    convert "$out/$1.png" -resize 540x -quality 60 "$out/$1.jpg"
-    echo "IMG-BEGIN $1"
-    base64 -w 200 "$out/$1.jpg"
-    echo "IMG-END $1"
-  fi
-}
-fail() {
-  log "FAIL: $*"
-  shot failure
-  adb logcat -d >"$out/logcat.txt"
-  echo "--- on screen"
-  adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE '(text|resource-id)="[^"]+"' | sort -u | head -40
-  echo "--- activity"
-  adb shell dumpsys activity activities | grep -m3 -E 'ResumedActivity|topResumed'
-  echo "--- app log"
-  grep -E "ReactNative|DevLauncher| E AndroidRuntime|RIDE_CHECK|$pkg|Mbgl|ANR in" "$out/logcat.txt" | grep -v AppsFilter | tail -60 | cut -c1-300
-  echo "--- am / metro"
-  cat "$out/am.txt"
-  tail -15 "$out/metro.txt"
-  exit 1
-}
-# wait_for <seconds> <what> <command...>
-wait_for() {
-  local end=$((SECONDS + $1)) what="$2"
-  shift 2
-  until "$@" >/dev/null 2>&1; do
-    ((SECONDS < end)) || return 1
-    sleep 2
-  done
-  log "ready: $what"
-}
-# testIDs show up as resource-id; matching them avoids any encoding trouble with Persian text
-on_screen() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "$1"; }
-# MapLibre reports labels as rendered even when the GPU draws nothing, so count near-black pixels in
-# the map area (below the status bar, above the logo). Roads, land and water are all lighter.
-label_ink() {
-  convert "$out/$1.png" -resize 540x -crop 540x200+0+60 +repage -colorspace Gray \
-    -threshold 25% -negate -format '%[fx:int(mean*w*h)]' info:
-}
-logged() { adb logcat -d | grep -q "$1"; }
-open_url() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $pkg" >>"$out/am.txt" 2>&1; }
-# disableOnboarding only skips the dev menu's intro; the menu itself opens over the app unless told not to
-launch() { open_url 'exp+ride://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1&__expo_disable_auto_launch=1&__expo_disable_fab=1'; }
+. scripts/emulator-lib.sh
 
 log "host: $(nproc) cores, $(df -h --output=avail . | tail -1 | tr -d ' ') disk free"
 log "android $(adb shell getprop ro.build.version.release), $(adb shell getprop ro.product.cpu.abi)"
@@ -67,13 +22,14 @@ adb push "$pack" /data/local/tmp/spike.pmtiles >/dev/null
 adb shell "chmod 644 /data/local/tmp/spike.pmtiles; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/spike.pmtiles files/spike.pmtiles" ||
   fail "copy pack"
 
-(cd ../api && exec npx tsx scripts/serve-test-pack.ts 4000) >"$out/pack-server.txt" 2>&1 &
+(cd ../api && TILE_PROVIDER=pmtiles exec npx tsx --env-file=../../.env src/server.ts) >"$out/api.txt" 2>&1 &
 server=$!
 export EXPO_PUBLIC_API_URL=http://localhost:4000
 CI=1 npx expo start --dev-client --port 8081 >"$out/metro.txt" 2>&1 &
 metro=$!
 trap 'kill $metro $server 2>/dev/null' EXIT
-wait_for 60 'pack server' curl -sf localhost:4000/packs || fail "pack server did not start"
+wait_for 60 api curl -sf localhost:4000/packs || fail "API did not start"
+curl -s localhost:4000/packs | grep -q gilan-bbox || fail "the API lists no Gilan pack"
 wait_for 90 metro curl -sf localhost:8081/status || fail "metro did not start"
 bundle="$(curl -sf -H 'expo-platform: android' -H 'accept: application/expo+json,application/json' localhost:8081/ | grep -oE '"url":"[^"]+\.bundle[^"]*"' | head -1 | cut -d'"' -f4)"
 log "bundle: $(curl -s -m 300 -o /dev/null -w '%{http_code} %{size_download} bytes in %{time_total}s' "$bundle")"
@@ -101,26 +57,21 @@ run_checks() { # <auto> <screenshot> <expected check names...>
   adb logcat -d | grep -o 'RIDE_CHECK.*' | sort -u | tee -a "$out/summary.txt"
   [[ -z $missing ]] || fail "no result for:$missing"
   local ink
-  ink="$(label_ink "$name")"
-  echo "RIDE_CHECK label-pixels $([[ $ink -ge 300 ]] && echo ok || echo FAIL) $ink" | tee -a "$out/summary.txt"
-  if [[ $ink -lt 300 ]]; then
-    adb shell input swipe 500 500 700 600 500
-    sleep 6
-    shot "$name-after-pan"
-    log "label pixels after a pan: $(label_ink "$name-after-pan")"
-    adb logcat -d | grep -iE 'mbgl|maplibre|emugl|GLES|OpenGL' | grep -v AppsFilter | cut -c1-220 | sort -u -k6 | head -40
-    fail "the map draws no labels"
-  fi
+  ink="$(label_ink "$name" 540x200+0+60)" # below the status bar, above the logo
+  result label-pixels "$([[ $ink -ge 300 ]] && echo ok || echo FAIL)" "$ink"
   logged 'RIDE_CHECK [a-z0-9]* FAIL' && fail "a check failed"
   return 0
 }
-run_checks 1 2-checks rtl font fts pack sha256 map
+run_checks 1 2-checks rtl font fts map
 
 log "killing the app, then starting it again (still in airplane mode)"
 adb shell am force-stop "$pkg"
 adb logcat -c
 launch
 wait_for 240 'sign-in screen after restart' on_screen 'open-spike' || fail "no sign-in screen after restart"
-run_checks 2 3-after-restart rtl font fts pack sha256 map persist
+run_checks 2 3-after-restart rtl font fts map persist
+
+adb shell cmd connectivity airplane-mode disable
+. scripts/emulator-screens.sh
 adb logcat -d >"$out/logcat.txt"
 log "all checks passed"

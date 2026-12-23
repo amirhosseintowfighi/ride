@@ -38,7 +38,7 @@ DATABASE_URL=postgresql://ride:ride_dev_only@localhost:5432/ride data/osm/import
 ### Without an extract: an approximate area
 If the extract can't be downloaded, settlements can be read from the basemap tiles instead. This gives a labelled rectangle, not a province, and no roads (limits in D-040):
 ```bash
-DATABASE_URL=postgresql://ride:ride_dev_only@localhost:5432/ride data/osm/import-area.sh https://build.protomaps.com/20261220.pmtiles gilan-bbox 'گیلان (محدوده‌ی تقریبی)' 48.35,36.55,50.50,38.45
+DATABASE_URL=postgresql://ride:ride_dev_only@localhost:5432/ride data/osm/import-area.sh https://build.protomaps.com/20261220.pmtiles gilan-bbox 'محدوده‌ی آزمایشی: گیلان و اطراف' 48.35,36.55,50.50,38.45
 ```
 ```bash
 pnpm --filter @ride/api pack:build --region gilan-bbox --build 20261220

@@ -62,6 +62,17 @@ describe('map screen (offline)', () => {
     await waitFor(() => expect(r.getPathname()).toBe('/packs'));
   });
 
+  it('a link with ?q= opens search with the results already there', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), {
+      url: `/map?q=${encodeURIComponent('ماسو')}`,
+      status: 'offline',
+      deps,
+    });
+    expect((await screen.findByTestId('search-input')).props.value).toBe('ماسو');
+    expect((await screen.findAllByText('ماسوله')).length).toBeGreaterThan(0);
+  });
+
   it('reads the map from the downloaded file only, with attribution', async () => {
     const { deps } = setup();
     await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
@@ -155,6 +166,15 @@ describe('offline maps screen', () => {
     await act(() => alert.mock.calls[0]![2]!.find((b) => b.text === 'حذف')!.onPress!());
     expect(await screen.findByTestId('download-test-area')).toBeTruthy();
     alert.mockRestore();
+  });
+
+  it('says what a pack covers and where it comes from before the download', async () => {
+    const p = fakePack();
+    const api = fakeApi({ packs: jest.fn(async () => [p.pack]) });
+    await renderApp(api, { url: '/packs', status: 'online', me: ONBOARDED });
+    expect(await screen.findByTestId('download-test-area')).toBeTruthy();
+    expect(screen.getByTestId('coverage-test-area')).toHaveTextContent(p.pack.coverage.noteFa);
+    expect(screen.getByTestId('source-test-area')).toHaveTextContent(p.pack.coverage.sourceFa);
   });
 
   it('a broken download keeps its bytes and offers to continue', async () => {

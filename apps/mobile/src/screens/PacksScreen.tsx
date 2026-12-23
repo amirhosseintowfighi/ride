@@ -103,6 +103,15 @@ function PackCard({
         {formatBytesFa(pack.bytes)}
         {pack.osmDataAt ? ` · داده‌ی ${formatJalaliDate(new Date(pack.osmDataAt))}` : ''}
       </Text>
+      <Text
+        style={[type.body, pack.coverage.kind === 'area' && styles.warning]}
+        testID={`coverage-${key}`}
+      >
+        {pack.coverage.noteFa}
+      </Text>
+      <Text style={[type.body, styles.muted]} testID={`source-${key}`}>
+        {pack.coverage.sourceFa}
+      </Text>
       {job && (
         <>
           <View
@@ -138,6 +147,7 @@ function PackCard({
 }
 
 const styles = StyleSheet.create({
+  warning: { padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
   muted: { color: colors.muted },
   card: { borderWidth: 2, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 12 },
   bar: { height: 16, borderRadius: 8, backgroundColor: colors.border, overflow: 'hidden' },

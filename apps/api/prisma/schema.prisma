@@ -588,10 +588,17 @@ model RoadSegment {
   @@index([geom], type: Gist)
 }
 
+/// province = cut along the OSM boundary; area = a rectangle that follows no boundary (D-040)
+enum PackCoverageKind {
+  province
+  area
+}
+
 model OfflinePack {
   /// same as Province.key
   regionKey    String    @id
   nameFa       String
+  coverage     PackCoverageKind
   /// [minLon, minLat, maxLon, maxLat]
   bbox         Float[]
   version      String
