@@ -1,10 +1,10 @@
-import type { PackHit } from '@ride/shared';
+import type { PackHit, PlaceCategory } from '@ride/shared';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, touch, type } from '../theme';
 import { BigButton } from '../ui';
 
-export const SETTLEMENT_FA = {
+const SETTLEMENT_FA = {
   city: 'شهر',
   town: 'شهر',
   village: 'روستا',
@@ -15,18 +15,25 @@ export type SearchHit =
   | PackHit
   | { kind: 'online'; id: string; name: string; lat: number; lon: number; detail: string | null };
 
-const detailFa = (h: SearchHit) =>
-  h.kind === 'settlement' ? SETTLEMENT_FA[h.settlement] : h.kind === 'online' ? h.detail : null;
+/** «شهر», «پمپ‌بنزین»…: what a result is, since a town and an attraction can share a name */
+export const kindFa = (hit: SearchHit, categories: PlaceCategory[] = []) =>
+  hit.kind === 'settlement'
+    ? SETTLEMENT_FA[hit.settlement]
+    : hit.kind === 'online'
+      ? hit.detail
+      : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
 
 /** Full-screen search, in a downloaded pack or online. */
 export function PlaceSearch<T extends SearchHit>({
   initialQuery = '',
+  categories,
   search,
   onPick,
   onClose,
   emptyText = 'در این نقشه پیدا نشد.',
 }: {
   initialQuery?: string;
+  categories?: PlaceCategory[];
   search: (q: string) => Promise<T[]>;
   onPick: (h: T) => void;
   onClose: () => void;
@@ -80,7 +87,9 @@ export function PlaceSearch<T extends SearchHit>({
             testID={`hit-${item.id}`}
           >
             <Text style={type.title}>{item.name}</Text>
-            {detailFa(item) && <Text style={[type.body, styles.muted]}>{detailFa(item)}</Text>}
+            {kindFa(item, categories) && (
+              <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
+            )}
           </Pressable>
         )}
       />

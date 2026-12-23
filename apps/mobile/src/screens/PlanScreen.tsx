@@ -1,5 +1,14 @@
 import { LocationManager } from '@maplibre/maplibre-react-native';
-import { formatJalaliDate, formatTehranTime, searchPack, t, MAX_WAYPOINTS } from '@ride/shared';
+import {
+  formatJalaliDate,
+  formatTehranTime,
+  packCategories,
+  searchPack,
+  t,
+  MAX_WAYPOINTS,
+  type PlaceCategory,
+  type RunSql,
+} from '@ride/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -273,6 +282,22 @@ export function PlanScreen() {
   );
 }
 
+function usePackCategories(db: { run: RunSql } | null) {
+  const [categories, setCategories] = useState<PlaceCategory[]>();
+  useEffect(() => {
+    let live = true;
+    if (db)
+      void packCategories(db.run).then(
+        (c) => live && setCategories(c),
+        () => {}, // results then show without their kind
+      );
+    return () => {
+      live = false;
+    };
+  }, [db]);
+  return categories;
+}
+
 /** The map on the phone first; the service only for what it doesn't have, once typing pauses. */
 function PointSearch({
   path,
@@ -294,6 +319,7 @@ function PointSearch({
     }
   }, [path]);
   useEffect(() => () => db?.close(), [db]);
+  const categories = usePackCategories(db);
   const latest = useRef('');
   const search = async (q: string): Promise<SearchHit[]> => {
     latest.current = q;
@@ -311,7 +337,15 @@ function PointSearch({
       detail: provider === 'mock' ? 'جای تقریبی، فقط برای نمایش' : h.region,
     }));
   };
-  return <PlaceSearch search={search} onPick={onPick} onClose={onClose} emptyText="پیدا نشد." />;
+  return (
+    <PlaceSearch
+      categories={categories}
+      search={search}
+      onPick={onPick}
+      onClose={onClose}
+      emptyText="پیدا نشد."
+    />
+  );
 }
 
 function Option({
