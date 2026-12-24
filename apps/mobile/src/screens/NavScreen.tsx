@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  buttonText: { ...type.body, fontFamily: fonts.bold, fontSize: 22 },
+  buttonText: { textAlign: 'center', ...type.body, fontFamily: fonts.bold, fontSize: 22 },
   on: { backgroundColor: colors.text, borderColor: colors.text },
   onText: white,
   sure: { backgroundColor: colors.danger, borderColor: colors.danger },
