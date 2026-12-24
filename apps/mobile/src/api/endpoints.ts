@@ -4,6 +4,7 @@ import {
   otpRequestResponseSchema,
   geocodeAnswerSchema,
   packCatalogSchema,
+  reroutedSchema,
   savedTripSchema,
   tokenPairSchema,
   tripPlanSchema,
@@ -15,6 +16,8 @@ import {
   type GeocodeAnswer,
   type OfflinePack,
   type PlanTripBody,
+  type RerouteBody,
+  type Rerouted,
   type SavedTrip,
   type TripPlan,
   type TripSummary,
@@ -87,6 +90,12 @@ export function createApi(c: ApiClient) {
       // several outside services work on one plan
       return tripPlanSchema.parse(
         await c.request('/trips/plan', post(body), { timeoutMs: 30_000 }),
+      );
+    },
+    /** a new way to the destination during the ride */
+    async reroute(body: RerouteBody): Promise<Rerouted> {
+      return reroutedSchema.parse(
+        await c.request('/trips/reroute', post(body), { timeoutMs: 20_000 }),
       );
     },
     /** places the maps on the phone don't have */

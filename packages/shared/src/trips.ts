@@ -72,6 +72,35 @@ export const tripStationSchema = z.object({
 });
 export type TripStation = z.infer<typeof tripStationSchema>;
 
+const maneuverSchema = z.object({
+  type: z.string(),
+  turnDeg: z.number().optional(),
+  location: latLonSchema,
+  distanceFromStartM: z.number(),
+  roadName: z.string().optional(),
+});
+
+/** A new way to the destination for a rider who left the planned one; the options are the trip's. */
+export const rerouteBodySchema = z.object({
+  /** here, the stops still ahead, the destination */
+  waypoints: z.array(latLonSchema).min(2).max(MAX_WAYPOINTS),
+  options: tripOptionsSchema.prefault({}),
+});
+export type RerouteBody = z.input<typeof rerouteBodySchema>;
+
+/** What navigation needs of a route, and nothing that costs another service a call. */
+export const reroutedSchema = z.object({
+  provider: z.string(),
+  warnings: z.array(planWarningSchema),
+  waypoints: z.array(latLonSchema),
+  distanceM: z.number(),
+  durationS: z.number(),
+  geometry: z.array(position),
+  maneuvers: z.array(maneuverSchema),
+  profile: z.object({ distM: z.array(z.number()), etaS: z.array(z.number()) }),
+});
+export type Rerouted = z.infer<typeof reroutedSchema>;
+
 const fuelStopPlanSchema = z.object({
   feasible: z.boolean(),
   problem: z.enum(['no_station_in_reach', 'start_below_reserve']).nullable(),
@@ -116,15 +145,7 @@ export const tripPlanSchema = z.object({
   /** our own riding-time estimate, without stops */
   durationS: z.number(),
   geometry: z.array(position),
-  maneuvers: z.array(
-    z.object({
-      type: z.string(),
-      turnDeg: z.number().optional(),
-      location: latLonSchema,
-      distanceFromStartM: z.number(),
-      roadName: z.string().optional(),
-    }),
-  ),
+  maneuvers: z.array(maneuverSchema),
   /** the route at regular distances: elevation chart, times, and fuel used so far */
   profile: z.object({
     distM: z.array(z.number()),

@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { formatDecimalFa, tripPlanSchema, type PlanTripBody, type TripPlan } from '@ride/shared';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  formatDecimalFa,
+  reroutedSchema,
+  tripPlanSchema,
+  type PlanTripBody,
+  type TripPlan,
+} from '@ride/shared';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ElevationProvider } from './providers/elevation';
 import { PostgisOsmRoadAttributesProvider } from './providers/roadAttributes';
 import type { RouteResult, RoutingProvider } from './providers/routing';
@@ -14,7 +20,7 @@ const RAMSAR = { lat: 36.9031, lon: 50.6583 };
 const W = { lat: 33.5, lon: 58.0 };
 const E = { lat: 33.5, lon: 58.5 };
 const REGION = 'itest-roads';
-const WAYS = [990000001n, 990000002n, 990000003n, 990000004n];
+const WAYS = [990000001n, 990000002n, 990000003n, 990000004n, 990000005n];
 
 type H = Awaited<ReturnType<typeof harness>>;
 let h: H;
@@ -301,6 +307,69 @@ describe('POST /trips/plan', () => {
       (await plan({ departAt: new Date(Date.now() - 86_400_000).toISOString() })).json().error,
     ).toBe('depart_in_past');
     expect((await plan({}, {} as typeof rider)).statusCode).toBe(401);
+  });
+});
+
+describe('POST /trips/reroute', () => {
+  const reroute = (body: object, headers: Record<string, string> = rider) =>
+    h.app.inject({ method: 'POST', url: '/trips/reroute', headers, payload: body });
+
+  it('gives a new route from here through the stops ahead, without asking other services', async () => {
+    const broken = {
+      name: 'broken',
+      elevations: () => Promise.reject(new Error('must not be asked')),
+      hourly: () => Promise.reject(new Error('must not be asked')),
+    };
+    const elevations = vi.spyOn(broken, 'elevations');
+    const hourly = vi.spyOn(broken, 'hourly');
+    await using(
+      {
+        elevation: broken as unknown as ElevationProvider,
+        weather: broken as unknown as WeatherProvider,
+      },
+      async () => {
+        const r = await reroute({ waypoints: [TEHRAN, CHALUS, RAMSAR] });
+        expect(r.statusCode, r.body.slice(0, 300)).toBe(200);
+        const p = reroutedSchema.parse(r.json());
+        expect(p.provider).toBe('mock');
+        expect(p.warnings).toContain('mock_geometry');
+        expect(p.waypoints).toEqual([TEHRAN, CHALUS, RAMSAR]);
+        expect(p.maneuvers.map((m) => m.type)).toEqual(['depart', 'turn', 'arrive']);
+        expect(p.profile.distM[0]).toBe(0);
+        expect(p.profile.distM.at(-1)).toBe(p.distanceM);
+        expect(p.profile.etaS.at(-1)).toBe(p.durationS);
+      },
+    );
+    expect(elevations).not.toHaveBeenCalled();
+    expect(hourly).not.toHaveBeenCalled();
+  });
+
+  it('is the same way the planner would choose, options included', async () => {
+    const options = { cruiseKph: 60, unpaved: 'avoid' as const };
+    const planned = await planOk({ options });
+    const r = await reroute({ waypoints: [TEHRAN, CHALUS, RAMSAR], options });
+    const p = reroutedSchema.parse(r.json());
+    expect(p.geometry).toEqual(planned.geometry);
+    expect(p.durationS).toBe(planned.durationS);
+    expect(p.profile).toEqual({ distM: planned.profile.distM, etaS: planned.profile.etaS });
+  });
+
+  it('never leads onto آزادراه', async () => {
+    await addRoad(WAYS[4]!, 'motorway', 'paved', 'LINESTRING(58.0 33.55, 58.5 33.55)', true);
+    const r = await reroute({
+      waypoints: [
+        { lat: 33.55, lon: 58.0 },
+        { lat: 33.55, lon: 58.5 },
+      ],
+    });
+    expect(r.statusCode).toBe(422);
+    expect(r.json().error).toBe('only_motorway_routes');
+  });
+
+  it('needs a signed-in rider and a real way', async () => {
+    expect((await reroute({ waypoints: [TEHRAN, CHALUS] }, {})).statusCode).toBe(401);
+    expect((await reroute({ waypoints: [TEHRAN] })).statusCode).toBe(400);
+    expect((await reroute({ waypoints: [TEHRAN, { lat: 41.0, lon: 29.0 }] })).statusCode).toBe(422);
   });
 });
 

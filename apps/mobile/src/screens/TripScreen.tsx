@@ -70,6 +70,11 @@ export function TripScreen({ id }: { id: string }) {
   const error = share.error ?? unshare.error ?? remove.error;
   return (
     <Screen title={trip.title} testID="trip-screen">
+      <BigButton
+        label="شروع مسیریابی"
+        onPress={() => router.push(`/navigate/${id}`)}
+        testID="start-navigation"
+      />
       <TripView plan={trip.plan} />
       {online && (
         <>

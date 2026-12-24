@@ -290,6 +290,20 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 
 **Credits:** the plan and the share page name Neshan, Open-Meteo, Copernicus and OpenStreetMap when their data is used. Neshan's exact terms of use still have to be read before launch.
 
+**D-047: Turn-by-turn navigation** (M4a, `packages/nav`)
+- **All rules are in one package without phone or network code.** It takes GPS fixes and gives back what to show, what to say and when to ask for a new route. The unit tests and the emulator replay the same ride (`fixtures/replay.json`).
+- **When it speaks:** 2 km and 500 m ahead from 80 km/h, 1 km and 200 m from 40 km/h, 500 m and 200 m below that, and at the turn 4 seconds ahead (30 to 120 m). A distance is only said while it is true to a quarter. Turns up to 150 m apart are said together.
+- **No guesses:** a roundabout without an exit number, a turn without an angle and an unknown maneuver all say «مسیر را روی نقشه ببینید».
+- **Off the route** is more than 40 m for more than 5 s (PLAN), or more than 10 s against its direction. Back is within 25 m for 2 s. Vague fixes need more distance, and a standing bike never leaves the route.
+- **A new route** comes from its own light endpoint, `POST /trips/reroute`: only routing, so a wrong turn doesn't spend weather and elevation calls. It uses the planner's own آزادراه check and preferences. Failed requests are repeated after 15, 30, 60 and then every 120 s.
+- **Offline** it says «مسیریابی جدید آفلاین در دسترس نیست» once, then direction and straight-line distance to the route every 30 s. When the network returns it asks by itself.
+- **Voice** is recordings, then the phone's Persian voice, then text only. A line uses recordings only when all its parts exist. A Persian voice is always chosen by name: asked for a missing language (or for `fa-IR`), Android reads the text with another language's voice.
+- **On the CI emulator nothing is spoken.** That Android 14 image has no text-to-speech engine at all: no voices, no languages, and a request to speak Persian ends in an error after about 1.2 seconds. The app then shows text only. This says nothing about real phones.
+- **Recordings** are played with `expo-audio` (approved by the owner on 2026-12-24; the earlier choice `expo-av` ends at Expo SDK 54 and this app is on 58). All parts of a line play as one list, music gets quieter meanwhile, and a broken file doesn't hold up the next line. The app asks for neither the microphone nor background playback. File names and script are done, so a recording needs no code change. None exist yet; the emulator plays two test tones instead.
+- **The map follows the rider only after the first position.** Asked earlier, MapLibre logs an error on every start. The first emulator run found it.
+- **Only while the app is open.** Navigation with the screen off comes with background tracking in M5.
+- **M4b** (Neshan) has to settle: whether the service takes the rider's direction, so a new route doesn't start with a U-turn, and whether it gives roundabout exit numbers.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

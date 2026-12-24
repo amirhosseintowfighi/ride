@@ -35,7 +35,7 @@ export const fa = {
   'route.allowUnpaved': 'خاکی مجاز',
   'route.preferCurvy': 'ترجیح جاده‌ی پیچ‌دار',
 
-  'nav.offlineRerouteUnavailable': 'مسیر تازه آفلاین ممکن نیست. برگرد روی مسیر.',
+  'nav.offlineRerouteUnavailable': 'مسیریابی جدید آفلاین در دسترس نیست',
   'nav.rerouteQueued': 'وقتی آنلاین شدی، ادامه‌ی مسیر را می‌سازیم',
 
   'safety.sos': 'کمک',

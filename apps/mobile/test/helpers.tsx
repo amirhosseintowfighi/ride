@@ -3,6 +3,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import path from 'node:path';
 import type { Api } from '../src/api/endpoints';
 import { setAppDeps, type AppDeps } from '../src/AppContext';
+import { textOnly } from '../src/nav/voice';
 import { createPackStore } from '../src/packs/store';
 import type { AccountCache } from '../src/session/accountCache';
 import { memoryDisk } from './packs';
@@ -93,6 +94,8 @@ export async function renderApp(
     },
     cache: memoryCache(),
     trips: memoryTrips(),
+    positions: { allow: async () => false, watch: () => () => {} },
+    voice: async () => textOnly,
     baseUrl: 'http://api',
     ...opts.deps,
   });

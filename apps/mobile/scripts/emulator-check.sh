@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Runs the device checks on a booted Android emulator (CI: .github/workflows/android-emulator.yml).
-#   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir>
-# First the engine checks (M0) with a tiny fixture, then the real screens with the real pack
-# (emulator-screens.sh). Needs a database and storage from emulator-data.sh and the API's .env.
+#   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir> <screens|nav>
+# screens: the engine checks (M0) with a tiny fixture, then the real screens with the real pack
+# (emulator-screens.sh). nav: a simulated ride (emulator-nav.sh). Needs a database and storage from emulator-data.sh and the API's .env.
 # Dev build + Metro on the host. The map and search checks run in airplane mode (Metro stays
 # reachable through `adb reverse`, which does not use the emulator's network).
 set -uo pipefail
 apk="$(realpath "$1")" pack="$(realpath "$2")"
 mkdir -p "$3" && out="$(realpath "$3")"
+part="$4"
 pkg=app.rekab.ride
 cd "$(dirname "$0")/.."
 . scripts/emulator-lib.sh
@@ -42,6 +43,15 @@ wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did
 sleep 3
 shot 1-sign-in
 
+if [[ $part == nav ]]; then
+  . scripts/emulator-signin.sh
+  . scripts/emulator-nav.sh
+  no_faults
+  adb logcat -d >"$out/logcat.txt"
+  log "all checks passed"
+  exit 0
+fi
+
 adb shell cmd connectivity airplane-mode enable
 sleep 3
 adb shell ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 && fail "still online in airplane mode"
@@ -72,6 +82,7 @@ wait_for 240 'sign-in screen after restart' on_screen 'open-spike' || fail "no s
 run_checks 2 3-after-restart rtl font fts map persist
 
 adb shell cmd connectivity airplane-mode disable
+. scripts/emulator-signin.sh
 . scripts/emulator-screens.sh
 no_faults
 adb logcat -d >"$out/logcat.txt"
