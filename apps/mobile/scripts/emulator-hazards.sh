@@ -72,7 +72,9 @@ soft voice-note "$([[ $sent$ok$early == yesyesnull && $(head -c 8 "$out/voice.m4
 # without a connection to the API it waits on the phone
 adb reverse --remove tcp:4000
 tap hazard-close
-open_url 'rekab://hazard'
+wait_for 30 'the map again' on_screen report-hazard || fail "«تمام» does not lead back to the map"
+sleep 1
+tap report-hazard
 wait_for 60 'hazard pictures again' on_screen hazard-gravel || fail "no hazard screen"
 tap hazard-gravel
 wait_for 40 'kept on the phone' on_screen 'اینترنت که وصل شد' || fail "offline, the report is not kept"
