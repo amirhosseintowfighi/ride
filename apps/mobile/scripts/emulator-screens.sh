@@ -77,10 +77,12 @@ while :; do # down the whole plan, checking every screenful
   fi
   if [[ $ui == *'"trip-duration"'* ]]; then right_of trip-distance trip-duration || result rtl-plan FAIL "distance is not right of duration"; fi
   [[ $ui == *'"edit-plan"'* ]] && break
-  ((page < 9)) || fail "the plan never ends"
+  ((page < 20)) || # a busy emulator scrolls half as far per swipe
+    fail "the plan never ends"
   scroll_down 1100
   sleep 1
 done
+no_faults
 result plan-layout ok "$page screens: nothing past the edges, no text over text"
 for part in warning-mock_geometry preference-note trip-duration trip-difficulty factor- trip-elevation fuel-range weather-score; do
   [[ $seen == *"\"$part"* ]] || missing+=" $part"
