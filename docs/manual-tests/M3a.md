@@ -19,8 +19,9 @@ The app and the share page label the three mock parts on every plan.
 - Models: `packages/models` (150 tests) and `packages/geo`.
 - API: `apps/api/src/trips.itest.ts` on PostGIS and Redis: Tehran → Chalus → Ramsar, alternatives, آزادراه refused, road data inside and outside a region, fuel stops and no feasible stop, services failing, saving, privacy between riders, share page.
 - App: `apps/mobile/__tests__/tripScreens.test.tsx` with real routes and stand-ins for the map: planning, offline message, fuel re-planned on the phone, saved trips offline, sharing, delete. Trip files on a real disk: `packDisk.test.ts`.
+- Android emulator, three fresh ones per run (`scripts/emulator-screens.sh`), mock providers and the real API: Tehran → Chalus → Ramsar is planned, every screenful is checked for text past the edges or over other text, and distance, time and difficulty show without scrolling. Fuel, elevation, weather and the mock notes are there. The saved trip opens in airplane mode after the app is killed. The points come from a link, because adb can't type Persian.
 
-## (b) Device checklist: built, not verified on a device
+## (b) Device checklist: not verified on a real phone
 1. [ ] Plan a trip from «برنامه‌ریزی سفر» with two places from the downloaded map. The blue line is drawn on the map.
 2. [ ] The elevation chart starts on the right («شروع») and is readable in sunlight.
 3. [ ] The bottom of a long plan scrolls smoothly, including when a finger starts on the map.

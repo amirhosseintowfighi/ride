@@ -23,11 +23,18 @@ export const kindFa = (hit: SearchHit, categories: PlaceCategory[] = []) =>
       ? hit.detail
       : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
 
+interface Result<T> {
+  query: string;
+  hits: T[];
+  state: 'waiting' | 'done' | 'failed';
+}
+
 /** Full-screen search, in a downloaded pack or online. */
 export function PlaceSearch<T extends SearchHit>({
   initialQuery = '',
   categories,
   search,
+  more,
   onPick,
   onClose,
   emptyText = 'در این نقشه پیدا نشد.',
@@ -35,26 +42,35 @@ export function PlaceSearch<T extends SearchHit>({
   initialQuery?: string;
   categories?: PlaceCategory[];
   search: (q: string) => Promise<T[]>;
+  /** slower results to add below; null = nothing more to ask */
+  more?: (q: string, found: T[]) => Promise<T[] | null>;
   onPick: (h: T) => void;
   onClose: () => void;
   emptyText?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [result, setResult] = useState<{ query: string; hits: T[] } | null>(null);
+  const [result, setResult] = useState<Result<T> | null>(null);
   const latest = useRef(initialQuery);
 
-  const run = (q: string) =>
-    void search(q)
-      .catch(() => [])
-      .then((hits) => {
-        if (latest.current === q) setResult({ query: q, hits }); // drop answers to older letters
-      });
+  const run = async (q: string) => {
+    const show = (hits: T[], state: Result<T>['state']) => {
+      if (latest.current === q) setResult({ query: q, hits, state }); // drop answers to older letters
+    };
+    const hits = await search(q).catch(() => []);
+    if (!more) return show(hits, 'done');
+    show(hits, 'waiting');
+    try {
+      show([...hits, ...((await more(q, hits)) ?? [])], 'done');
+    } catch {
+      show(hits, 'failed');
+    }
+  };
   const onType = (q: string) => {
     setQuery(q);
     latest.current = q;
-    run(q);
+    void run(q);
   };
-  const runInitial = useRef(() => initialQuery && run(initialQuery));
+  const runInitial = useRef(() => (initialQuery ? run(initialQuery) : undefined));
   useEffect(() => void runInitial.current(), []);
 
   return (
@@ -75,8 +91,15 @@ export function PlaceSearch<T extends SearchHit>({
         data={result?.hits ?? []}
         keyExtractor={(h) => h.id}
         ListEmptyComponent={
-          result && result.query.trim() ? (
+          result?.state === 'done' && result.query.trim() ? (
             <Text style={[type.body, styles.muted]}>{emptyText}</Text>
+          ) : undefined
+        }
+        ListFooterComponent={
+          result?.state === 'failed' ? (
+            <Text style={[type.body, styles.muted]} accessibilityRole="alert">
+              جست‌وجوی آنلاین جواب نداد. اینترنت را ببین و دوباره بنویس.
+            </Text>
           ) : undefined
         }
         renderItem={({ item }) => (

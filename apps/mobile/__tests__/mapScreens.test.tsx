@@ -125,6 +125,32 @@ describe('map screen (offline)', () => {
     expect(await screen.findByText('پمپ‌بنزین')).toBeTruthy();
   });
 
+  it('a trip point can be far from the map on the phone: only an exact name stops there', async () => {
+    const { deps } = setup();
+    const hit = { name: 'ماسال', region: 'گیلان', lat: 37.36, lon: 49.13 };
+    const geocode = jest.fn(async () => ({ provider: 'neshan', hits: [hit] }));
+    const url = `/plan?q=${encodeURIComponent('ماس')}`;
+    await renderApp(fakeApi({ geocode }), { url, status: 'online', me: ONBOARDED, deps });
+    // the phone's own result is there at once, the service's joins it
+    expect(await screen.findByTestId('hit-node/729168345')).toBeTruthy();
+    expect(geocode).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('hit-online-0')).toHaveTextContent('ماسالگیلان');
+    expect(screen.getByTestId('hit-node/729168345')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ماسوله');
+    await waitFor(() => expect(screen.queryByTestId('hit-online-0')).toBeNull());
+    await act(async () => jest.advanceTimersByTime(1000)); // past the pause before an online search
+    expect(geocode).toHaveBeenCalledTimes(1);
+  });
+
+  it('an online search that fails says so instead of "not found"', async () => {
+    const geocode = jest.fn(async () => Promise.reject(new ApiError(502, 'search_unavailable')));
+    const url = `/plan?q=${encodeURIComponent('رامسر')}`;
+    await renderApp(fakeApi({ geocode }), { url, status: 'online', me: ONBOARDED });
+    expect(await screen.findByText(/جست‌وجوی آنلاین جواب نداد/)).toBeTruthy();
+    expect(screen.queryByText('پیدا نشد.')).toBeNull();
+  });
+
   it('a tapped place shows what is known, and says when the fuel type is not', async () => {
     const { deps } = setup();
     await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });

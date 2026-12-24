@@ -23,7 +23,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `MOCK_WEATHER_SCENARIO` | `fair` | api | `fair` \| `windy` \| `storm` — demo the weather alert UI |
 | `MOCK_PAYMENT_MODE` | `succeed` | api | `succeed` \| `fail` |
 | `LOCAL_STORAGE_DIR` | `storage` | api | relative to `apps/api` |
-| `NESHAN_API_KEY` | empty | api | secret |
+| `NESHAN_API_KEY` | empty | api, `providers:check` | **secret**, env only. The manual workflow "Providers check (live)" reads the repository secret of the same name; no other CI job uses it |
 | `KAVENEGAR_API_KEY` / `KAVENEGAR_OTP_TEMPLATE` | empty | api | secret / template name |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com` | api | point at a self-hosted instance later |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | dev values in `.env.example` (local versitygw on :7070) | api | required when `STORAGE_PROVIDER=s3`; the secret is **secret**, and production refuses the `dev_only` value |

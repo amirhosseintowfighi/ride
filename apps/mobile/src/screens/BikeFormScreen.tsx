@@ -80,6 +80,7 @@ function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMoto
           {models.map((m) => (
             <Pressable
               key={m.id}
+              testID={`model-${m.id}`}
               accessibilityRole="radio"
               accessibilityState={{ selected: m.id === modelId }}
               accessibilityLabel={`${m.make} ${m.model}`}

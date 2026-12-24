@@ -1,0 +1,38 @@
+# Live calls to Neshan, about ten per run, started by hand only: every call uses quota.
+# Needs the repository secret NESHAN_API_KEY. Same as: pnpm --filter @ride/api providers:check
+name: Providers check (live)
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  neshan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ride/api generate
+        env:
+          DATABASE_URL: postgresql://unused
+      - name: Search, reverse and routing
+        env:
+          NESHAN_API_KEY: ${{ secrets.NESHAN_API_KEY }}
+        run: |
+          set -o pipefail
+          pnpm --silent --filter @ride/api providers:check --save --print-responses | tee check.txt
+      - if: always()
+        run: sed '/^RESPONSES-BEGIN/,$d' check.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: neshan-responses
+          path: apps/api/src/providers/fixtures/neshan
+          if-no-files-found: ignore
+          retention-days: 30

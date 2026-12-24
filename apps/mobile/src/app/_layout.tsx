@@ -78,6 +78,19 @@ export default function RootLayout() {
             {/* device spike (M0) works without an account or an API */}
             <Stack.Screen name="spike" />
           </Stack>
+          {/* otherwise scrolled text runs through the clock and the battery */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: insets.top,
+              backgroundColor: colors.bg,
+            }}
+            testID="status-bar-strip"
+          />
         </View>
       </ApiProvider>
     </QueryClientProvider>
