@@ -16,3 +16,14 @@ export async function login(page: Page, phone: string) {
   await page.getByLabel('کد ورود').fill(code);
   await page.getByRole('button', { name: 'ورود' }).click();
 }
+
+/** signs a rider in through the API */
+export async function riderToken(page: Page, phone: string) {
+  const e164 = `+98${phone.slice(1)}`;
+  await page.request.post(`${API_URL}/auth/otp/request`, { data: { phone: e164 } });
+  const { code } = await (
+    await page.request.get(`${API_URL}/dev/otp?phone=${encodeURIComponent(e164)}`)
+  ).json();
+  const r = await page.request.post(`${API_URL}/auth/otp/verify`, { data: { phone: e164, code } });
+  return { authorization: `Bearer ${(await r.json()).accessToken}` };
+}

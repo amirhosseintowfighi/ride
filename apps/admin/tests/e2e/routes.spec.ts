@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { API_URL } from '../../playwright.e2e.config';
-import { login } from './support/login';
+import { login, riderToken } from './support/login';
 import { PNG } from './support/png';
 
 const gpx = (points: [number, number][]) =>
@@ -15,16 +15,6 @@ const upload = (page: Page, buffer: Buffer) =>
     .setInputFiles({ name: 'route.gpx', mimeType: 'application/gpx+xml', buffer });
 
 /** A rider's token, straight from the API: riders have no admin panel. */
-async function riderToken(page: Page, phone: string) {
-  const e164 = `+98${phone.slice(1)}`;
-  await page.request.post(`${API_URL}/auth/otp/request`, { data: { phone: e164 } });
-  const { code } = await (
-    await page.request.get(`${API_URL}/dev/otp?phone=${encodeURIComponent(e164)}`)
-  ).json();
-  const r = await page.request.post(`${API_URL}/auth/otp/verify`, { data: { phone: e164, code } });
-  return { authorization: `Bearer ${(await r.json()).accessToken}` };
-}
-
 test.describe.serial('curated routes and reviews', () => {
   const stamp = Date.now();
   const title = `مسیر آزمون ${stamp}`;
@@ -102,6 +92,10 @@ test.describe.serial('curated routes and reviews', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('route-points')).toContainText('۳ نقطه');
     expect(await page.getByTestId('route-points').textContent()).not.toBe(before);
+    // saving the other fields must not throw the unsaved line away
+    await page.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click();
+    await expect(page.getByText('ذخیره شد.', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('route-points')).toContainText('۳ نقطه');
     await page.getByRole('button', { name: 'ذخیره‌ی خط مسیر' }).click();
     await expect(page.getByText('خط مسیر ذخیره شد.')).toBeVisible();
     const pub = await (await page.request.get(`${API_URL}/routes/${id}`)).json();
