@@ -4,7 +4,7 @@
 adb shell pm grant "$pkg" android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant "$pkg" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
-in_app() { adb exec-out run-as "$pkg" sh -c "'$1'"; }
+in_app() { adb shell "run-as $pkg sh -c '$1'" </dev/null; } # not exec-out: there this gave nothing
 fixes() { in_app 'cat files/rides/*.log' | grep -c '^F '; }
 to_end() { for _ in 1 2 3 4; do scroll_down 1300; done; sleep 1; }
 gps() { # <stand|leg> <n>
@@ -63,7 +63,7 @@ log "killing the app in the middle of the ride"
 adb shell "run-as $pkg kill -9 \$(pidof $pkg)"
 sleep 2
 launch
-wait_for 240 'app after the kill' on_screen open-sos || fail "the app did not come back"
+wait_for 240 'app after the kill' home_shown || fail "the app did not come back"
 open_url 'rekab://ride'
 sleep 8
 shot ride-5-after-kill
@@ -111,7 +111,7 @@ done
 soft saved-ride "$([[ -z $missing ]] && echo ok || echo FAIL)" "${missing:-map, numbers, heights, fuel and picture on $page screens}"
 
 tap share-gpx
-gpx_there() { in_app 'ls cache' | grep -q 'rekab-.*[.]gpx'; } # exec-out has no exit status
+gpx_there() { in_app 'ls cache' | grep -q 'rekab-.*[.]gpx'; }
 wait_for 30 'GPX file' gpx_there || fail "no GPX file"
 sleep 3
 adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity' | tee -a "$out/summary.txt"
@@ -150,7 +150,7 @@ adb shell cmd connectivity airplane-mode enable
 adb reverse --remove tcp:4000
 adb shell am force-stop "$pkg"
 launch
-wait_for 240 'home, offline' on_screen offline-banner || fail "no offline home screen"
+wait_for 240 'home, offline' home_shown && on_screen offline-banner || fail "no offline home screen"
 gps stand 2
 open_url 'rekab://sos'
 wait_for 60 'SOS with a position' on_screen sos-lat || fail "SOS found no position"
