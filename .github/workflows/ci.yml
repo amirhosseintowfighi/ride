@@ -2,9 +2,16 @@ name: CI
 on:
   push:
   pull_request:
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   check:
+    # the push has already checked a branch of this repository
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -45,12 +52,12 @@ jobs:
       - name: Drop extra PostGIS extensions (same as infra/postgres init script)
         run: psql "postgresql://ride:ride_dev_only@localhost:5432/ride" -f infra/postgres/20_drop_extra_extensions.sql
       - run: pnpm --filter @ride/admin exec playwright install --with-deps chromium
+      - name: Data tools (osm2pgsql, osmium, GDAL) and xmllint for the GPX export
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osm2pgsql osmium-tool gdal-bin postgresql-client libxml2-utils
       - run: pnpm check
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm --filter @ride/api storage:init
-      - name: OSM/pack tools for the data pipeline test (osm2pgsql, osmium, GDAL, go-pmtiles)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends osm2pgsql osmium-tool gdal-bin postgresql-client
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25'

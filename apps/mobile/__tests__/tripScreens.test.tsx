@@ -3,21 +3,10 @@ import { Share } from 'react-native';
 import { ApiError } from '../src/api/client';
 import { createPackStore } from '../src/packs/store';
 import { useDraft } from '../src/trips/draft';
-import { fakeApi, ONBOARDED, renderApp } from '../test/helpers';
+import { BIKE, fakeApi, ONBOARDED, renderApp } from '../test/helpers';
 import { fakePack, memoryDisk } from '../test/packs';
 import { BIKE_ID, fakePlan, fakeTrip, memoryTrips, TRIP_ID } from '../test/trip';
 
-const BIKE = {
-  id: BIKE_ID,
-  modelId: BIKE_ID,
-  model: { make: 'Honda', model: 'CRF300L', yearFrom: 2021, tankL: 8 },
-  nickname: null,
-  odometerKm: null,
-  luggageKg: 0,
-  tankOverrideL: null,
-  tankL: 8,
-  calibrationN: 0,
-};
 const A = { name: 'فومن', lat: 37, lon: 49 };
 const B = { name: 'رشت', lat: 37, lon: 50 };
 const online = { status: 'online' as const, me: ONBOARDED };
@@ -178,7 +167,7 @@ describe('a planned trip', () => {
   it('draws the route on the downloaded map', async () => {
     await show();
     const line = screen.getByTestId('route-line').props.data;
-    expect(line.geometry.coordinates).toHaveLength(11);
+    expect(line.geometry.coordinates[0]).toHaveLength(11);
   });
 
   it('«ترجیح اعمال نشد» with the regions that do have road data', async () => {

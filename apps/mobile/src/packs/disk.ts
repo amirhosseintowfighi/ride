@@ -22,7 +22,7 @@ export interface PackDisk {
 }
 
 const MARKER = 'pack.json';
-const plainPath = (uri: string) =>
+export const plainPath = (uri: string) =>
   decodeURIComponent(uri.replace(/^file:\/\//, '')).replace(/\/$/, '');
 
 export function createPackDisk(): PackDisk {

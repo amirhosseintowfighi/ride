@@ -1,0 +1,10 @@
+{
+  "about": "What really happened on the simulated ride in reference.gpx, from make_reference.py",
+  "distanceM": 32496.7,
+  "elapsedS": 1964,
+  "movingS": 1816.3,
+  "maxKph": 95.0,
+  "gainM": 658.8,
+  "minAltM": 1000.0,
+  "maxAltM": 1620.0
+}

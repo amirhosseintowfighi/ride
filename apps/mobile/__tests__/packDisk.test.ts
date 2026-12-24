@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import type * as nodePath from 'node:path';
 import { join } from 'node:path';
 import { createPackDisk } from '../src/packs/disk';
+import { createRideDisk } from '../src/rides/disk';
+import { createFillDisk } from '../src/rides/fills';
+import { createSafetyNotice } from '../src/safety/notice';
 import { createTripDisk } from '../src/trips/disk';
 import { fakePack } from '../test/packs';
 import { fakeTrip, TRIP_ID } from '../test/trip';
@@ -131,5 +134,57 @@ describe('saved trips', () => {
     expect(disk.get(TRIP_ID)).toBeNull();
     disk.clear();
     expect(disk.list()).toEqual([]);
+  });
+});
+
+describe('recorded rides, waiting fill-ups and the safety notice', () => {
+  const ride = {
+    id: '00000000-0000-4000-8000-0000000000e1',
+    bikeId: null,
+    title: 'سفر',
+    startedAt: 1000,
+    endedAt: 2000,
+    distanceM: 100,
+    elapsedS: 1,
+    movingS: 1,
+    avgKph: 1,
+    maxKph: 1,
+    gainM: null,
+    minAltM: null,
+    maxAltM: null,
+    gaps: 0,
+    gapM: 0,
+    lines: [[[51, 36] as [number, number], [51.1, 36] as [number, number]]],
+    profile: null,
+    fuel: null,
+  };
+  it('a ride being recorded survives a restart and is not listed as a saved one', () => {
+    const active = { id: ride.id, bikeId: null, startedAt: 5 };
+    createRideDisk().setActive(active);
+    const disk = createRideDisk();
+    expect(disk.active()).toEqual(active);
+    expect(disk.list()).toEqual([]);
+    expect(disk.logPath(ride.id)).toBe(join(mockRoot, 'rides', `${ride.id}.log`));
+    disk.setActive(null);
+    expect(createRideDisk().active()).toBeNull();
+  });
+  it('removing a ride removes its track too', () => {
+    const disk = createRideDisk();
+    disk.save(ride);
+    fs.writeFileSync(disk.logPath(ride.id), 'F 1\n');
+    expect(createRideDisk().get(ride.id)).toEqual(ride);
+    expect(disk.log(ride.id)).toBe('F 1\n');
+    disk.remove(ride.id);
+    expect(disk.list()).toEqual([]);
+    expect(fs.existsSync(disk.logPath(ride.id))).toBe(false);
+  });
+  it('fill-ups and the accepted notice survive a restart', () => {
+    expect(createFillDisk().load().pending).toEqual([]);
+    const state = { pending: [], last: { bike: '2026-05-01T00:00:00.000Z' }, counted: {} };
+    createFillDisk().save(state);
+    expect(createFillDisk().load()).toEqual(state);
+    expect(createSafetyNotice().accepted()).toBe(false);
+    createSafetyNotice().accept();
+    expect(createSafetyNotice().accepted()).toBe(true);
   });
 });

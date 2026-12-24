@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Redirect, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import type { SavedRide } from '@ride/ride';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { useStore } from 'zustand';
 import { getAppDeps, useApi } from '../../AppContext';
 import { secureTokenStore } from '../../auth/secureTokenStore';
 import { HomeScreen } from '../../HomeScreen';
@@ -16,6 +18,10 @@ export default function Home() {
   const online = status === 'online';
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.me(), enabled: online });
   const bikes = useQuery({ queryKey: ['bikes'], queryFn: () => api.bikes(), enabled: online });
+
+  const recording = useStore(getAppDeps().recorder, (s) => s.active !== null);
+  const [rides, setRides] = useState<SavedRide[]>([]);
+  useFocusEffect(useCallback(() => setRides(getAppDeps().rides.list()), []));
 
   // keep the last known account for offline mode
   useEffect(() => {
@@ -33,17 +39,17 @@ export default function Home() {
       me={me.data ?? null}
       bikes={bikes.data ?? []}
       offline={!online}
-      onPlan={() => router.push('/plan')}
-      onTrips={() => router.push('/trips')}
-      onMap={() => router.push('/map')}
-      onPacks={() => router.push('/packs')}
-      onGarage={() => router.push('/garage')}
-      onProfile={() => router.push('/profile')}
-      onOpenSpike={() => router.push('/spike')}
+      go={(path) => router.push(path)}
+      recording={recording}
+      hasRides={recording || rides.length > 0}
       onSignOut={async () => {
         await api.logout(await secureTokenStore.getRefresh());
-        await getAppDeps().cache.clear();
-        getAppDeps().trips.clear();
+        const deps = getAppDeps();
+        await deps.recorder.getState().discard();
+        await deps.cache.clear();
+        deps.trips.clear();
+        deps.rides.clear();
+        deps.fills.clear();
         useDraft.getState().reset();
         qc.clear();
         setStatus('signedOut');

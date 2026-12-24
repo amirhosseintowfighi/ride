@@ -117,7 +117,30 @@ export const userMotorcycleSchema = z.object({
   tankOverrideL: z.number().nullable(),
   /** effective tank after override */
   tankL: z.number(),
-  calibrationN: z.number().int(),
+  /** what the phone needs to estimate the fuel of a ride without a network */
+  fuelParams: z.object({
+    massKg: z.number(),
+    massIncludesFuel: z.boolean(),
+    tankL: z.number(),
+    reserveFraction: z.number(),
+    cdA: z.number(),
+    crrAsphalt: z.number(),
+    crrUnpaved: z.number(),
+    etaEngine: z.number(),
+    etaDrivetrain: z.number(),
+    auxPowerW: z.number(),
+    idleLph: z.number(),
+  }),
+  calibration: z.object({
+    /** personal factor on the model; 1 without any fill-up */
+    factor: z.number(),
+    /** accepted full-to-full intervals and their kilometres */
+    n: z.number().int(),
+    km: z.number(),
+    spread: z.number().nullable(),
+    /** false: too little data, shown as «کالیبره نشده» */
+    calibrated: z.boolean(),
+  }),
 });
 export type UserMotorcycle = z.infer<typeof userMotorcycleSchema>;
 
@@ -136,6 +159,35 @@ export const createUserMotorcycleBodySchema = z.object({
   tankOverrideL: garageFields.tankOverrideL.default(null),
 });
 export const updateUserMotorcycleBodySchema = z.object(garageFields).partial();
+
+// ── fill-ups ──
+export const fuelLogBodySchema = z.object({
+  liters: z.number().positive().max(60),
+  odometerKm: z.number().min(0).max(2_000_000),
+  fullTank: z.boolean(),
+  at: z.iso.datetime(),
+  /** rides recorded on this bike since the fill-up before: kilometres, and litres by the plain model */
+  recordedKm: z.number().min(0).max(20_000).default(0),
+  recordedL: z.number().min(0).max(2000).default(0),
+});
+export type FuelLogBody = z.infer<typeof fuelLogBodySchema>;
+
+export const fuelLogSchema = z.object({
+  id: z.string().uuid(),
+  liters: z.number(),
+  odometerKm: z.number(),
+  fullTank: z.boolean(),
+  at: z.string(),
+  /** why this fill-up doesn't count for calibration */
+  rejected: z.enum(['odometer', 'implausible']).nullable(),
+});
+export type FuelLog = z.infer<typeof fuelLogSchema>;
+export const fuelLogsSchema = z.object({
+  bike: userMotorcycleSchema,
+  /** newest first */
+  logs: z.array(fuelLogSchema),
+});
+export type FuelLogs = z.infer<typeof fuelLogsSchema>;
 
 // ── errors ──
 export const apiErrorSchema = z.object({

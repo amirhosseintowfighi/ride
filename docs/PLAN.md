@@ -46,7 +46,7 @@ Why `geo` and `models` are separate from `shared`: they're pure computation that
 
 - **Plan trip (online):** mobile → `POST /trips/plan` → API calls `RoutingProvider` (alternatives) → enriches with `ElevationProvider` and OSM road attributes (surface/highway/curvature) → ADV re-ranking → fuel plan + difficulty + `WeatherProvider` sampling → returns `TripPlan`. Mobile stores it as a **trip pack** in SQLite. The pack holds geometry, maneuvers, elevation, POIs in a corridor, fuel stops, a weather snapshot and the voice-prompt list.
 - **Plan trip (offline):** the fuel and difficulty models run on-device over a cached trip pack. New routes can't be computed offline in v1 (see Q2).
-- **Ride:** a background location task writes points to SQLite. The live stats engine (`packages/geo`) runs in JS. An outbox syncs in batches when online, with idempotent upserts keyed by client UUIDs.
+- **Ride:** a native foreground service appends points to a log file (D-048, was SQLite). The live stats engine (`packages/geo`) runs in JS. An outbox syncs in batches when online, with idempotent upserts keyed by client UUIDs.
 - **Jobs (BullMQ):** offline-pack metadata refresh, weather cache warm-up, hazard decay sweep, analytics rollups, photo thumbnailing.
 
 ### 2.2 Provider interfaces (all in `apps/api/src/providers/*`, mobile has `TileProvider`/`VoiceProvider` locally)
@@ -148,7 +148,9 @@ The max term stops one brutal feature from averaging away. The weights are an **
 | View saved trips, trip packs, POIs, fuel plan | ✅ |
 | Turn-by-turn along a pre-planned route | ✅ maneuvers + voice clips are in the pack |
 | Off-route handling | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
-| Ride recording, SOS, fuel log, hazard report | ✅ queued in outbox |
+| Ride recording, SOS | ✅ on the phone only (D-048); rides are not uploaded yet |
+| Fuel log | ✅ waits on the phone, sent when online |
+| Hazard report | ✅ queued in outbox (M6) |
 | Weather | snapshot only, age shown |
 | Signed-in session | ✅ **v1 requirement** (D-029): with a stored refresh token, an offline launch opens offline mode, never sign-in. It reconciles when the API answers. See `docs/OFFLINE-SESSION.md` |
 
@@ -206,26 +208,29 @@ Split (owner, 2026-12-23): **M4a** is everything below on the mock routing, with
 - **Accept:** simulated GPS replay (fixture track) on the emulator triggers the correct prompts in order and a reroute. Unit tests cover the maneuver/distance announcement scheduler. A manual on-road checklist is provided.
 
 ### M5 — Ride recording, fuel calibration, safety
+Split (owner, 2026-12-24): **M5a** is everything a container and the emulator can check: stats engine, auto-stop, saved ride, GPX, picture card, fill-ups and calibration, SOS screen, recording service with a replayed track. **M5b** is only for a phone and stays a checklist: GPS with the screen off, crash detection with its 30 s countdown, handing over to the SMS app, and the battery-killer guide.
 - Background tracking (Android foreground service notification), pause/resume, auto-stop after >3 min stationary, live stats (distance, elapsed, moving, avg/max, elevation gain with hysteresis, estimated fuel).
 - Saved ride: map + elevation chart, GPX export (file share), shareable summary image card.
 - Fill-up logging → calibration factor; uncalibrated/calibrated display.
 - SOS screen: big coordinates (decimal + Persian digits), one tap opens a prefilled SMS to emergency contacts (works without data). Optional crash detection (accelerometer spike + no motion → 30 s countdown → SOS screen). Safety disclaimer on first run and on the SOS screen.
 - **Accept:** a GPX replay produces stats matching a reference within tolerance (unit tests on the stats engine). GPX validates against the GPX 1.1 schema. Background tracking, SMS and crash detection come with a **manual device checklist**, explicitly not claimed as verified by me.
 
-### M6 — Curated routes & reviews
+**After M5** the v1 surface is complete except M4b (real Neshan routing), the live verifications, and M6, which is still the last v1 milestone (owner, 2026-12-24): curated routes, reviews, hazards, moderation and analytics. The two sections below are its two halves; the second was called M7 before.
+
+### M6 — first half: curated routes & reviews
 - Admin route editor (MapLibre GL JS + draw tool): draw or import GPX, photos, tags, auto difficulty + override, premium, draft/published. Seed ≥10 routes.
 - Mobile: curated route list/detail with photos, difficulty (official + auto), reviews, "ride this route" → trip planner.
 - Reviews (1–5, text, optional photo) on routes and places, pending moderation, visible after approval.
 - Moderation queue for reviews and photos (approve/reject, audited).
 - **Accept:** Playwright E2E covers publishing a route with photos, marking a place premium, and approving/rejecting a review. On the emulator, a rider rates a place and sees the rating appear only after approval.
 
-### M7 — Hazards, user moderation, analytics, v1 sign-off
+### M6 — second half (was M7): hazards, user moderation, analytics, v1 sign-off
 - Hazards: big-icon picker + optional recorded voice note, map display, decay per type, confirm/deny by riders nearby. The checkpoint type stays behind a flag, off and not shipped.
 - Hazard moderation, suspend/ban users, audit log viewer.
 - Dashboard + analytics (DAU, rides, km, popular routes, subscription funnel from stub provider); premium gating via stub subscription.
 - **Accept:** the full v1 Definition of Done walkthrough passes on emulator + admin with mocks; all suites green; the pre-launch blocker list (§10) is reviewed.
 
-Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6–M7 medium each.
+Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 
 ---
 

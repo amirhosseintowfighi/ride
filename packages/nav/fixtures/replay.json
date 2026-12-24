@@ -302,7 +302,7 @@
     ]
   },
   "offline": {
-    "what": "turns off to the right early, rides along the route and comes back to it",
+    "what": "turns off to the right early, rides along the route and comes back to it; waits 8 s on the way, so that no hint is due where its distance changes",
     "track": [
       [37.215, 49.33],
       [37.215, 49.33],
@@ -405,6 +405,14 @@
       [37.220936, 49.33339],
       [37.221026, 49.33339],
       [37.221115, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
+      [37.221205, 49.33339],
       [37.221205, 49.33339],
       [37.221295, 49.33339],
       [37.221385, 49.33339],

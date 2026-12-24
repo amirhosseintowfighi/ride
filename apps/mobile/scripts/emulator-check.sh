@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the device checks on a booted Android emulator (CI: .github/workflows/android-emulator.yml).
-#   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir> <screens|nav>
+#   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir> <screens|nav|ride|ride+nav>
 # screens: the engine checks (M0) with a tiny fixture, then the real screens with the real pack
-# (emulator-screens.sh). nav: a simulated ride (emulator-nav.sh). Needs a database and storage from emulator-data.sh and the API's .env.
+# (emulator-screens.sh). nav: a simulated ride (emulator-nav.sh).
+# ride: recording, saving, export and SOS (emulator-ride.sh). Needs a database and storage from emulator-data.sh and the API's .env.
 # Dev build + Metro on the host. The map and search checks run in airplane mode (Metro stays
 # reachable through `adb reverse`, which does not use the emulator's network).
 set -uo pipefail
@@ -43,9 +44,14 @@ wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did
 sleep 3
 shot 1-sign-in
 
-if [[ $part == nav ]]; then
+if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh
-  . scripts/emulator-nav.sh
+  first=1
+  for p in ${part//+/ }; do # "ride+nav" does both on one emulator
+    ((first)) || back_online
+    first=0
+    . "scripts/emulator-$p.sh"
+  done
   no_faults
   adb logcat -d >"$out/logcat.txt"
   log "all checks passed"

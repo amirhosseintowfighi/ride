@@ -4,7 +4,7 @@ import { colors, touch, type } from './theme';
 interface Props {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   testID?: string;
   disabled?: boolean;
 }
@@ -17,7 +17,6 @@ export function BigButton({
   testID,
   disabled = false,
 }: Props) {
-  const primary = variant === 'primary';
   return (
     <Pressable
       testID={testID}
@@ -29,12 +28,17 @@ export function BigButton({
       hitSlop={12}
       style={({ pressed }) => [
         styles.base,
-        primary ? styles.primary : styles.secondary,
+        styles[variant],
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, { color: primary ? colors.primaryText : colors.text }]}>
+      <Text
+        style={[
+          styles.label,
+          { color: variant === 'secondary' ? colors.text : colors.primaryText },
+        ]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -51,6 +55,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   primary: { backgroundColor: colors.primary },
+  danger: { backgroundColor: colors.danger },
   secondary: { backgroundColor: colors.bg, borderWidth: 2, borderColor: colors.border },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },

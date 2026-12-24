@@ -213,6 +213,9 @@ model FuelLog {
   at               DateTime
   /// model prediction for the interval since the previous full fill-up (audit of calibration)
   predictedLiters  Float?
+  /// rides recorded on the phone since the previous fill-up: kilometres, and litres by the plain model
+  recordedKm       Float    @default(0)
+  recordedL        Float    @default(0)
   rejectedReason   String?
   createdAt        DateTime @default(now())
 

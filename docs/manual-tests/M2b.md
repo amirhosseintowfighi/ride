@@ -32,6 +32,10 @@ Then in airplane mode, with the API unreachable:
 
 Not covered there: typing on a Persian keyboard (search was opened with a link), real download speeds, resuming after losing signal, location, and how smooth the map is.
 
+From an emulator, 2026-12-24 ([CI run 51526725418](https://github.com/amirhosseintowfighi/ride/actions/runs/51526725418), job `screens-1`): installed pack, then map, search and place in airplane mode.
+
+![Offline pack, map, search and place](../evidence/M2b-offline-map.jpg)
+
 ## (b) Device checklist: built, not verified on a device
 Setup: build the pack (`data/README.md`, «approximate area») with `--publish`, start the API with `TILE_PROVIDER=pmtiles` and `API_HOST=0.0.0.0`, and point the app at it (`M1.md` setup).
 

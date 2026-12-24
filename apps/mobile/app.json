@@ -13,7 +13,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.rekab.ride"
+      "bundleIdentifier": "app.rekab.ride",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "برای نشان دادن جای تو روی نقشه، مسیریابی، ثبت سفر و پیام کمک.",
+        "UIBackgroundModes": ["location"]
+      }
     },
     "android": {
       "package": "app.rekab.ride",

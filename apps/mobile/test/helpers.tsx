@@ -1,13 +1,17 @@
+import type { UserMotorcycle } from '@ride/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { renderRouter } from 'expo-router/testing-library';
 import path from 'node:path';
 import type { Api } from '../src/api/endpoints';
-import { setAppDeps, type AppDeps } from '../src/AppContext';
+import { fuelContextFrom, setAppDeps, type AppDeps } from '../src/AppContext';
 import { textOnly } from '../src/nav/voice';
 import { createPackStore } from '../src/packs/store';
 import type { AccountCache } from '../src/session/accountCache';
 import { memoryDisk } from './packs';
 import { memoryTrips } from './trip';
+import { memoryFills } from '../src/rides/fills';
+import { createRecorder } from '../src/rides/recorder';
+import { fakeTracker, memoryRides } from './rides';
 import { useSession, type SessionStatus } from '../src/session/session';
 
 export const ME = {
@@ -36,6 +40,31 @@ export const MODEL = {
   tankL: 7.8,
 };
 
+export const BIKE: UserMotorcycle = {
+  id: '00000000-0000-4000-8000-0000000000b1',
+  modelId: MODEL.id,
+  model: { make: 'Honda', model: 'CRF300L', yearFrom: 2021, tankL: 8 },
+  nickname: null,
+  odometerKm: null,
+  luggageKg: 0,
+  tankOverrideL: null,
+  tankL: 8,
+  fuelParams: {
+    massKg: 142,
+    massIncludesFuel: true,
+    tankL: 8,
+    reserveFraction: 0.15,
+    cdA: 0.6,
+    crrAsphalt: 0.02,
+    crrUnpaved: 0.045,
+    etaEngine: 0.23,
+    etaDrivetrain: 0.88,
+    auxPowerW: 150,
+    idleLph: 0.5,
+  },
+  calibration: { factor: 1, n: 0, km: 0, spread: null, calibrated: false },
+};
+
 type Fns = Partial<Record<Exclude<keyof Api, 'client'>, unknown>> & {
   refresh?: () => Promise<string>;
 };
@@ -57,6 +86,9 @@ export function fakeApi(over: Fns = {}): Api {
     updateBike: jest.fn(async () => ({})),
     deleteBike: jest.fn(async () => {}),
     trips: jest.fn(async () => []),
+    fuelLogs: jest.fn(async () => ({ bike: BIKE, logs: [] })),
+    putFuelLog: jest.fn(async () => ({ bike: BIKE, logs: [] })),
+    deleteFuelLog: jest.fn(async () => ({ bike: BIKE, logs: [] })),
   };
   return { ...base, ...rest } as unknown as Api;
 }
@@ -85,6 +117,9 @@ export async function renderApp(
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
   if (opts.me) queryClient.setQueryData(['me'], opts.me);
+  const tracker = fakeTracker();
+  const rides = opts.deps?.rides ?? memoryRides(tracker.logs);
+  const fuelContext = fuelContextFrom(queryClient);
   setAppDeps({
     api,
     queryClient,
@@ -96,10 +131,17 @@ export async function renderApp(
     trips: memoryTrips(),
     positions: { allow: async () => false, watch: () => () => {} },
     voice: async () => textOnly,
+    rides,
+    recorder: createRecorder({ native: () => tracker.native, disk: rides, fuelContext }),
+    fuelContext,
+    fills: memoryFills(),
+    share: { text: jest.fn(async () => {}), picture: jest.fn(async () => {}) },
+    sms: { open: jest.fn(async () => true) },
+    notice: { accepted: () => true, accept: () => {} },
     baseUrl: 'http://api',
     ...opts.deps,
   });
   useSession.setState({ status: opts.status ?? 'booting' });
   const r = await renderRouter(APP_DIR, { initialUrl: opts.url ?? '/' });
-  return { queryClient, ...r };
+  return { queryClient, tracker, rides, ...r };
 }

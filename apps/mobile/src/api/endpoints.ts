@@ -1,4 +1,5 @@
 import {
+  fuelLogsSchema,
   meSchema,
   motorcycleModelSchema,
   otpRequestResponseSchema,
@@ -11,6 +12,8 @@ import {
   tripSummarySchema,
   userMotorcycleSchema,
   type EmergencyContact,
+  type FuelLogBody,
+  type FuelLogs,
   type Me,
   type MotorcycleModel,
   type GeocodeAnswer,
@@ -85,6 +88,22 @@ export function createApi(c: ApiClient) {
     },
     async updateBike(id: string, b: Partial<Omit<BikeInput, 'modelId'>>): Promise<UserMotorcycle> {
       return userMotorcycleSchema.parse(await c.request(`/me/motorcycles/${id}`, patch(b)));
+    },
+    async fuelLogs(bikeId: string): Promise<FuelLogs> {
+      return fuelLogsSchema.parse(await c.request(`/me/motorcycles/${bikeId}/fuel-logs`));
+    },
+    async putFuelLog(bikeId: string, id: string, body: FuelLogBody): Promise<FuelLogs> {
+      return fuelLogsSchema.parse(
+        await c.request(`/me/motorcycles/${bikeId}/fuel-logs/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        }),
+      );
+    },
+    async deleteFuelLog(bikeId: string, id: string): Promise<FuelLogs> {
+      return fuelLogsSchema.parse(
+        await c.request(`/me/motorcycles/${bikeId}/fuel-logs/${id}`, { method: 'DELETE' }),
+      );
     },
     async planTrip(body: PlanTripBody): Promise<TripPlan> {
       // several outside services work on one plan

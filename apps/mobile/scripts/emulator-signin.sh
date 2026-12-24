@@ -15,6 +15,10 @@ code="$(grep -oE "OTP for \+98${phone:1}: [0-9]{6}" "$out/api.txt" | tail -1 | g
 [[ -n $code ]] || fail "no mock OTP in the API log"
 type_into code-input "$code"
 tap code-submit
+wait_for 60 'safety notice' on_screen accept-notice || fail "no safety notice on the first run"
+layout 'safety notice'
+shot 3a-safety-notice
+tap accept-notice
 wait_for 60 onboarding on_screen name-input || fail "no onboarding after sign-in"
 type_into name-input Sara
 type_into weight-input 80
@@ -26,7 +30,7 @@ tap 'model-[0-9a-f-]{36}'
 tap bike-save
 wait_for 60 'garage with a bike' on_screen garage-done || fail "the bike was not saved"
 tap garage-done
-wait_for 60 'home screen' on_screen open-packs || fail "no home screen"
+wait_for 60 'home screen' on_screen open-sos || fail "no home screen"
 result sign-in ok "mock OTP, onboarding with a bike, home"
 
 tap open-packs

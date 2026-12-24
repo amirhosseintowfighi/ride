@@ -8,14 +8,10 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
 import type { MotorcycleModel, UserMotorcycle as Row } from '../generated/prisma/client';
+import { calibrationOf, fuelBike, tankOverride } from '../garage/bike';
 import { conflict, notFound } from '../lib/errors';
 
 export const MAX_BIKES = 10;
-
-function tankOverride(overrides: unknown): number | null {
-  const v = (overrides as { tankL?: unknown } | null)?.tankL;
-  return typeof v === 'number' ? v : null;
-}
 
 export function toGarageDto(b: Row & { model: MotorcycleModel }): UserMotorcycle {
   const override = tankOverride(b.overrides);
@@ -33,7 +29,8 @@ export function toGarageDto(b: Row & { model: MotorcycleModel }): UserMotorcycle
     luggageKg: b.luggageKg,
     tankOverrideL: override,
     tankL: override ?? b.model.tankL,
-    calibrationN: b.calibrationN,
+    fuelParams: { ...fuelBike(b) },
+    calibration: { ...calibrationOf(b), n: b.calibrationN, km: b.calibrationKm },
   };
 }
 

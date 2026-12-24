@@ -105,7 +105,7 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
 
       <Text style={type.title}>همراه‌های اضطراری</Text>
       <Text style={[type.body, { color: colors.muted }]}>
-        در مواقع اضطراری، پیامک موقعیتت برای آن‌ها فرستاده می‌شود.
+        دکمه‌ی «کمک» پیامک موقعیتت را برای این‌ها آماده می‌کند. فرستادنش با خودت است.
       </Text>
       <ErrorText>{errors.contacts}</ErrorText>
       {contacts.map((c, i) => (

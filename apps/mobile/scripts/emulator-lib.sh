@@ -118,3 +118,18 @@ right_of() {
   local a b
   a="$(centre "$1")" && b="$(centre "$2")" && ((${a% *} > ${b% *}))
 }
+# Expo's developer menu may cover the app when Android has already restarted its process for the service
+home_shown() {
+  local ui
+  ui="$(dump)"
+  [[ $ui == *'"Open React Native dev menu"'* ]] && adb shell input keyevent BACK && return 1
+  [[ $ui == *'"open-sos"'* ]]
+}
+# after a part that ended without a network
+back_online() {
+  adb shell cmd connectivity airplane-mode disable
+  adb reverse tcp:4000 tcp:4000
+  adb shell am force-stop "$pkg"
+  launch
+  wait_for 240 'home, online again' home_shown || fail "no home screen after going online"
+}

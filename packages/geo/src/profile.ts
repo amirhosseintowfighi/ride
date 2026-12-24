@@ -91,18 +91,27 @@ export function smooth(values: readonly number[], half: number): number[] {
   });
 }
 
-/** Sum of climbs; rises smaller than `thresholdM` are height-model noise and don't count. */
-export function elevationGainM(elevations: readonly number[], thresholdM = 10): number {
-  let gain = 0;
-  let ref = elevations[0] ?? 0;
-  for (const e of elevations) {
-    if (e < ref) ref = e;
-    else if (e - ref >= thresholdM) {
-      gain += e - ref;
-      ref = e;
+/**
+ * Sum of climbs, one height at a time. Rises smaller than `thresholdM` are noise and don't count:
+ * after a counted climb the next one starts at its top, after a descent at the lowest point.
+ */
+export class GainCounter {
+  gainM = 0;
+  private ref: number | null = null;
+  constructor(private readonly thresholdM = 10) {}
+  add(elevationM: number): void {
+    if (this.ref === null || elevationM < this.ref) this.ref = elevationM;
+    else if (elevationM - this.ref >= this.thresholdM) {
+      this.gainM += elevationM - this.ref;
+      this.ref = elevationM;
     }
   }
-  return gain;
+}
+
+export function elevationGainM(elevations: readonly number[], thresholdM = 10): number {
+  const counter = new GainCounter(thresholdM);
+  for (const e of elevations) counter.add(e);
+  return counter.gainM;
 }
 
 /** Steepest average grade (up or down, in percent) over any stretch of at least `windowM`. */
