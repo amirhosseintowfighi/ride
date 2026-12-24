@@ -2,6 +2,8 @@
 
 Source is public for viewing only; see LICENSE.
 
+Third-party material keeps its own terms: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
 Monorepo: Expo mobile app, Next.js admin panel, Fastify API, shared TypeScript packages.
 The plan and milestones are in [`docs/PLAN.md`](docs/PLAN.md), the decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md), and every env var in [`docs/ENV.md`](docs/ENV.md).
 

@@ -341,4 +341,5 @@ Don't ship any of these by accident:
 - [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- [ ] The app shows the licence texts of all bundled libraries, generated from the build (`THIRD_PARTY_NOTICES.md` lists only the main ones).
 - [ ] OSM/ODbL attribution is visible on every map screen.
