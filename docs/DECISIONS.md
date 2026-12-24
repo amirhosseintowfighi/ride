@@ -310,7 +310,8 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **Track points stay on the phone.** This answers the open storage question: no point goes to the server in M5, so `RideTrackPoint` stays empty. **Rides are not uploaded or backed up**: a lost phone or a sign-out loses them, and the app says so. Uploading can come with M6, if the owner wants it.
 - **Standing or moving** has two limits: moving starts above 2 m/s, standing below 1 m/s, and in between nothing changes. A parked bike therefore collects no distance from GPS drift.
 - **Auto-stop:** after more than 3 minutes of standing the ride ends at the moment the bike stopped. If it moves again within an hour, the same ride goes on without the break. After an hour it is saved by itself. Lost GPS is not standing.
-- **Gaps:** more than 15 seconds without a fix is counted as a straight line and reported on the saved ride. In the GPX it starts a new segment.
+- **After Android has killed the app** it restarts the recorder by itself, but from the background, where newer versions may refuse it or give it no GPS. So opening the app always starts the recorder again. Until then there can be a gap.
+- **Gaps:** more than 15 seconds without a fix is counted as a straight line and reported on the saved ride. If the bike stood when the gap began, only the time the distance needs counts as riding. In the GPX it starts a new segment.
 - **Climb** uses average heights over 100 m and ignores rises under 10 m. Android's GPS height is above the ellipsoid, so absolute heights can be some metres off; the climb isn't affected.
 - **Accuracy** is tested on a simulated ride with GPS noise and one wild fix (`fixtures/make_reference.py`), not on a real recording: distance within 1 %, moving time and average within 2 %, top speed and climb within 8 %.
 - **Fuel of a ride** counts 15 °C, no wind and asphalt, because the real conditions aren't known afterwards. The screen says so.
@@ -334,6 +335,12 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - `expo-sensors` asks for the "physical activity" permission, which the accelerometer doesn't need, so `app.json` removes it.
 - **The battery guide** opens the phone's own settings pages. The app doesn't ask to be excluded from battery optimisation, since stores restrict that permission.
 
+**D-053: CI after the repository became public** (owner, 2026-12-24)
+- **Secret scan first:** all branches, pull requests and commit messages, 249 job logs. Nothing but development placeholders, which the production boot guard refuses (D-022), and invented phone numbers. From now on treat every log and artifact as public.
+- **Two emulators per push:** one for the screens, one that records a ride and then navigates. `main` and manual runs use all seven. A new push to a branch cancels its older run.
+- **The APK is built once** per set of native inputs and reused by later runs of any branch, as an artifact named after their hash. Only artifacts of this repository are accepted, because a fork could plant its own.
+- Pull requests from this repository are checked by the push of their branch. Forks get the normal checks, not the emulators.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
@@ -342,4 +349,5 @@ Don't ship any of these by accident:
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
 - [ ] Crash detection has passed `docs/manual-tests/M5.md` (e), or its switch is removed.
+- [ ] The app shows the licence texts of all bundled libraries, generated from the build (`THIRD_PARTY_NOTICES.md` lists only the main ones).
 - [ ] OSM/ODbL attribution is visible on every map screen.

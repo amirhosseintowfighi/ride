@@ -27,7 +27,6 @@ class RideTrackerModule : Module() {
       RideLog.append(path, "E ${System.currentTimeMillis()}")
       RideService.stop(context)
     }
-    AsyncFunction("isRunning") { RideService.running != null }
     AsyncFunction("read") { path: String, offset: Double ->
       val (text, next) = RideLog.read(path, offset.toLong())
       mapOf("text" to text, "next" to next.toDouble())

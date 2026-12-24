@@ -17,7 +17,6 @@ export function fakeTracker() {
       append(path, `E ${Date.now()}`);
       state.running = false;
     }),
-    isRunning: jest.fn(async () => state.running),
     read: jest.fn(async (path, offset) => {
       const text = (logs.get(path) ?? '').slice(offset);
       return { text, next: offset + text.length };

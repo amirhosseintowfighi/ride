@@ -63,6 +63,7 @@ class RideService : Service(), LocationListener {
       } else {
         startForeground(NOTICE_ID, notice)
       }
+      if (intent != null) rest() // asked for by the open app: register again, now with its right to GPS
       listen()
     } catch (e: RuntimeException) {
       // newer Androids refuse a restart from the background; the app goes on when it is opened

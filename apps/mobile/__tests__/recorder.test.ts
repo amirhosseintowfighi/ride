@@ -84,12 +84,14 @@ describe('recording a ride', () => {
     const alive = s.make();
     await alive.getState().restore();
     expect(alive.getState().stats!.distanceM).toBeGreaterThan(1900);
-    expect(s.native.start).toHaveBeenCalledTimes(1);
-    s.state.running = false;
-    const dead = s.make();
-    await dead.getState().restore();
+    expect(alive.getState().active!.id).toBe(id(s));
+    // also if the recorder runs: one that Android restarted from the background may get no GPS
     expect(s.native.start).toHaveBeenCalledTimes(2);
-    expect(dead.getState().active!.id).toBe(id(s));
+    write(s, fixes(T0 + 100_000, 100, 20, 2000));
+    await alive.getState().sync();
+    const { distanceM, movingS } = alive.getState().stats!;
+    expect(distanceM).toBeGreaterThan(3900); // the second start is no break in the ride
+    expect(movingS).toBeGreaterThan(195);
   });
 
   it('a paused ride stays paused after a restart', async () => {
@@ -97,7 +99,6 @@ describe('recording a ride', () => {
     await s.store.getState().start(BIKE);
     write(s, fixes(T0, 100));
     await s.store.getState().pause();
-    s.state.running = false;
     const again = s.make();
     await again.getState().restore();
     expect(again.getState().stats!.phase).toBe('paused');

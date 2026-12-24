@@ -174,8 +174,9 @@ export function createRecorder({
         open(active);
         await get().sync();
         if (!get().active || get().stats?.phase === 'paused') return;
-        // Android has killed the service too: go on from here, the hole is marked as a gap
-        if (!(await native().isRunning())) await native().start(path(), ...NOTICE);
+        // Always, also if it runs: a recorder that Android restarted from the background gets no GPS
+        // there. Started from the open app it does. If fixes are missing, the ride has a gap.
+        await native().start(path(), ...NOTICE);
       },
       async discard() {
         const { active } = get();

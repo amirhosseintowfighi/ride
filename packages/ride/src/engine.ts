@@ -223,8 +223,8 @@ export class RideEngine {
     const away = haversineM(at, p);
     const left = away > Math.max(LEFT_M, 2 * (p.acc ?? 0));
     if (!left && this.fast < 2) return;
-    // a slow push took as long as walking takes
-    const ms = this.fast < 2 ? Math.min(p.t - at.t, away * 1000) : this.fastMs;
+    // a push took as long as walking takes, riding off as long as its speed needs
+    const ms = this.fast < 2 ? Math.min(p.t - at.t, (away * 1000) / Math.max(1, v)) : this.fastMs;
     if (this.phase === 'stopped') {
       this.phase = 'recording';
       this.clockMs = this.stand!.clockMs + ms;
@@ -259,15 +259,17 @@ export class RideEngine {
       }
       return;
     }
+    // it stood when the fixes stopped, so part of the gap may be standing too
+    const ms = this.moving ? dt : Math.min(dt, (step * 1000) / Math.max(v, p.speed ?? 0));
     if (this.phase === 'stopped') {
       this.phase = 'recording';
-      this.clockMs = this.stand!.clockMs + dt;
+      this.clockMs = this.stand!.clockMs + ms;
     }
     this.gaps++;
     this.gapM += step;
     this.moving = true;
     this.segments.push([]);
-    this.count(p, haversineM(this.ref!, p), dt, v);
+    this.count(p, haversineM(this.ref!, p), ms, v);
   }
 
   private count(p: TrackPoint, d: number, ms: number, v: number) {

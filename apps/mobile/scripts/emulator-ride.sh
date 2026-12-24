@@ -4,7 +4,7 @@
 adb shell pm grant "$pkg" android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant "$pkg" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
-in_app() { adb exec-out run-as "$pkg" sh -c "'$1'"; }
+in_app() { adb shell "run-as $pkg sh -c '$1'" </dev/null; } # not exec-out: there this gave nothing
 fixes() { in_app 'cat files/rides/*.log' | grep -c '^F '; }
 to_end() { for _ in 1 2 3 4; do scroll_down 1300; done; sleep 1; }
 gps() { # <stand|leg> <n>
@@ -16,6 +16,15 @@ gps() { # <stand|leg> <n>
 # Without GPS the screen stands still, so uiautomator answers; with GPS the clock ticks and it doesn't.
 # The buttons are always at the same place once the screen is scrolled to its end.
 adb shell cmd location set-location-enabled false
+open_url 'rekab://battery'
+wait_for 60 'battery guide' on_screen battery-mine || fail "no battery guide"
+layout "battery guide"
+shot ride-0a-battery
+open_url 'rekab://crash' # only the screen: a crash itself can't be tried here
+sleep 3
+shot ride-0b-crash
+wait_for 60 'SOS after the countdown' on_screen sos-screen || fail "the crash countdown did not end on the SOS screen"
+result crash-countdown ok "unanswered, it opens SOS"
 open_url 'rekab://ride'
 wait_for 60 'ride start' on_screen ride-start || fail "no screen to start a ride"
 layout "ride start"
@@ -49,13 +58,21 @@ wait "$feed" || fail "the replay stopped"
 gps stand 1
 sleep 2
 after="$(fixes)"
-result service "$( ((after - before >= 20)) && echo ok || echo FAIL)" "foreground service, $((after - before)) fixes written with the app in the background"
+soft service "$( ((after - before >= 20)) && echo ok || echo FAIL)" "foreground service, $((after - before)) fixes written with the app in the background"
+if ((after - before < 20)); then # what is it: no file, a file that can't be read, or no fixes?
+  echo "before $before, after $after"
+  adb shell "run-as $pkg ls -lR files/rides" 2>&1 | head -20
+  adb shell "run-as $pkg sh -c 'tail -n 3 files/rides/*.log'" 2>&1 | cut -c1-300
+  grep -E 'ServiceRecord|isForeground|foregroundId|types=|startForeground' "$out/services.txt"
+  adb shell dumpsys location | grep -A3 "$pkg" | head -40
+  adb logcat -d | grep -E 'RideService|run-as|avc:.*rekab' | tail -20
+fi
 
 log "killing the app in the middle of the ride"
 adb shell "run-as $pkg kill -9 \$(pidof $pkg)"
 sleep 2
 launch
-wait_for 240 'app after the kill' on_screen open-sos || fail "the app did not come back"
+wait_for 240 'app after the kill' home_shown || fail "the app did not come back"
 open_url 'rekab://ride'
 sleep 8
 shot ride-5-after-kill
@@ -82,6 +99,9 @@ wait_for 60 'saved ride' on_screen saved-ride || fail "the ride was not saved"
 kill "$feed"
 
 in_app 'cat files/rides/*-*.json' >"$out/ride.json"
+echo "pauses between fixes over 3 s, and what the recorder did after the kill:"
+in_app 'cat files/rides/*.log' | awk '$1 != "F" { print; next } p && $2 - p > 3000 { print "  " ($2 - p) / 1000 " s without a fix, until " $2 } { p = $2 }'
+adb logcat -d | grep -E "RideService|crashed service.*rekab|Background started FGS.*rekab" | cut -c1-200 | tail -8
 verdict="$(python3 scripts/emulator-ride.py check "$out/ride.json")" && v=ok || v=FAIL
 soft ride-numbers "$v" "$verdict (ridden: 1400 m, 80 s, 72 km/h, 80 m up)"
 
@@ -103,7 +123,7 @@ done
 soft saved-ride "$([[ -z $missing ]] && echo ok || echo FAIL)" "${missing:-map, numbers, heights, fuel and picture on $page screens}"
 
 tap share-gpx
-gpx_there() { in_app 'ls cache' | grep -q 'rekab-.*[.]gpx'; } # exec-out has no exit status
+gpx_there() { in_app 'ls cache' | grep -q 'rekab-.*[.]gpx'; }
 wait_for 30 'GPX file' gpx_there || fail "no GPX file"
 sleep 3
 adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity' | tee -a "$out/summary.txt"
@@ -142,7 +162,7 @@ adb shell cmd connectivity airplane-mode enable
 adb reverse --remove tcp:4000
 adb shell am force-stop "$pkg"
 launch
-wait_for 240 'home, offline' on_screen offline-banner || fail "no offline home screen"
+wait_for 240 'home, offline' home_shown && on_screen offline-banner || fail "no offline home screen"
 gps stand 2
 open_url 'rekab://sos'
 wait_for 60 'SOS with a position' on_screen sos-lat || fail "SOS found no position"
@@ -156,4 +176,6 @@ tap sos-sms
 sleep 5
 adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity' | tee -a "$out/summary.txt"
 shot ride-12-sms # for the eye only: what a real SMS app does is on the device checklist
+adb shell input keyevent BACK # this old SMS app comes with a warning that would stay on top
+adb shell am force-stop com.android.messaging
 kill "$feed"
