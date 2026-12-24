@@ -126,6 +126,17 @@ describe('auto-stop', () => {
 });
 
 describe('gaps, pauses and bad fixes', () => {
+  it('a gap that began while standing: only the riding part of it is moving time', () => {
+    // stands at a corner, Android kills the app, the next fix comes 165 m further at 15 m/s
+    const e = run([at(0, 0), ...ride(0, 0, 40, 20), at(41, 800, { speed: 0 })]);
+    run([at(76, 965, { speed: 15 }), ...ride(76, 965, 29, 15)], e);
+    const s = e.stats();
+    expect(s.distanceM).toBeCloseTo(1400, -1);
+    expect(s.gaps).toBe(1);
+    expect(s.movingS).toBeGreaterThan(76);
+    expect(s.movingS).toBeLessThan(84);
+    expect(s.elapsedS).toBe(105);
+  });
   it('a tunnel counts as a straight line and is reported as a gap', () => {
     const s = run([
       at(0, 0),

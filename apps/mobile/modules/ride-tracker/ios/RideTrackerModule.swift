@@ -21,7 +21,6 @@ public class RideTrackerModule: Module {
       try self.recorder.append(path, "E \(RideRecorder.now())")
       self.recorder.stop()
     }.runOnQueue(.main)
-    AsyncFunction("isRunning") { () -> Bool in self.recorder.path != nil }.runOnQueue(.main)
     AsyncFunction("read") { (path: String, offset: Double) -> [String: Any] in
       guard let handle = FileHandle(forReadingAtPath: path) else {
         return ["text": "", "next": offset]

@@ -90,6 +90,9 @@ wait_for 60 'saved ride' on_screen saved-ride || fail "the ride was not saved"
 kill "$feed"
 
 in_app 'cat files/rides/*-*.json' >"$out/ride.json"
+echo "pauses between fixes over 3 s, and what the recorder did after the kill:"
+in_app 'cat files/rides/*.log' | awk '$1 != "F" { print; next } p && $2 - p > 3000 { print "  " ($2 - p) / 1000 " s without a fix, until " $2 } { p = $2 }'
+adb logcat -d | grep -E "RideService|crashed service.*rekab|Background started FGS.*rekab" | cut -c1-200 | tail -8
 verdict="$(python3 scripts/emulator-ride.py check "$out/ride.json")" && v=ok || v=FAIL
 soft ride-numbers "$v" "$verdict (ridden: 1400 m, 80 s, 72 km/h, 80 m up)"
 
@@ -164,4 +167,6 @@ tap sos-sms
 sleep 5
 adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity' | tee -a "$out/summary.txt"
 shot ride-12-sms # for the eye only: what a real SMS app does is on the device checklist
+adb shell input keyevent BACK # this old SMS app comes with a warning that would stay on top
+adb shell am force-stop com.android.messaging
 kill "$feed"

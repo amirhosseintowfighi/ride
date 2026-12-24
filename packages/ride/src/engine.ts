@@ -259,15 +259,17 @@ export class RideEngine {
       }
       return;
     }
+    // it stood when the fixes stopped, so part of the gap may be standing too
+    const ms = this.moving ? dt : Math.min(dt, (step * 1000) / Math.max(v, p.speed ?? 0));
     if (this.phase === 'stopped') {
       this.phase = 'recording';
-      this.clockMs = this.stand!.clockMs + dt;
+      this.clockMs = this.stand!.clockMs + ms;
     }
     this.gaps++;
     this.gapM += step;
     this.moving = true;
     this.segments.push([]);
-    this.count(p, haversineM(this.ref!, p), dt, v);
+    this.count(p, haversineM(this.ref!, p), ms, v);
   }
 
   private count(p: TrackPoint, d: number, ms: number, v: number) {
