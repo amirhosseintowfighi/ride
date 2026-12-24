@@ -74,8 +74,8 @@ while :; do # down the whole plan, checking every screenful
     [[ $ui == *'"trip-distance"'* && $ui == *'"trip-duration"'* && $ui == *'"trip-difficulty"'* ]] ||
       result plan-first-screen FAIL "distance, time and difficulty need scrolling"
     result plan-first-screen ok "distance, time and difficulty without scrolling"
+    right_of trip-distance trip-duration || result rtl-plan FAIL "distance is not right of duration"
   fi
-  if [[ $ui == *'"trip-duration"'* ]]; then right_of trip-distance trip-duration || result rtl-plan FAIL "distance is not right of duration"; fi
   [[ $ui == *'"edit-plan"'* ]] && break
   ((page < 20)) || # a busy emulator scrolls half as far per swipe
     fail "the plan never ends"
