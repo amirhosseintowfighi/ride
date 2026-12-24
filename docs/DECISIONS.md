@@ -223,6 +223,8 @@ When a real extract is available, run `import.sh`, build the real province pack,
   - The last button of long screens and the map's bottom buttons sat partly under Android's navigation bar, so a tap could leave the app. The root layout now ends above it.
   - The missing font blocks (D-041). The run now fails on any error MapLibre logs.
   - Three search results all read «ماسوله». Each now says what it is.
+  - Seven notices pushed distance, time and difficulty off the first screen of a plan. Now only the safety notices come first.
+  - Scrolled text ran through the clock and the battery. A plain strip now lies behind them. The layout check can't see this one; it was found by looking at the pictures.
 
 It can't answer for speed, real GPU drivers, GPS, SMS, crash detection or manufacturers' battery killers. Those stay manual (M5).
 
