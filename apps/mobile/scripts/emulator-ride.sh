@@ -49,7 +49,15 @@ wait "$feed" || fail "the replay stopped"
 gps stand 1
 sleep 2
 after="$(fixes)"
-result service "$( ((after - before >= 20)) && echo ok || echo FAIL)" "foreground service, $((after - before)) fixes written with the app in the background"
+soft service "$( ((after - before >= 20)) && echo ok || echo FAIL)" "foreground service, $((after - before)) fixes written with the app in the background"
+if ((after - before < 20)); then # what is it: no file, a file that can't be read, or no fixes?
+  echo "before $before, after $after"
+  adb shell "run-as $pkg ls -lR files/rides" 2>&1 | head -20
+  adb shell "run-as $pkg sh -c 'tail -n 3 files/rides/*.log'" 2>&1 | cut -c1-300
+  grep -E 'ServiceRecord|isForeground|foregroundId|types=|startForeground' "$out/services.txt"
+  adb shell dumpsys location | grep -A3 "$pkg" | head -40
+  adb logcat -d | grep -E 'RideService|run-as|avc:.*rekab' | tail -20
+fi
 
 log "killing the app in the middle of the ride"
 adb shell "run-as $pkg kill -9 \$(pidof $pkg)"

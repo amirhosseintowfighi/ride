@@ -103,4 +103,24 @@ describe('the ride the emulator replays', () => {
       expect(said).toEqual(leg.say);
     }
   });
+
+  // Seen on the emulator: the replay ran a few seconds late when a hint about the way back was due.
+  it.each([1, 2])('offline, %s fixes lost whenever a hint is due', (lost) => {
+    const { track, say } = fixture.offline;
+    const hintsAt = (clock: (i: number) => number | null) =>
+      track.flatMap((_, i) => {
+        const until = (n: number) =>
+          replay(track.slice(0, n), false, 1, false, clock).said.filter((c) =>
+            /^route-/.test(c[0]!),
+          ).length;
+        return clock(i) !== null && until(i + 1) > until(i) ? [i] : [];
+      });
+    const gone = new Set<number>();
+    const clock = (i: number) => (gone.has(i) ? null : i * 1000);
+    for (let n = 0; n < 3; n++) {
+      const due = hintsAt(clock)[n]!;
+      for (let k = 0; k < lost; k++) gone.add(due + k);
+    }
+    expect(replay(track, false, 1, false, clock).said).toEqual(say);
+  });
 });
