@@ -118,6 +118,11 @@ describe('navigation screen', () => {
     expect(spoken).toEqual(['مسیریابی شروع شد', 'پانصد متر دیگر، به راست بپیچید']);
   });
 
+  it('keeps the top of the screen black: no strip behind the status bar', async () => {
+    await open();
+    expect(screen.queryByTestId('status-bar-strip')).toBeNull();
+  });
+
   it('the map follows only once there is a position', async () => {
     await open();
     expect(screen.queryByTestId('user-location')).toBeNull();

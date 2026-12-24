@@ -13,3 +13,10 @@ it.each(['/', '/map', '/profile'])('%s ends above the navigation bar', async (ur
   const root = await screen.findByTestId('app-root');
   expect(StyleSheet.flatten(root.props.style)).toMatchObject({ flex: 1, paddingBottom: 48 });
 });
+
+it('scrolled text does not run through the clock and the battery', async () => {
+  await renderApp(fakeApi(), { status: 'online', me: ONBOARDED, url: '/profile' });
+  const strip = await screen.findByTestId('status-bar-strip');
+  expect(StyleSheet.flatten(strip.props.style)).toMatchObject({ top: 0, height: 24 });
+  expect(strip.props.pointerEvents).toBe('none');
+});

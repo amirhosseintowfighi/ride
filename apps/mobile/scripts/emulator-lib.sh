@@ -29,6 +29,13 @@ result() {
   echo "RIDE_CHECK $1 $2 $3" | tee -a "$out/summary.txt"
   [[ $2 == ok ]] || fail "$1: $3"
 }
+# like result, but the run goes on and fails at the end: one fault must not hide the next ones
+faults=0
+soft() {
+  echo "RIDE_CHECK $1 $2 $3" | tee -a "$out/summary.txt"
+  [[ $2 == ok ]] || ((++faults))
+}
+no_faults() { ((faults == 0)) || fail "$faults faults, listed above"; }
 # wait_for <seconds> <what> <command...>
 wait_for() {
   local end=$((SECONDS + $1)) what="$2"
@@ -101,10 +108,10 @@ colour_px() {
 }
 # layout <what> [dp]: fails on text past the side padding (24 dp by default) or over other text
 layout() {
-  local faults density
+  local found density
   density="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
-  faults="$(dump | python3 scripts/layout-check.py 1080 $((${2:-24} * density / 160)))" ||
-    result layout FAIL "$1: $faults"
+  found="$(dump | python3 scripts/layout-check.py 1080 $((${2:-24} * density / 160)))" ||
+    soft layout FAIL "$1: $found"
 }
 # right_of <testID> <testID>: the first one is further right, as RTL wants
 right_of() {

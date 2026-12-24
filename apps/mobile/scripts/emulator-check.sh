@@ -46,6 +46,7 @@ shot 1-sign-in
 if [[ $part == nav ]]; then
   . scripts/emulator-signin.sh
   . scripts/emulator-nav.sh
+  no_faults
   adb logcat -d >"$out/logcat.txt"
   log "all checks passed"
   exit 0
@@ -83,5 +84,6 @@ run_checks 2 3-after-restart rtl font fts map persist
 adb shell cmd connectivity airplane-mode disable
 . scripts/emulator-signin.sh
 . scripts/emulator-screens.sh
+no_faults
 adb logcat -d >"$out/logcat.txt"
 log "all checks passed"

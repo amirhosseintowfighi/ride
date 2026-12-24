@@ -1,6 +1,6 @@
 import type { Me } from '@ride/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
@@ -18,6 +18,7 @@ export default function RootLayout() {
   const { api, queryClient, cache } = getAppDeps();
   const status = useSession((s) => s.status);
   const insets = useSafeAreaInsets();
+  const navigating = usePathname().startsWith('/navigate/');
 
   useEffect(() => {
     const onMe = (me: Me) => queryClient.setQueryData(['me'], me);
@@ -78,6 +79,21 @@ export default function RootLayout() {
             {/* device spike (M0) works without an account or an API */}
             <Stack.Screen name="spike" />
           </Stack>
+          {/* otherwise scrolled text runs through the clock and the battery (navigation is black up there and doesn't scroll) */}
+          {!navigating && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: insets.top,
+                backgroundColor: colors.bg,
+              }}
+              testID="status-bar-strip"
+            />
+          )}
         </View>
       </ApiProvider>
     </QueryClientProvider>
