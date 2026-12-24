@@ -304,6 +304,30 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **Only while the app is open.** Navigation with the screen off comes with background tracking in M5.
 - **M4b** (Neshan) has to settle: whether the service takes the rider's direction, so a new route doesn't start with a U-turn, and whether it gives roundabout exit numbers.
 
+**D-048: Recording a ride** (M5a, `packages/ride`, `apps/mobile/modules/ride-tracker`)
+- **Our own small native recorder, not `expo-location`.** On Android `expo-location` gets its positions from Google's location service, which many phones here don't have. The module uses Android's own GPS in a foreground service and adds no package. The iOS half is written but was **never compiled**.
+- **The recorder only appends lines to a text file**, one per GPS fix, pause and end. All numbers come from reading that file in the app. So a killed app loses nothing, and a restart gives the same numbers. PLAN had SQLite; a file needs no database in the service.
+- **Track points stay on the phone.** This answers the open storage question: no point goes to the server in M5, so `RideTrackPoint` stays empty. **Rides are not uploaded or backed up**: a lost phone or a sign-out loses them, and the app says so. Uploading can come with M6, if the owner wants it.
+- **Standing or moving** has two limits: moving starts above 2 m/s, standing below 1 m/s, and in between nothing changes. A parked bike therefore collects no distance from GPS drift.
+- **Auto-stop:** after more than 3 minutes of standing the ride ends at the moment the bike stopped. If it moves again within an hour, the same ride goes on without the break. After an hour it is saved by itself. Lost GPS is not standing.
+- **Gaps:** more than 15 seconds without a fix is counted as a straight line and reported on the saved ride. In the GPX it starts a new segment.
+- **Climb** uses average heights over 100 m and ignores rises under 10 m. Android's GPS height is above the ellipsoid, so absolute heights can be some metres off; the climb isn't affected.
+- **Accuracy** is tested on a simulated ride with GPS noise and one wild fix (`fixtures/make_reference.py`), not on a real recording: distance within 1 %, moving time and average within 2 %, top speed and climb within 8 %.
+- **Fuel of a ride** counts 15 °C, no wind and asphalt, because the real conditions aren't known afterwards. The screen says so.
+
+**D-049: GPX check.** The export is checked against `packages/ride/fixtures/gpx-1.1.xsd` with `xmllint`, in the unit tests and on the emulator. **That file is a transcription of GPX 1.1, not the official schema**, which couldn't be downloaded here. Saving the official `gpx.xsd` over it is the only step to use the original. As a second opinion, GDAL reads the same track back.
+
+**D-050: Fill-ups and the personal factor**
+- A fill-up is stored on the phone first and sent when there is a network, always with the same id.
+- It carries what the phone recorded since the fill-up before, also for a ride that is still going on. Kilometres without a recording count as mixed riding: 45 % main road, 30 % slower road, 25 % town. That mix is an estimate.
+- The rules are those of PLAN §4: two intervals and 300 km, factors outside 0.6 to 1.6 refused, pulled towards 1. Refused fill-ups stay in the list with the reason.
+
+**D-051: SOS**
+- The message has the coordinates in Latin digits, so they can be pasted into any map app. The screen shows them in Persian digits. There is no map link: it would make the SMS longer, and each extra part needs signal.
+- The app fills in the SMS and the rider sends it (D-010). It doesn't know whether it was sent and doesn't claim so.
+- The screen also has call buttons for 115 (emergency) and 112 (Red Crescent rescue). **Please confirm both numbers.**
+- The safety notice comes once, before the first use, and its limits are repeated on the SOS screen.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

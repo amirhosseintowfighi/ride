@@ -1,6 +1,6 @@
 # Native checks that Node tests can't give: RTL, Vazirmatn, MapLibre + local PMTiles, FTS5, restart
 # persistence, and the M2b screens with the real Gilan rectangle pack from the real API.
-# Independent emulators, so flakiness is visible: three for the screens, two for a simulated ride. See docs/manual-tests/M0.md.
+# Independent emulators, so flakiness is visible: three for the screens, two for navigation, two for recording a ride. See docs/manual-tests/M0.md.
 name: Android emulator
 on:
   workflow_dispatch:
@@ -10,6 +10,8 @@ on:
       - 'packages/shared/**'
       - 'packages/geo/**'
       - 'packages/nav/**'
+      - 'packages/ride/**'
+      - 'packages/models/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/android-emulator.yml'
 concurrency:
@@ -103,7 +105,7 @@ jobs:
       fail-fast: false
       matrix:
         # navigation replays a ride in real time, so it runs beside the screens, not after them
-        run: [screens-1, screens-2, screens-3, nav-1, nav-2]
+        run: [screens-1, screens-2, screens-3, nav-1, nav-2, ride-1, ride-2]
     services:
       postgres:
         image: postgis/postgis:16-3.4
@@ -143,7 +145,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
           df -h /
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick postgresql-client
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick postgresql-client libxml2-utils
       - run: cp .env.example .env && pnpm --filter @ride/api generate && apps/mobile/scripts/emulator-data.sh restore gilan-data
       - name: Enable KVM
         run: |

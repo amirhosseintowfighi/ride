@@ -1,7 +1,23 @@
 import { formatJalaliDate, formatNumberFa, t, type Me, type UserMotorcycle } from '@ride/shared';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BigButton } from './BigButton';
 import { colors, type } from './theme';
+
+export type HomePath =
+  | '/ride'
+  | '/sos'
+  | '/plan'
+  | '/map'
+  | '/trips'
+  | '/rides'
+  | '/fuel'
+  | '/packs'
+  | '/garage'
+  | '/profile'
+  | '/spike';
+
+export const bikeName = (b: UserMotorcycle) => b.nickname ?? `${b.model.make} ${b.model.model}`;
 
 interface Props {
   me: Me | null;
@@ -9,14 +25,11 @@ interface Props {
   /** signed in, but the API can't be reached right now (D-029) */
   offline: boolean;
   now?: Date;
-  onPlan: () => void;
-  onTrips: () => void;
-  onMap: () => void;
-  onPacks: () => void;
-  onGarage: () => void;
-  onProfile: () => void;
+  go: (path: HomePath) => void;
   onSignOut: () => void;
-  onOpenSpike: () => void;
+  /** recorded rides live only on this phone: signing out deletes them */
+  hasRides?: boolean;
+  recording?: boolean;
 }
 
 export function HomeScreen({
@@ -24,16 +37,21 @@ export function HomeScreen({
   bikes,
   offline,
   now = new Date(),
-  onPlan,
-  onTrips,
-  onMap,
-  onPacks,
-  onGarage,
-  onProfile,
+  go,
   onSignOut,
-  onOpenSpike,
+  hasRides = false,
+  recording = false,
 }: Props) {
   const bike = bikes[0];
+  const [leaving, setLeaving] = useState(false);
+  const secondary = (label: string, path: HomePath) => (
+    <BigButton
+      label={label}
+      variant="secondary"
+      onPress={() => go(path)}
+      testID={`open-${path.slice(1)}`}
+    />
+  );
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <Text style={type.huge}>{t('app.name')}</Text>
@@ -53,41 +71,41 @@ export function HomeScreen({
       {(!offline || bike) &&
         (bike ? (
           <Text style={type.body} testID="active-bike">
-            {bike.nickname ?? `${bike.model.make} ${bike.model.model}`} · باک{' '}
-            {formatNumberFa(bike.tankL, { fractionDigits: 1 })} لیتر
+            {bikeName(bike)} · باک {formatNumberFa(bike.tankL, { fractionDigits: 1 })} لیتر
           </Text>
         ) : (
           <Text style={[type.body, styles.muted]}>هنوز موتوری در گاراژ نیست.</Text>
         ))}
       <View style={styles.spacer} />
-      <BigButton label="برنامه‌ریزی سفر" onPress={onPlan} testID="open-plan" />
-      <BigButton label="نقشه" onPress={onMap} testID="open-map" />
-      <BigButton label="سفرهای من" variant="secondary" onPress={onTrips} testID="open-trips" />
       <BigButton
-        label="نقشه‌های آفلاین"
-        variant="secondary"
-        onPress={onPacks}
-        testID="open-packs"
+        label={recording ? 'سفر در حال ثبت' : 'ثبت سفر'}
+        onPress={() => go('/ride')}
+        testID="open-ride"
       />
+      <BigButton label="کمک" variant="danger" onPress={() => go('/sos')} testID="open-sos" />
+      <BigButton label="برنامه‌ریزی سفر" onPress={() => go('/plan')} testID="open-plan" />
+      <BigButton label="نقشه" onPress={() => go('/map')} testID="open-map" />
+      {secondary('سفرهای من', '/trips')}
+      {secondary('سفرهای ثبت‌شده', '/rides')}
+      {secondary('بنزین زدم', '/fuel')}
+      {secondary('نقشه‌های آفلاین', '/packs')}
+      {!offline && secondary('گاراژ', '/garage')}
+      {!offline && secondary('پروفایل و همراه‌های اضطراری', '/profile')}
+      {secondary('آزمون‌های دستگاه', '/spike')}
       {!offline && (
         <>
-          <BigButton label="گاراژ" variant="secondary" onPress={onGarage} testID="open-garage" />
+          {leaving && (
+            <Text style={type.body} testID="sign-out-warning">
+              سفرهای ثبت‌شده فقط روی همین گوشی‌اند و با خروج پاک می‌شوند.
+            </Text>
+          )}
           <BigButton
-            label="پروفایل و همراه‌های اضطراری"
+            label={leaving ? 'خروج و پاک شدن سفرها' : 'خروج از حساب'}
+            onPress={() => (hasRides && !leaving ? setLeaving(true) : onSignOut())}
             variant="secondary"
-            onPress={onProfile}
-            testID="open-profile"
+            testID="sign-out"
           />
         </>
-      )}
-      <BigButton
-        label="آزمون‌های دستگاه"
-        onPress={onOpenSpike}
-        variant="secondary"
-        testID="open-spike"
-      />
-      {!offline && (
-        <BigButton label="خروج از حساب" onPress={onSignOut} variant="secondary" testID="sign-out" />
       )}
     </ScrollView>
   );

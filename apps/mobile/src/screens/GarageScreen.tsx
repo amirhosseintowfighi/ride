@@ -32,7 +32,7 @@ export function GarageScreen({ onboarding }: { onboarding: boolean }) {
           <Text style={[type.body, { color: colors.muted }]}>
             باک {formatNumberFa(b.tankL, { fractionDigits: 1 })} لیتر
             {b.tankOverrideL !== null ? ' (غیر استاندارد)' : ''} · بار {formatNumberFa(b.luggageKg)}{' '}
-            کیلوگرم
+            کیلوگرم · {b.calibration.calibrated ? 'کالیبره شده' : 'کالیبره نشده'}
           </Text>
         </Pressable>
       ))}

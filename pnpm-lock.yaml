@@ -157,6 +157,9 @@ importers:
       '@ride/nav':
         specifier: workspace:*
         version: link:../../packages/nav
+      '@ride/ride':
+        specifier: workspace:*
+        version: link:../../packages/ride
       '@ride/shared':
         specifier: workspace:*
         version: link:../../packages/shared

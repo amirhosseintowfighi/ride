@@ -74,10 +74,12 @@ describe('launch and session', () => {
 
   it('offline → online: reconciles when the app returns to the foreground', async () => {
     const listeners: ((s: string) => void)[] = [];
-    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, fn) => {
+    // replaced, not spied on: restoring a spy would break the stand-in of the jest preset
+    const original = AppState.addEventListener;
+    AppState.addEventListener = ((_type, fn) => {
       listeners.push(fn as (s: string) => void);
-      return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
-    });
+      return { remove: jest.fn() };
+    }) as typeof AppState.addEventListener;
     try {
       let reachable = false;
       const api = fakeApi({
@@ -92,7 +94,7 @@ describe('launch and session', () => {
       expect(await screen.findByText('سلام سارا')).toBeTruthy();
       expect(screen.queryByTestId('offline-banner')).toBeNull();
     } finally {
-      spy.mockRestore();
+      AppState.addEventListener = original;
     }
   });
 });

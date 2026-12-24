@@ -1,4 +1,3 @@
-import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
 import { fuelRange, planFuelStops } from '@ride/models';
 import {
   formatJalaliDate,
@@ -11,13 +10,11 @@ import {
 } from '@ride/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useStore } from 'zustand';
-import { usePacks } from '../AppContext';
-import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
-import { activePack } from '../packs/store';
 import { colors, fonts, touch, type } from '../theme';
 import { Stepper } from '../ui';
+import { Fact } from '../ui/Fact';
 import { ElevationChart } from './ElevationChart';
+import { RouteMap } from './RouteMap';
 import {
   agoFa,
   ALERT_FA,
@@ -45,6 +42,7 @@ export function TripView({
     const curve = { distM: plan.profile.distM, cumHighL, startL, reserveL };
     return { range: fuelRange(curve), stops: planFuelStops({ ...curve, tankL, stations }) };
   }, [plan, startL]);
+  const line = useMemo(() => [plan.geometry], [plan.geometry]);
   const note = preferenceNoteFa(plan);
   const credits = planCreditsFa(plan);
   const { difficulty, elevation, weather } = plan;
@@ -53,7 +51,7 @@ export function TripView({
     <View style={styles.root} testID="trip-view">
       <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
 
-      <RouteMap geometry={plan.geometry} />
+      <RouteMap lines={line} />
 
       {onPick && plan.alternatives.length > 1 && (
         <View style={styles.row}>
@@ -257,69 +255,6 @@ function WeatherAge({ fetchedAt }: { fetchedAt: string }) {
   );
 }
 
-function RouteMap({ geometry }: { geometry: TripPlan['geometry'] }) {
-  const store = usePacks();
-  const installed = useStore(store, (s) => s.installed);
-  const reload = useStore(store, (s) => s.reload);
-  useEffect(reload, [reload]);
-  const first = geometry[0]!;
-  const pack = activePack({ installed, activeRegion: null }, { lon: first[0], lat: first[1] });
-  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null), [pack]);
-  const line = useMemo(
-    () => ({
-      type: 'Feature' as const,
-      properties: {},
-      geometry: { type: 'LineString' as const, coordinates: geometry },
-    }),
-    [geometry],
-  );
-  const bounds = useMemo(() => {
-    let [w, s, e, n] = [180, 90, -180, -90];
-    for (const [lon, lat] of geometry) {
-      w = Math.min(w, lon);
-      s = Math.min(s, lat);
-      e = Math.max(e, lon);
-      n = Math.max(n, lat);
-    }
-    return [w, s, e, n] as [number, number, number, number];
-  }, [geometry]);
-  return (
-    <View>
-      <Map style={styles.map} mapStyle={style} attribution={false} logo={false}>
-        <Camera
-          initialViewState={{ bounds, padding: { top: 24, right: 24, bottom: 24, left: 24 } }}
-        />
-        <GeoJSONSource id="route" data={line} testID="route-line">
-          <Layer
-            id="route-casing"
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#FFFFFF', 'line-width': 9 }}
-          />
-          <Layer
-            id="route-line"
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#1D4ED8', 'line-width': 5 }}
-          />
-        </GeoJSONSource>
-      </Map>
-      {pack && <Text style={styles.attribution}>{MAP_ATTRIBUTION}</Text>}
-    </View>
-  );
-}
-
-function Fact({ label, value, testID }: { label: string; value: string; testID: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={[type.body, styles.muted]}>{label}</Text>
-      <Text style={type.title} testID={testID}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
@@ -338,10 +273,8 @@ const styles = StyleSheet.create({
   bold: { ...type.body, fontFamily: fonts.bold, fontSize: 20 },
   warning: { ...note, backgroundColor: '#FEF3C7' },
   danger: { ...note, backgroundColor: '#FEE2E2', color: colors.danger },
-  map: { height: 260 },
   attribution: { ...type.body, fontSize: 12, color: colors.muted },
   row: { flexDirection: 'row', gap: 12 },
-  fact: { flex: 1 },
   alternative: {
     flex: 1,
     minHeight: touch.min,

@@ -45,3 +45,10 @@ jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => {}),
   createAudioPlaylist: jest.fn(),
 }));
+
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));
+jest.mock('expo-sms', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  sendSMSAsync: jest.fn(async () => ({ result: 'unknown' })),
+}));
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => '/tmp/card.png') }));

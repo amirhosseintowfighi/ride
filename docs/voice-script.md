@@ -1,6 +1,6 @@
 # Voice script
 
-**No recordings exist yet, and the app can't play them yet**: the player waits for a package approval (D-047). Until then the app shows every line as text, and reads it aloud only on phones that have a Persian text-to-speech voice.
+**No recordings exist yet, so the voice is unverified.** The player is built (`expo-audio`, D-047). Putting a file with the right name into `apps/mobile/assets/voice/` and building the app is the only step; no code changes. Until then the app shows every line as text, and reads it aloud only on phones that have a Persian text-to-speech voice.
 
 ## For the speaker
 - One file per row: 47 phrases and 38 number words. Say the words exactly as written, once.
