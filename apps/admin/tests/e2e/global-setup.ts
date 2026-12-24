@@ -31,11 +31,22 @@ export default function globalSetup() {
   }
   run('user:role', moderator, 'moderator');
   process.env.E2E_MODERATOR_PHONE = moderator;
-  for (const key of ['E2E_PLACES_MOD_PHONE', 'E2E_PLACES_MOD2_PHONE', 'E2E_ROUTES_MOD_PHONE']) {
+  for (const key of [
+    'E2E_PLACES_MOD_PHONE',
+    'E2E_PLACES_MOD2_PHONE',
+    'E2E_ROUTES_MOD_PHONE',
+    'E2E_HAZARD_MOD_PHONE',
+    'E2E_ANALYTICS_MOD_PHONE',
+  ]) {
     const p = phone();
     run('user:role', p, 'moderator');
     process.env[key] = p;
   }
+  const boss = phone();
+  run('user:role', boss, 'superadmin');
+  process.env.E2E_SUPERADMIN_PHONE = boss;
+  process.env.E2E_HAZARD_RIDER_PHONE = phone();
+  process.env.E2E_BANNED_RIDER_PHONE = phone();
   process.env.E2E_RIDER_PHONE = phone();
   process.env.E2E_ROUTES_RIDER_PHONE = phone();
   process.env.E2E_ROUTES_RIDER2_PHONE = phone();

@@ -11,9 +11,10 @@ export const PERMISSIONS = {
   'places:write': ['editor'],
   /** curated routes and their photos (M6a) */
   'routes:write': ['editor'],
-  /** approve/reject user content: place photos, reviews; hazards later */
+  /** approve/reject user content: place photos, reviews, hazards */
   'content:moderate': ['moderator'],
   'users:manage': [],
+  'audit:read': [],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

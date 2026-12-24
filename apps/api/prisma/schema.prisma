@@ -111,6 +111,11 @@ model User {
   auditLogs     AuditLog[]
   refreshTokens RefreshToken[]
   routesCreated Route[]
+  days          UserDay[]
+  rideTotals    RideTotal[]
+  routeStarts   RouteStart[]
+  offers        PremiumOffer[]
+  checkouts     Checkout[]
 }
 
 model OtpChallenge {
@@ -304,6 +309,8 @@ model Route {
   photos    RoutePhoto[]
   reviews   RouteReview[]
 
+  starts RouteStart[]
+
   @@index([status])
   @@index([geom], type: Gist)
 }
@@ -446,22 +453,25 @@ model FuelStation {
 // ───────────────────────────── hazards ─────────────────────────────
 
 model HazardReport {
-  id         String                                @id @db.Uuid // client-generated
-  type       HazardType
-  point      Unsupported("geometry(Point, 4326)")?
-  headingDeg Float?
-  audioKey   String?
-  reporterId String                                @db.Uuid
-  confirms   Int                                   @default(0)
-  denies     Int                                   @default(0)
-  moderation Moderation                            @default(pending) // visible immediately while pending (D-008)
-  createdAt  DateTime                              @default(now())
-  expiresAt  DateTime
+  id          String                                @id @db.Uuid // client-generated
+  type        HazardType
+  point       Unsupported("geometry(Point, 4326)")?
+  headingDeg  Float?
+  audioKey    String?
+  reporterId  String                                @db.Uuid
+  confirms    Int                                   @default(0)
+  denies      Int                                   @default(0)
+  moderation  Moderation                            @default(pending) // visible immediately while pending (D-008)
+  createdAt   DateTime                              @default(now())
+  expiresAt   DateTime
+  moderatedAt DateTime?
+  moderatedBy String?                               @db.Uuid
 
   reporter User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
   votes    HazardVote[]
 
   @@index([expiresAt])
+  @@index([reporterId])
   @@index([point], type: Gist)
 }
 
@@ -528,6 +538,68 @@ model Subscription {
   user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
+}
+
+enum CheckoutStatus {
+  open
+  paid
+  failed
+}
+
+model Checkout {
+  ref        String         @id
+  userId     String         @db.Uuid
+  plan       String
+  provider   String
+  amountRial Int
+  status     CheckoutStatus @default(open)
+  createdAt  DateTime       @default(now())
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────────────────────────── analytics (days are Tehran days) ─────────────────────────────
+
+model UserDay {
+  userId String   @db.Uuid
+  day    DateTime @db.Date
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+}
+
+/// totals only, from riders who agreed; no position (D-055)
+model RideTotal {
+  id        String   @db.Uuid // the phone's ride id
+  userId    String   @db.Uuid
+  day       DateTime @db.Date
+  distanceM Float
+  movingS   Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@index([day])
+}
+
+model RouteStart {
+  routeId String   @db.Uuid
+  userId  String   @db.Uuid
+  day     DateTime @db.Date
+  route   Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([routeId, userId, day])
+  @@index([day])
+}
+
+model PremiumOffer {
+  userId String   @db.Uuid
+  day    DateTime @db.Date
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
 }
 
 // ───────────────────────────── admin ─────────────────────────────

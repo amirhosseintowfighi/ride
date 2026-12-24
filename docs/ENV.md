@@ -21,7 +21,8 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `PAYMENT_PROVIDER` | `mock` | api | `mock` \| `zarinpal` (post-v1) |
 | `STORAGE_PROVIDER` | `local` | api | `local` \| `s3` (versitygw in dev, ArvanCloud in production; run `pnpm --filter @ride/api storage:init` once) |
 | `MOCK_WEATHER_SCENARIO` | `fair` | api | `fair` \| `windy` \| `storm` — demo the weather alert UI |
-| `MOCK_PAYMENT_MODE` | `succeed` | api | `succeed` \| `fail` |
+| `MOCK_PAYMENT_MODE` | `succeed` | api | `succeed` \| `fail`. `fail` also means «nothing is for sale»: the app then offers no premium |
+| `PREMIUM_MONTHLY_RIAL` | `0` | api | Price of a month of premium. `0` = not decided; a real payment provider then sells nothing |
 | `LOCAL_STORAGE_DIR` | `storage` | api | relative to `apps/api` |
 | `NESHAN_API_KEY` | empty | api, `providers:check` | **secret**, env only. The manual workflow "Providers check (live)" reads the repository secret of the same name; no other CI job uses it |
 | `KAVENEGAR_API_KEY` / `KAVENEGAR_OTP_TEMPLATE` | empty | api | secret / template name |

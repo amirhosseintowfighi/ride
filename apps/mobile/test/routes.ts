@@ -11,6 +11,7 @@ export const fakeRoute = (over: Partial<CuratedRoute> = {}): CuratedRoute => ({
   tags: ['mountain', 'curves'],
   seasons: ['autumn'],
   premium: false,
+  locked: false,
   source: 'seed',
   distanceM: 32_400,
   elevGainM: 900,

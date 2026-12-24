@@ -228,6 +228,12 @@ function Recording() {
         />
       )}
       <BigButton
+        variant="secondary"
+        label="گزارش خطر"
+        onPress={() => router.push('/hazard')}
+        testID="report-hazard"
+      />
+      <BigButton
         label={sure ? 'مطمئنی؟ پایان و ذخیره' : 'پایان سفر'}
         onPress={finish}
         testID="ride-finish"

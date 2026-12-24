@@ -68,6 +68,8 @@ export const curatedRouteSchema = z.object({
   ...summaryFields,
   minAltitudeM: z.number().nullable(),
   difficultyBreakdown: z.array(factor),
+  /** a premium route for someone without premium: `line` is empty then */
+  locked: z.boolean(),
   line: z.array(z.tuple([z.number(), z.number()])),
   photos: z.array(placePhotoPublicSchema),
 });

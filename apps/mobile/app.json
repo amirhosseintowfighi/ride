@@ -53,8 +53,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
+          "microphonePermission": "برای ضبط توضیح کوتاه تو درباره‌ی یک خطر، فقط وقتی خودت دکمه‌ی ضبط را می‌زنی.",
+          "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
       ],

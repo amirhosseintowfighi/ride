@@ -107,6 +107,15 @@ function Navigation({ trip }: { trip: SavedTrip }) {
             <Remaining s={s} />
             <View style={styles.row}>
               <MuteButton s={s} onPress={() => navigator.mute(!s.muted)} />
+              <Pressable
+                testID="report-hazard"
+                accessibilityRole="button"
+                accessibilityLabel="گزارش خطر"
+                onPress={() => router.push('/hazard')}
+                style={({ pressed }) => [styles.button, pressed && styles.dim]}
+              >
+                <Text style={styles.buttonText}>خطر</Text>
+              </Pressable>
               <EndButton onEnd={leave} />
             </View>
           </>
@@ -405,7 +414,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  buttonText: { ...type.body, fontFamily: fonts.bold, fontSize: 22 },
+  buttonText: { textAlign: 'center', ...type.body, fontFamily: fonts.bold, fontSize: 22 },
   on: { backgroundColor: colors.text, borderColor: colors.text },
   onText: white,
   sure: { backgroundColor: colors.danger, borderColor: colors.danger },

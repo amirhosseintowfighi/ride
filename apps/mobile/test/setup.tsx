@@ -17,9 +17,9 @@ jest.mock('@maplibre/maplibre-react-native', () => {
         {children}
       </View>
     ),
-    Camera: ({ ref }: { ref: unknown }) => {
+    Camera: ({ ref, ...p }: { ref: unknown }) => {
       useImperativeHandle(ref, () => ({ flyTo }));
-      return null;
+      return <View testID="camera" {...p} />;
     },
     GeoJSONSource: (p: object) => <View testID="pois" {...p} />,
     Layer: () => null,
@@ -44,6 +44,8 @@ jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => {}),
   createAudioPlaylist: jest.fn(),
+  IOSOutputFormat: {},
+  AudioQuality: {},
 }));
 
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));

@@ -3,15 +3,24 @@ import { t, toPersianDigits } from '@ride/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { apiForRender, isStaff } from '@/lib/session';
+import { ROLE_FA } from '@/lib/roles';
+import { apiForRender, isStaff, isSuperadmin } from '@/lib/session';
 import { logoutAction } from './actions';
 
-const ROLE_FA: Record<string, string> = {
-  superadmin: 'مدیر کل',
-  editor: 'ویراستار',
-  moderator: 'ناظر',
-  rider: 'موتورسوار',
-};
+const LINKS = [
+  ['/', 'وضعیت سرویس'],
+  ['/analytics', 'آمار'],
+  ['/catalog', 'کاتالوگ موتورسیکلت'],
+  ['/places', 'مکان‌ها'],
+  ['/routes', 'مسیرها'],
+  ['/moderation', 'بررسی عکس‌ها'],
+  ['/moderation/reviews', 'بررسی نظرها'],
+  ['/moderation/hazards', 'خطرها'],
+] as const;
+const SUPERADMIN_LINKS = [
+  ['/users', 'کاربران'],
+  ['/audit', 'سابقه‌ی کارها'],
+] as const;
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const me = await apiForRender<Me>('/me', '/');
@@ -20,26 +29,13 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   return (
     <div className="min-h-screen">
       <header className="border-b border-zinc-200 bg-white">
-        <nav className="mx-auto flex max-w-5xl items-center gap-6 px-6 py-3">
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3">
           <span className="font-bold">{t('app.name')}</span>
-          <Link href="/" className="text-sm hover:underline">
-            وضعیت سرویس
-          </Link>
-          <Link href="/catalog" className="text-sm hover:underline">
-            کاتالوگ موتورسیکلت
-          </Link>
-          <Link href="/places" className="text-sm hover:underline">
-            مکان‌ها
-          </Link>
-          <Link href="/routes" className="text-sm hover:underline">
-            مسیرها
-          </Link>
-          <Link href="/moderation" className="text-sm hover:underline">
-            بررسی عکس‌ها
-          </Link>
-          <Link href="/moderation/reviews" className="text-sm hover:underline">
-            بررسی نظرها
-          </Link>
+          {[...LINKS, ...(isSuperadmin(me) ? SUPERADMIN_LINKS : [])].map(([href, label]) => (
+            <Link key={href} href={href} className="text-sm hover:underline">
+              {label}
+            </Link>
+          ))}
           <span className="ms-auto text-sm text-zinc-500" data-testid="whoami">
             {me.displayName ?? (
               <span dir="ltr">{toPersianDigits(`0${me.phoneE164.slice(3)}`)}</span>

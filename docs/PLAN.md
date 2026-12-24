@@ -148,7 +148,7 @@ The max term stops one brutal feature from averaging away. The weights are an **
 | View saved trips, trip packs, POIs, fuel plan | ✅ |
 | Turn-by-turn along a pre-planned route | ✅ maneuvers + voice clips are in the pack |
 | Off-route handling | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
-| Ride recording, SOS | ✅ on the phone only (D-048); rides are not uploaded yet |
+| Ride recording, SOS | ✅ on the phone only (D-048); rides are not uploaded. Riders who agree send day, distance and time (D-055) |
 | Fuel log | ✅ waits on the phone, sent when online |
 | Hazard report | ✅ queued in outbox (M6) |
 | Weather | snapshot only, age shown |
@@ -226,6 +226,7 @@ Built as **M6a** (D-054). What needs a phone or a native reader is in `docs/manu
 - **Accept:** Playwright E2E covers publishing a route with photos, marking a place premium, and approving/rejecting a review. On the emulator, a rider rates a place and sees the rating appear only after approval.
 
 ### M6 — second half (was M7): hazards, user moderation, analytics, v1 sign-off
+Built as **M6b** (D-055). The walkthrough and the review of §10 are in `docs/manual-tests/M6.md`.
 - Hazards: big-icon picker + optional recorded voice note, map display, decay per type, confirm/deny by riders nearby. The checkpoint type stays behind a flag, off and not shipped.
 - Hazard moderation, suspend/ban users, audit log viewer.
 - Dashboard + analytics (DAU, rides, km, popular routes, subscription funnel from stub provider); premium gating via stub subscription.

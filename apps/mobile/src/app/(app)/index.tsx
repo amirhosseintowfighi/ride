@@ -50,6 +50,8 @@ export default function Home() {
         deps.trips.clear();
         deps.rides.clear();
         deps.fills.clear();
+        deps.hazards.clear();
+        deps.totals.clear();
         useDraft.getState().reset();
         qc.clear();
         setStatus('signedOut');

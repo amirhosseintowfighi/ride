@@ -14,6 +14,7 @@ import { fullRoute, routeSummaries } from '../curated/repo';
 import type { AppDeps } from '../deps';
 import { notFound, rateLimited } from '../lib/errors';
 import { newPhotoId, PHOTO_LIMITS, readPhoto, renditions } from '../places/photos';
+import { hasPremium } from '../premium/service';
 import {
   approvedReviews,
   deleteReview,
@@ -45,9 +46,14 @@ export const curatedRoutes =
     app.get(
       '/routes/:id',
       { schema: { tags: ['routes'], params: idParams, response: { 200: curatedRouteSchema } } },
-      async (req) =>
-        (await fullRoute(prisma, req.params.id, { status: 'published' })) ??
-        Promise.reject(notFound()),
+      async (req) => {
+        const r = await fullRoute(prisma, req.params.id, { status: 'published' });
+        if (!r) throw notFound();
+        if (!r.premium) return r;
+        // the page is open to all; the line itself is what premium buys
+        if (req.headers.authorization) await app.authenticate(req);
+        return (await hasPremium(prisma, req.auth)) ? r : { ...r, locked: true, line: [] };
+      },
     );
 
     app.get(

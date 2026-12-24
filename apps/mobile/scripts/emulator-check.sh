@@ -90,6 +90,7 @@ run_checks 2 3-after-restart rtl font fts map persist
 adb shell cmd connectivity airplane-mode disable
 . scripts/emulator-signin.sh
 . scripts/emulator-routes.sh
+. scripts/emulator-hazards.sh
 . scripts/emulator-screens.sh
 no_faults
 adb logcat -d >"$out/logcat.txt"
