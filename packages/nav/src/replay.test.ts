@@ -36,13 +36,20 @@ function straight(waypoints: LatLon[]): RouteInput {
 }
 
 /** `answerS`: how long the routing service takes; `bare`: a phone that reports only positions */
-function replay(track: number[][], online: boolean, answerS = 1, bare = false) {
+function replay(
+  track: number[][],
+  online: boolean,
+  answerS = 1,
+  bare = false,
+  clock: (i: number) => number | null = (i) => i * 1000, // null: this fix never arrives
+) {
   const s = new NavSession(straight(fixture.waypoints.map(point)));
   const motion = new Motion();
   const said: string[][] = [];
   let answer: { at: number; id: number; waypoints: LatLon[] } | null = null;
   track.forEach((p, i) => {
-    const t = i * 1000;
+    const t = clock(i);
+    if (t === null) return;
     if (answer && t >= answer.at) {
       said.push(...s.rerouted(answer.id, straight(answer.waypoints)).say.map((a) => a.clips));
       answer = null;
@@ -77,5 +84,23 @@ describe('the ride the emulator replays', () => {
     const { said, state } = replay(fixture.offline.track, false, 1, bare);
     expect(said).toEqual(fixture.offline.say);
     expect(state.phase).toBe('on_route');
+  });
+
+  // A real phone's fixes come a little early, late or not at all. A line that hangs on one second
+  // would make the emulator run fail by chance.
+  const uneven = [0, 40, -30, 60, 10, -20, 35];
+  it.each<[string, (i: number, n: number) => number | null]>([
+    ['uneven', (i) => i * 1000 + uneven[i % 7]!],
+    ['uneven the other way', (i) => i * 1000 - uneven[i % 7]!],
+    ['slowly drifting later', (i) => i * 1010],
+    ['every seventh missing', (i) => (i % 7 === 3 ? null : i * 1000)],
+    ['the last two missing', (i, n) => (i >= n - 2 ? null : i * 1000)],
+  ])('says the same when fixes are %s', (_, clock) => {
+    for (const leg of [fixture.online, fixture.offline]) {
+      const { said } = replay(leg.track, leg === fixture.online, 1, false, (i) =>
+        clock(i, leg.track.length),
+      );
+      expect(said).toEqual(leg.say);
+    }
   });
 });
