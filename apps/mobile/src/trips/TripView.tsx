@@ -13,6 +13,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, touch, type } from '../theme';
 import { Stepper } from '../ui';
 import { Fact } from '../ui/Fact';
+import { DifficultyFactors } from './DifficultyFactors';
 import { ElevationChart } from './ElevationChart';
 import { RouteMap } from './RouteMap';
 import {
@@ -20,7 +21,6 @@ import {
   ALERT_FA,
   durationFa,
   eighthsFa,
-  FACTOR_FA,
   kmFa,
   preferenceNoteFa,
   WARNING_FA,
@@ -85,18 +85,7 @@ export function TripView({
         <Text style={type.title} testID="trip-difficulty">
           {formatDecimalFa(difficulty.score)} از {formatNumberFa(10)}
         </Text>
-        {difficulty.breakdown.map((f) => (
-          <View key={f.key} style={styles.factor} testID={`factor-${f.key}`}>
-            <Text style={[type.body, styles.factorName]}>{FACTOR_FA[f.key] ?? f.key}</Text>
-            {f.sub === null ? (
-              <Text style={[type.body, styles.muted]}>نامشخص</Text>
-            ) : (
-              <View style={styles.bar}>
-                <View style={[styles.fill, { width: `${Math.round(f.sub * 100)}%` }]} />
-              </View>
-            )}
-          </View>
-        ))}
+        <DifficultyFactors factors={difficulty.breakdown} />
       </Section>
 
       {plan.droppedMotorway > 0 && (
@@ -285,9 +274,5 @@ const styles = StyleSheet.create({
   },
   picked: { borderColor: colors.primary },
   section: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: colors.border },
-  factor: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  factorName: { width: 130 },
-  bar: { flex: 1, height: 12, borderRadius: 6, backgroundColor: '#F4F4F5' },
-  fill: { height: 12, borderRadius: 6, backgroundColor: colors.primary },
   stop: { gap: 4, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ok },
 });

@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { toLatinDigits } from './digits';
 import { dataSourceSchema, IRAN_BBOX } from './geo';
 
+/** Average of the approved reviews; null = nobody has rated it yet, never a made-up number. */
+export const ratingSchema = z
+  .object({ avg: z.number().min(1).max(5), count: z.number().int().min(1) })
+  .nullable();
+export type Rating = z.infer<typeof ratingSchema>;
+
 export const moderationSchema = z.enum(['pending', 'approved', 'rejected']);
 /** matches the Prisma FuelType enum: regular = بنزین معمولی, super = بنزین سوپر */
 export const fuelTypeSchema = z.enum(['regular', 'super', 'cng', 'diesel']);
@@ -100,8 +106,14 @@ const placeBase = {
 };
 
 /** What riders get: approved photos only, no tested note. */
-export const placeSchema = z.object({ ...placeBase, photos: z.array(placePhotoPublicSchema) });
+export const placeSchema = z.object({
+  ...placeBase,
+  photos: z.array(placePhotoPublicSchema),
+  rating: ratingSchema,
+});
 export type Place = z.infer<typeof placeSchema>;
+
+export type Moderation = z.infer<typeof moderationSchema>;
 
 export const adminPlacePhotoSchema = placePhotoPublicSchema.extend({
   moderation: moderationSchema,

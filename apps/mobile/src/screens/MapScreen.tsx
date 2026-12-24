@@ -337,6 +337,7 @@ function PlaceCard({
   index: Index | null;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const place = hit.kind === 'place' ? hit.place : null;
   const phone = place?.phone;
   return (
@@ -355,6 +356,19 @@ function PlaceCard({
         </Text>
       )}
       {place?.openingHours && <Text style={type.body}>ساعت کار: {place.openingHours}</Text>}
+      {place && (
+        <BigButton
+          label="امتیاز و نظرها"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/reviews/[kind]/[id]',
+              params: { kind: 'places', id: place.id, name: hit.name },
+            })
+          }
+          testID="open-reviews"
+        />
+      )}
       {phone && (
         <BigButton
           label="تماس"

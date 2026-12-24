@@ -2,6 +2,7 @@ import {
   formatDecimalFa,
   formatNumberFa,
   type PlanWarning,
+  type Rating,
   type SavedTrip,
   type TripPlan,
 } from '@ride/shared';
@@ -28,6 +29,12 @@ export function eighthsFa(eighths: number): string {
   if (eighths <= 0) return 'خالی';
   return `${formatNumberFa(eighths)} از ${formatNumberFa(8)}`;
 }
+
+/** «۴٫۵ از ۵ · ۱۲ نظر» */
+export const ratingFa = (r: Rating | null) =>
+  r
+    ? `${formatDecimalFa(r.avg)} از ${formatNumberFa(5)} · ${formatNumberFa(r.count)} نظر`
+    : 'هنوز امتیازی ندارد';
 
 export function agoFa(iso: string, now = Date.now()): string {
   const h = Math.floor((now - new Date(iso).getTime()) / 3_600_000);

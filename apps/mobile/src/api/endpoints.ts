@@ -1,31 +1,42 @@
 import {
+  curatedRouteSchema,
+  curatedRouteSummarySchema,
   fuelLogsSchema,
   meSchema,
   motorcycleModelSchema,
+  myReviewSchema,
   otpRequestResponseSchema,
   geocodeAnswerSchema,
   packCatalogSchema,
   reroutedSchema,
+  reviewListSchema,
   savedTripSchema,
   tokenPairSchema,
   tripPlanSchema,
   tripSummarySchema,
   userMotorcycleSchema,
+  type CuratedRoute,
+  type CuratedRouteSummary,
   type EmergencyContact,
   type FuelLogBody,
   type FuelLogs,
   type Me,
   type MotorcycleModel,
   type GeocodeAnswer,
+  type MyReview,
   type OfflinePack,
   type PlanTripBody,
   type RerouteBody,
   type Rerouted,
+  type ReviewBody,
+  type ReviewKind,
+  type ReviewList,
   type SavedTrip,
   type TripPlan,
   type TripSummary,
   type UserMotorcycle,
 } from '@ride/shared';
+import type { File } from 'expo-file-system';
 import { z } from 'zod';
 import type { ApiClient } from './client';
 
@@ -120,6 +131,39 @@ export function createApi(c: ApiClient) {
     /** places the maps on the phone don't have */
     async geocode(q: string): Promise<GeocodeAnswer> {
       return geocodeAnswerSchema.parse(await c.request(`/geocode?q=${encodeURIComponent(q)}`));
+    },
+    async curatedRoutes(): Promise<CuratedRouteSummary[]> {
+      return z
+        .array(curatedRouteSummarySchema)
+        .parse(await c.request('/routes', {}, { auth: false }));
+    },
+    async curatedRoute(id: string): Promise<CuratedRoute> {
+      return curatedRouteSchema.parse(await c.request(`/routes/${id}`, {}, { auth: false }));
+    },
+    async reviews(kind: ReviewKind, id: string): Promise<ReviewList> {
+      return reviewListSchema.parse(await c.request(`/${kind}/${id}/reviews`, {}, { auth: false }));
+    },
+    async myReview(kind: ReviewKind, id: string): Promise<MyReview | null> {
+      return myReviewSchema.nullable().parse(await c.request(`/${kind}/${id}/review`));
+    },
+    async saveReview(kind: ReviewKind, id: string, body: ReviewBody): Promise<MyReview> {
+      return myReviewSchema.parse(
+        await c.request(`/${kind}/${id}/review`, { method: 'PUT', body: JSON.stringify(body) }),
+      );
+    },
+    async saveReviewPhoto(kind: ReviewKind, id: string, file: File): Promise<MyReview> {
+      const body = new FormData();
+      body.append('file', file as unknown as Blob); // expo's File is a Blob in all but its type
+      return myReviewSchema.parse(
+        await c.request(
+          `/${kind}/${id}/review/photo`,
+          { method: 'PUT', body },
+          { timeoutMs: 90_000 }, // a few megabytes over a mountain connection
+        ),
+      );
+    },
+    async deleteReview(kind: ReviewKind, id: string): Promise<void> {
+      await c.request(`/${kind}/${id}/review`, { method: 'DELETE' });
     },
     async trips(): Promise<TripSummary[]> {
       return z.array(tripSummarySchema).parse(await c.request('/trips'));

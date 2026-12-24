@@ -285,6 +285,10 @@ model Route {
   tags                String[]
   status              RouteStatus                                @default(draft)
   premium             Boolean                                    @default(false)
+  elevGainM           Float?
+  minAltitudeM        Float?
+  maxAltitudeM        Float?
+  maxGradePct         Float?
   difficultyAuto      Float?
   difficultyBreakdown Json?
   difficultyOverride  Float? // 1–10, admin manual override always wins
@@ -308,6 +312,12 @@ model RoutePhoto {
   id         String     @id @default(uuid()) @db.Uuid
   routeId    String     @db.Uuid
   storageKey String
+  thumbKey   String?
+  mediumKey  String?
+  width      Int?
+  height     Int?
+  bytes      Int?
+  uploadedBy String?    @db.Uuid
   caption    String?
   order      Int        @default(0)
   moderation Moderation @default(approved) // admin uploads
@@ -318,16 +328,18 @@ model RoutePhoto {
 }
 
 model RouteReview {
-  id          String     @id @default(uuid()) @db.Uuid
-  routeId     String     @db.Uuid
-  userId      String     @db.Uuid
-  stars       Int // 1–5, enforced by Zod + CHECK constraint
-  text        String?
-  photoKey    String?
-  moderation  Moderation @default(pending)
-  moderatedAt DateTime?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(uuid()) @db.Uuid
+  routeId      String     @db.Uuid
+  userId       String     @db.Uuid
+  stars        Int // 1–5, enforced by Zod + CHECK constraint
+  text         String?
+  photoKey     String?
+  moderation   Moderation @default(pending)
+  moderatedAt  DateTime?
+  moderatedBy  String?    @db.Uuid
+  rejectReason String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -403,16 +415,18 @@ model PlacePhoto {
 }
 
 model PlaceReview {
-  id          String     @id @default(uuid()) @db.Uuid
-  placeId     String     @db.Uuid
-  userId      String     @db.Uuid
-  stars       Int
-  text        String?
-  photoKey    String?
-  moderation  Moderation @default(pending)
-  moderatedAt DateTime?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(uuid()) @db.Uuid
+  placeId      String     @db.Uuid
+  userId       String     @db.Uuid
+  stars        Int
+  text         String?
+  photoKey     String?
+  moderation   Moderation @default(pending)
+  moderatedAt  DateTime?
+  moderatedBy  String?    @db.Uuid
+  rejectReason String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)

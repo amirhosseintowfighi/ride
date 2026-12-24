@@ -85,6 +85,8 @@ export class RideEngine {
   private phase: RidePhase = 'recording';
   private startedAt: number | null = null;
   private last: TrackPoint | null = null;
+  /** time of the newest good fix; a pause forgets `last`, but the ride still ended somewhere */
+  private lastT: number | null = null;
   private motion = new Motion();
   private clockMs = 0;
   private movingMs = 0;
@@ -135,6 +137,7 @@ export class RideEngine {
     else if (this.moving) this.whileMoving(p, dt, v);
     else this.whileStanding(last, p, dt, v);
     this.last = p;
+    this.lastT = p.t;
     this.settle(p.t);
   }
 
@@ -171,7 +174,7 @@ export class RideEngine {
     return {
       phase: this.phase,
       startedAt: this.startedAt,
-      endedAt: back ? stand.at.t : (last?.t ?? null),
+      endedAt: back ? stand.at.t : this.lastT,
       distanceM: this.distanceM,
       elapsedS: (back ? stand.clockMs : this.clockMs + running) / 1000,
       movingS,
@@ -196,6 +199,7 @@ export class RideEngine {
     this.motion = new Motion();
     this.motion.add({ ...p, speedMps: p.speed, headingDeg: p.heading, accuracyM: p.acc });
     this.last = p;
+    this.lastT = p.t;
     this.halt(p);
   }
 

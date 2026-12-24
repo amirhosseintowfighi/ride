@@ -49,7 +49,7 @@ import type { RouteResult } from '../providers/routing';
 import type { WeatherSample } from '../providers/weather';
 import { placesNearRoute, remotenessKm } from './nearRoute';
 
-const STEP_M = 50;
+export const STEP_M = 50;
 const MAX_STEPS = 20_000;
 const PROFILE_POINTS = 400;
 /** Less than this on a closed road is a matching error next to a motorway, not a route on it. */
@@ -67,7 +67,7 @@ export function namedMotorwayM({ maneuvers, distanceM }: RouteResult): number {
 }
 
 /** Bridges, tunnels and cliffs beside the road give the height model impossible grades. */
-const MAX_GRADE_PCT = 18;
+export const MAX_GRADE_PCT = 18;
 export const DEFAULT_RIDER_KG = 80;
 
 export type PlanInput = z.output<typeof planTripBodySchema>;
@@ -80,7 +80,7 @@ export interface PlanContext {
 }
 
 const unprocessable = (code: string) => new AppError(422, code);
-const round = (v: number, digits = 0) => {
+export const round = (v: number, digits = 0) => {
   const f = 10 ** digits;
   return Math.round(v * f) / f;
 };
@@ -103,7 +103,7 @@ interface Candidate extends Sampled {
 }
 
 /** Untagged main roads are paved in OSM practice; below that an untagged surface is unknown. */
-function surfaceOf(s: RoadSegmentAttributes): RoadStep['surface'] {
+export function surfaceOf(s: RoadSegmentAttributes): RoadStep['surface'] {
   if (s.surface !== 'unknown') return s.surface;
   return ['motorway', 'trunk', 'primary', 'secondary'].includes(s.highway) ? 'paved' : 'unknown';
 }
@@ -152,7 +152,7 @@ function candidate(
 }
 
 /** Elevation at every point of the route; null when the provider fails or knows less than half. */
-async function elevationAlong(
+export async function elevationAlong(
   providers: Providers,
   { points, distM }: Sampled,
 ): Promise<number[] | null> {

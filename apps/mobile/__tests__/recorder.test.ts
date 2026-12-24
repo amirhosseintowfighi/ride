@@ -66,6 +66,22 @@ describe('recording a ride', () => {
     expect(s.logs.size).toBe(0);
   });
 
+  it.each(['during a pause', 'right after going on, before the next fix'])(
+    'a ride that is ended %s is saved',
+    async (when) => {
+      const s = setup();
+      await s.store.getState().start(BIKE);
+      write(s, fixes(T0, 60));
+      jest.setSystemTime(T0 + 60_000);
+      await s.store.getState().pause();
+      if (when.startsWith('right')) await s.store.getState().resume();
+      const saved = await s.store.getState().finish();
+      expect(saved!.distanceM).toBeCloseTo(59 * 20, -2);
+      expect(s.disk.list()).toHaveLength(1);
+      expect(s.logs.size).toBe(1);
+    },
+  );
+
   it('pause and resume go to the service; the pause shows at once', async () => {
     const s = setup();
     await s.store.getState().start(BIKE);

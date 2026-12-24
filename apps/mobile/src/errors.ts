@@ -37,6 +37,12 @@ export function errorFa(e: unknown): string {
         return 'این مسیر قدیمی شده. دوباره بسازش، بعد ذخیره کن.';
       case 'too_many_trips':
         return 'سفرهای ذخیره‌شده زیاد شده. یکی را حذف کن.';
+      case 'photo_too_large':
+        return 'عکس خیلی بزرگ است (حداکثر ۱۰ مگابایت).';
+      case 'unsupported_image':
+        return 'این عکس باز نشد. JPEG یا PNG انتخاب کن.';
+      case 'not_found':
+        return 'پیدا نشد. شاید برداشته شده باشد.';
       case 'validation_error':
         return 'یکی از مقادیر نامعتبر است.';
     }

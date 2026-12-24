@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { API_URL } from '../../playwright.e2e.config';
 import { login } from './support/login';
-
-// 64×64 solid PNG generated for the test (not a real place photo)
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsItjRCMaywi+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELgsA5oFL7wUmagAAAABJRU5ErkJggg==',
-  'base64',
-);
+import { PNG } from './support/png';
 
 async function createPlace(page: Page, name: string) {
   await page.goto('/places/new');

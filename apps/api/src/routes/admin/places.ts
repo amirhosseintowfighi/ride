@@ -18,11 +18,11 @@ import type { Prisma } from '../../generated/prisma/client';
 import { enqueue } from '../../jobs/queue';
 import { AppError, conflict, notFound } from '../../lib/errors';
 import {
-  normaliseUpload,
   newPhotoId,
-  PHOTO_MAX_BYTES,
+  PHOTO_LIMITS,
   PHOTO_THUMBNAILS_JOB,
   photoKeys,
+  readPhoto,
 } from '../../places/photos';
 import {
   adminPhoto,
@@ -47,9 +47,7 @@ export const adminPlaceRoutes =
     const canWrite = requirePermission('places:write');
     const canModerate = requirePermission('content:moderate');
 
-    await app.register(multipart, {
-      limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 2, fieldSize: 1000 },
-    });
+    await app.register(multipart, PHOTO_LIMITS);
 
     // ── categories ──
     app.get(
@@ -294,21 +292,7 @@ export const adminPlaceRoutes =
       async (req, reply) => {
         const place = await prisma.place.findUnique({ where: { id: req.params.id } });
         if (!place) throw notFound();
-        let file: Buffer | null = null;
-        let caption: string | null = null;
-        try {
-          for await (const part of req.parts()) {
-            if (part.type === 'file' && part.fieldname === 'file') file = await part.toBuffer();
-            else if (part.type === 'field' && part.fieldname === 'caption')
-              caption = String(part.value).trim().slice(0, 200) || null;
-          }
-        } catch (e) {
-          if ((e as { code?: string }).code === 'FST_REQ_FILE_TOO_LARGE')
-            throw new AppError(413, 'photo_too_large');
-          throw new AppError(400, 'invalid_multipart');
-        }
-        if (!file) throw new AppError(400, 'file_required');
-        const img = await normaliseUpload(file);
+        const img = await readPhoto(req);
         const id = newPhotoId();
         const keys = photoKeys(place.id, id);
         await storage.put(keys.original, img.jpeg, 'image/jpeg');
@@ -322,7 +306,7 @@ export const adminPlaceRoutes =
                 width: img.width,
                 height: img.height,
                 bytes: img.jpeg.length,
-                caption,
+                caption: img.caption,
                 uploadedBy: req.auth!.userId,
               },
             });

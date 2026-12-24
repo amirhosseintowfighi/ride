@@ -21,6 +21,9 @@ export default function globalSetup() {
     'E2E_PLACES_EDITOR_PHONE',
     'E2E_PLACES_EDITOR2_PHONE',
     'E2E_PLACES_EDITOR3_PHONE',
+    'E2E_ROUTES_EDITOR_PHONE',
+    'E2E_ROUTES_EDITOR2_PHONE',
+    'E2E_ROUTES_EDITOR3_PHONE',
   ]) {
     const p = phone();
     run('user:role', p, 'editor');
@@ -28,10 +31,12 @@ export default function globalSetup() {
   }
   run('user:role', moderator, 'moderator');
   process.env.E2E_MODERATOR_PHONE = moderator;
-  for (const key of ['E2E_PLACES_MOD_PHONE', 'E2E_PLACES_MOD2_PHONE']) {
+  for (const key of ['E2E_PLACES_MOD_PHONE', 'E2E_PLACES_MOD2_PHONE', 'E2E_ROUTES_MOD_PHONE']) {
     const p = phone();
     run('user:role', p, 'moderator');
     process.env[key] = p;
   }
   process.env.E2E_RIDER_PHONE = phone();
+  process.env.E2E_ROUTES_RIDER_PHONE = phone();
+  process.env.E2E_ROUTES_RIDER2_PHONE = phone();
 }

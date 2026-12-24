@@ -50,6 +50,13 @@ pnpm --filter @ride/api seed:verify
 ```
 It fetches every seeded `osmId` from `api.openstreetmap.org` in 3 batched, read-only requests and checks that each element exists, that its name and category (`ride.lua` rules) match, and that each node is within 25 m. It exits 1 on any mismatch. Behind an HTTPS proxy, set `NODE_USE_ENV_PROXY=1` (Node's `fetch` ignores `HTTPS_PROXY` otherwise). Last result: 85/85 after correcting 4 names (D-037).
 
+## Rebuild the seeded routes
+Only needed after a change in `apps/api/scripts/seed-route-specs.ts`. It downloads parts of a Protomaps build and AWS Terrain Tiles, takes about a minute, and writes `apps/api/src/seed/routes.json` (rules in D-054):
+```bash
+PMTILES_BIN=go-pmtiles pnpm --filter @ride/api seed:routes
+```
+Look at every line on a map before you commit it, for example in the admin's route editor.
+
 ## 2. Offline packs (one per province)
 ```bash
 pnpm --filter @ride/api pack:build -- --region ir-01 --build 20261220 --maxzoom 14

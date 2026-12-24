@@ -21,6 +21,7 @@
     "dev:reset-rate-limits": "tsx scripts/reset-rate-limits.ts",
     "storage:init": "tsx scripts/storage-init.ts",
     "pack:build": "tsx scripts/build-pack.ts",
+    "seed:routes": "tsx scripts/build-seed-routes.ts && prettier --write src/seed/routes.json",
     "seed:verify": "tsx ../../data/osm/verify-seed.mts"
   },
   "dependencies": {

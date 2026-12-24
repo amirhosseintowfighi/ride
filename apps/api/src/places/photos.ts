@@ -1,4 +1,6 @@
+import '@fastify/multipart';
 import { randomUUID } from 'node:crypto';
+import type { FastifyRequest } from 'fastify';
 import sharp, { type Metadata } from 'sharp';
 import { z } from 'zod';
 import type { PrismaClient } from '../generated/prisma/client';
@@ -29,17 +31,22 @@ export async function normaliseUpload(
     throw new AppError(415, 'unsupported_image');
   }
   if (!meta.format || !ACCEPTED.has(meta.format)) throw new AppError(415, 'unsupported_image');
-  const { data, info } = await sharp(input, { limitInputPixels: 60_000_000 })
-    .rotate()
-    .resize({
-      width: PHOTO_MAX_EDGE,
-      height: PHOTO_MAX_EDGE,
-      fit: 'inside',
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 85, mozjpeg: true })
-    .toBuffer({ resolveWithObject: true });
-  return { jpeg: data, width: info.width, height: info.height };
+  try {
+    const { data, info } = await sharp(input, { limitInputPixels: 60_000_000 })
+      .rotate()
+      .resize({
+        width: PHOTO_MAX_EDGE,
+        height: PHOTO_MAX_EDGE,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 85, mozjpeg: true })
+      .toBuffer({ resolveWithObject: true });
+    return { jpeg: data, width: info.width, height: info.height };
+  } catch {
+    // the header was fine, the picture isn't
+    throw new AppError(415, 'unsupported_image');
+  }
 }
 
 export const photoKeys = (placeId: string, photoId: string) => ({
@@ -47,6 +54,40 @@ export const photoKeys = (placeId: string, photoId: string) => ({
   thumb: `places/${placeId}/${photoId}/thumb.webp`,
   medium: `places/${placeId}/${photoId}/medium.webp`,
 });
+
+/** Small and medium pictures for the apps. */
+export async function renditions(original: Buffer): Promise<{ thumb: Buffer; medium: Buffer }> {
+  const render = (edge: number) =>
+    sharp(original)
+      .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
+  const [thumb, medium] = await Promise.all([render(THUMB_EDGE), render(MEDIUM_EDGE)]);
+  return { thumb, medium };
+}
+
+/** The one photo (and its caption) of a multipart request, cleaned. */
+export async function readPhoto(req: FastifyRequest) {
+  let file: Buffer | null = null;
+  let caption: string | null = null;
+  try {
+    for await (const part of req.parts()) {
+      if (part.type === 'file' && part.fieldname === 'file') file = await part.toBuffer();
+      else if (part.type === 'field' && part.fieldname === 'caption')
+        caption = String(part.value).trim().slice(0, 200) || null;
+    }
+  } catch (e) {
+    if ((e as { code?: string }).code === 'FST_REQ_FILE_TOO_LARGE')
+      throw new AppError(413, 'photo_too_large');
+    throw new AppError(400, 'invalid_multipart');
+  }
+  if (!file) throw new AppError(400, 'file_required');
+  return { ...(await normaliseUpload(file)), caption };
+}
+
+export const PHOTO_LIMITS = {
+  limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 2, fieldSize: 1000 },
+};
 
 export const newPhotoId = () => randomUUID();
 
@@ -59,13 +100,9 @@ export function thumbnailsJob(prisma: PrismaClient, storage: StorageProvider): J
     const original = await storage.get(photo.storageKey);
     if (!original) throw new Error(`original missing: ${photo.storageKey}`);
     const keys = photoKeys(photo.placeId, photo.id);
-    const render = (edge: number) =>
-      sharp(original)
-        .resize({ width: edge, height: edge, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toBuffer();
-    await storage.put(keys.thumb, await render(THUMB_EDGE), 'image/webp');
-    await storage.put(keys.medium, await render(MEDIUM_EDGE), 'image/webp');
+    const { thumb, medium } = await renditions(original);
+    await storage.put(keys.thumb, thumb, 'image/webp');
+    await storage.put(keys.medium, medium, 'image/webp');
     await prisma.placePhoto.update({
       where: { id: photo.id },
       data: { thumbKey: keys.thumb, mediumKey: keys.medium },

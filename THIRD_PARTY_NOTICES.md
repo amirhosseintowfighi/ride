@@ -6,11 +6,13 @@
 **Vazirmatn**: Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn). SIL Open Font License 1.1, full text in `apps/mobile/assets/fonts/OFL.txt` and `apps/admin/src/fonts/OFL.txt`. The map glyphs in `apps/mobile/assets/map/glyphs/` are generated from it and stay under the same licence.
 
 ## Map data
-- **OpenStreetMap**: © OpenStreetMap contributors, Open Database License 1.0 (https://www.openstreetmap.org/copyright, https://opendatacommons.org/licenses/odbl/1-0/). It covers the places in `data/osm/`, the seeded places, the offline packs and the map tiles. Data derived from it stays under the ODbL.
+- **OpenStreetMap**: © OpenStreetMap contributors, Open Database License 1.0 (https://www.openstreetmap.org/copyright, https://opendatacommons.org/licenses/odbl/1-0/). It covers the places in `data/osm/`, the seeded places and routes, the offline packs and the map tiles. Data derived from it stays under the ODbL.
 - **Protomaps basemaps** (https://protomaps.com, https://github.com/protomaps/basemaps): the map tiles are cut from Protomaps' daily builds, which are made from OpenStreetMap data (ODbL) and Natural Earth (public domain). The Protomaps basemaps code is under the BSD 3-Clause License.
 
 ## Weather and elevation
 **Open-Meteo** (https://open-meteo.com), CC BY 4.0. Its elevation comes from the Copernicus DEM (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA). Used only when these providers are switched on.
+
+**Terrain Tiles** on AWS Open Data (https://registry.opendata.aws/terrain-tiles/), made by Mapzen. The heights of the seeded routes come from it. For Iran it is built from public data: SRTM and GMTED2010 (courtesy of the U.S. Geological Survey) and ETOPO1 (U.S. National Oceanic and Atmospheric Administration). Full list: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 
 ## Main runtime libraries
 | Library | Licence |
@@ -18,6 +20,8 @@
 | React, React Native, Expo and its modules | MIT |
 | MapLibre React Native | MIT |
 | MapLibre Native | BSD 2-Clause |
+| MapLibre GL JS, PMTiles (admin map) | BSD 3-Clause |
+| Terra Draw and its MapLibre adapter (admin map) | MIT |
 | op-sqlite (SQLite itself is public domain) | MIT |
 | zustand, TanStack Query, react-native-svg, react-native-view-shot, jalaali-js, Zod | MIT |
 | Next.js | MIT |

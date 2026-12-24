@@ -6,6 +6,8 @@ export interface DraftPoint extends LatLon {
 }
 interface Draft {
   points: DraftPoint[];
+  /** the curated route these points came from; gone once the points change */
+  title: string | null;
   preferCurvy: boolean;
   unpaved: 'any' | 'avoid' | 'prefer';
   avoidHighways: boolean;
@@ -20,6 +22,7 @@ interface Draft {
 }
 const EMPTY: Draft = {
   points: [],
+  title: null,
   preferCurvy: false,
   unpaved: 'any',
   avoidHighways: false,
@@ -34,12 +37,12 @@ const EMPTY: Draft = {
 export const useDraft = create<
   Draft & {
     set(patch: Partial<Draft>): void;
-    setPoints(points: DraftPoint[]): void;
+    setPoints(points: DraftPoint[], title?: string): void;
     reset(): void;
   }
 >((set) => ({
   ...EMPTY,
   set: (patch) => set(patch),
-  setPoints: (points) => set({ points, plan: null }),
+  setPoints: (points, title) => set({ points, title: title ?? null, plan: null }),
   reset: () => set(EMPTY),
 }));

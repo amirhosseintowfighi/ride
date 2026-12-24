@@ -17,6 +17,7 @@ import { MockNotificationProvider } from './providers/notification';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { catalogRoutes } from './routes/catalog';
+import { curatedRoutes } from './routes/curated';
 import { devRoutes } from './routes/dev';
 import { fuelLogRoutes } from './routes/fuelLogs';
 import { garageRoutes } from './routes/garage';
@@ -103,6 +104,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(fuelLogRoutes(deps));
   await app.register(catalogRoutes(deps));
   await app.register(placeRoutes(deps));
+  await app.register(curatedRoutes(deps));
   await app.register(packRoutes(deps));
   await app.register(tripRoutes(deps));
   await app.register(geocodeRoutes(deps));

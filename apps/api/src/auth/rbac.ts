@@ -9,7 +9,9 @@ export const PERMISSIONS = {
   'catalog:write': ['editor'],
   /** places, place categories, place photo uploads (M2a) */
   'places:write': ['editor'],
-  /** approve/reject user content: place photos (M2a); reviews, hazards later */
+  /** curated routes and their photos (M6a) */
+  'routes:write': ['editor'],
+  /** approve/reject user content: place photos, reviews; hazards later */
   'content:moderate': ['moderator'],
   'users:manage': [],
 } as const satisfies Record<string, readonly Role[]>;

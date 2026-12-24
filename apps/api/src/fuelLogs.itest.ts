@@ -31,7 +31,9 @@ beforeAll(async () => {
 afterAll(() => h.close());
 beforeEach(async () => {
   rider = await h.as('rider');
-  const model = await h.deps.prisma.motorcycleModel.findFirstOrThrow({ where: { source: 'seed' } });
+  const model = await h.deps.prisma.motorcycleModel.findFirstOrThrow({
+    where: { source: 'seed', model: 'R 1250 GS' },
+  });
   const r = await h.app.inject({
     method: 'POST',
     url: '/me/motorcycles',

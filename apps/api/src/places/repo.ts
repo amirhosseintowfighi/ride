@@ -6,6 +6,7 @@ import type {
   UpdatePlaceBody,
 } from '@ride/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
+import { ratings } from '../reviews/repo';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -94,9 +95,11 @@ async function load(db: Db, where: Prisma.PlaceWhereInput, ids?: string[]) {
 
 /** Rider view: approved photos only; the tested note is NEVER included. */
 export async function publicPlaces(db: Db, ids: string[]): Promise<Place[]> {
+  const rated = await ratings(db, 'places', ids);
   return (await load(db, { id: { in: ids } }, ids)).map(({ r, c }) => ({
     ...base(r, c),
     photos: r.photos.filter((p) => p.moderation === 'approved').map(publicPhoto),
+    rating: rated.get(r.id) ?? null,
   }));
 }
 

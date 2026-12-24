@@ -108,5 +108,6 @@ export function isStaff(me: Pick<Me, 'role'>): boolean {
 export const canWriteCatalog = (me: Pick<Me, 'role'>) =>
   me.role === 'editor' || me.role === 'superadmin';
 export const canWritePlaces = canWriteCatalog;
+export const canWriteRoutes = canWriteCatalog;
 export const canModerate = (me: Pick<Me, 'role'>) =>
   me.role === 'moderator' || me.role === 'superadmin';

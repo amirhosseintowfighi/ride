@@ -13,11 +13,16 @@
     "test:e2e": "playwright test --config playwright.e2e.config.ts --trace off"
   },
   "dependencies": {
+    "@ride/geo": "workspace:*",
     "@ride/shared": "workspace:*",
+    "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",
+    "pmtiles": "^4.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "terra-draw": "^1.41.0",
+    "terra-draw-maplibre-gl-adapter": "^1.5.0",
     "vazirmatn": "^33.0.3",
     "zod": "^4.6.7"
   },
