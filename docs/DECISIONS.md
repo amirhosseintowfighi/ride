@@ -341,6 +341,18 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **The APK is built once** per set of native inputs and reused by later runs of any branch, as an artifact named after their hash. Only artifacts of this repository are accepted, because a fork could plant its own.
 - Pull requests from this repository are checked by the push of their branch. Forks get the normal checks, not the emulators.
 
+**D-054: Curated routes and reviews (M6a)** (2026-12-24)
+- **Seed routes are real roads.** `apps/api/scripts/build-seed-routes.ts` follows OpenStreetMap roads (from the Protomaps tiles) between real towns. Motorways are excluded and one-way roads respected. A town in between only decides which road to take. If the road passes within 2 km of it, the line does not go to its centre, because that gave U-turns on divided roads. The result is `src/seed/routes.json`; seeding needs no network.
+- **Left out: Shemshak–Dizin.** The top of that pass is a dirt track in OpenStreetMap. Ten routes remain. They have **no photos** and the app says that the team has not ridden them. The summaries name only towns and roads, nothing about the condition of a road.
+- **Heights** come from AWS Terrain Tiles (public, no key), averaged and interpolated through tunnels and over bridges. For a line drawn or imported in the admin, the API asks the configured elevation provider. **Mock heights are never used**: the climb is then unknown, and the difficulty is computed without it.
+- **Difficulty without season:** a curated route is not tied to a date, so season and weather are left out of its number. An editor can override the number; the app shows both.
+- **Every change of a review goes back to the queue**, also after an approval, or an approved text could be swapped. A moderator's decision is valid only for the version they read. A refusal needs a reason, which the rider sees.
+- **Public reviews show the display name or nothing**, never a phone number. One review per rider and subject.
+- **«این مسیر را برو» hands ten points to the planner**, which finds its own road between them, so the plan can differ a little. The app says so.
+- **The admin map** shows the tiles of our own offline packs through the admin server. Outside a pack the background is plain, and the page says which area has a map. Town names are drawn by the browser, so no font server and no RTL plugin.
+- **Place ids are derived from the OSM id**, so a place in a downloaded pack is the same place on any server.
+- **Found on the way: a ride ended while paused was deleted.** So was one ended right after going on, before the next GPS fix. The end time came from a fix that the pause had cleared, and a ride without an end counted as «no movement». On `main` since M5a, fixed in M6a with tests.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

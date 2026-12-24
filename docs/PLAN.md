@@ -218,6 +218,7 @@ Split (owner, 2026-12-24): **M5a** is everything a container and the emulator ca
 **After M5** the v1 surface is complete except M4b (real Neshan routing), the live verifications, and M6, which is still the last v1 milestone (owner, 2026-12-24): curated routes, reviews, hazards, moderation and analytics. The two sections below are its two halves; the second was called M7 before.
 
 ### M6 — first half: curated routes & reviews
+Built as **M6a** (D-054). What needs a phone or a native reader is in `docs/manual-tests/M6.md`.
 - Admin route editor (MapLibre GL JS + draw tool): draw or import GPX, photos, tags, auto difficulty + override, premium, draft/published. Seed ≥10 routes.
 - Mobile: curated route list/detail with photos, difficulty (official + auto), reviews, "ride this route" → trip planner.
 - Reviews (1–5, text, optional photo) on routes and places, pending moderation, visible after approval.

@@ -104,5 +104,5 @@ docs/           plan, decisions, env reference, manual device checklists
 ```
 
 ## Data and licences
-- Map data © OpenStreetMap contributors, ODbL. `pnpm db:seed` loads 85 real OSM places (D-037). Basemap tiles from Protomaps builds. Pipeline: `data/README.md`.
+- Map data © OpenStreetMap contributors, ODbL. `pnpm db:seed` loads 85 real OSM places (D-037) and ten curated routes along OSM roads (D-054). Basemap tiles from Protomaps builds. Pipeline: `data/README.md`.
 - Vazirmatn font © Saber Rastikerdar, SIL OFL 1.1 (`apps/*/…/OFL.txt`).

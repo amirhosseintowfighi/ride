@@ -3,7 +3,7 @@
 # up only after the approval. Sourced by emulator-check.sh after emulator-signin.sh.
 api=http://localhost:4000
 staff_phone=09120000003
-(cd ../api && npx tsx --env-file=../../.env scripts/set-role.ts "$staff_phone" admin) || fail "no staff account"
+(cd ../api && npx tsx --env-file=../../.env scripts/set-role.ts "$staff_phone" superadmin) || fail "no staff account"
 post() { curl -sf -H 'content-type: application/json' "$@"; }
 post "$api/auth/otp/request" -d "{\"phone\":\"+98${staff_phone:1}\"}" >/dev/null || fail "staff OTP"
 code="$(grep -oE "OTP for \+98${staff_phone:1}: [0-9]{6}" "$out/api.txt" | tail -1 | grep -oE '[0-9]{6}$')"

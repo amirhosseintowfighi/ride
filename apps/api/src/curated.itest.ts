@@ -105,7 +105,10 @@ describe('curated routes', () => {
 
     expect((await publish(r.id, 'archived')).statusCode).toBe(200);
     expect((await call('GET', `/routes/${r.id}`)).statusCode).toBe(404);
-    const audit = await h.deps.prisma.auditLog.findMany({ where: { entityId: r.id } });
+    const audit = await h.deps.prisma.auditLog.findMany({
+      where: { entityId: r.id },
+      orderBy: { id: 'asc' },
+    });
     expect(audit.map((a) => a.action)).toEqual([
       'route.create',
       'route.update',

@@ -158,6 +158,14 @@ describe('gaps, pauses and bad fixes', () => {
     expect(s.gapM).toBeCloseTo(2000, -1);
     expect(s.segments).toHaveLength(2);
   });
+  it('ended during a pause, or right after it: the end is the last fix before the pause', () => {
+    const e = run(ride(0, 0, 100, 20));
+    e.pause(T0 + 103_000);
+    expect(e.stats().endedAt).toBe(T0 + 100_000);
+    e.resume(T0 + 200_000); // and no new fix yet
+    expect(e.stats().endedAt).toBe(T0 + 100_000);
+  });
+
   it('a manual pause counts nothing, not even a ride on the ferry', () => {
     const e = run([at(0, 0), ...ride(0, 0, 100, 20)]);
     e.pause(T0 + 100_000);
