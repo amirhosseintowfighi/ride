@@ -40,7 +40,6 @@ export default async function EditRoutePage({ params }: { params: Promise<{ id: 
         {canWrite && <StatusButtons id={id} status={route.status} />}
       </div>
       <LineEditor
-        key={route.updatedAt}
         route={route}
         readOnly={!canWrite}
         basemaps={packs.map((p) => ({

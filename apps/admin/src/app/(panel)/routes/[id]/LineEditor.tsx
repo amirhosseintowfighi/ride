@@ -25,15 +25,24 @@ export function LineEditor({
   basemaps: Basemap[];
   readOnly: boolean;
 }) {
-  const [line, setLine] = useState<Line>(route.line);
+  /** the line that is not saved yet; it outlives a save of the title or the photos */
+  const [unsaved, setUnsaved] = useState<Line | null>(null);
+  const line = unsaved ?? route.line;
   const [mode, setMode] = useState<MapMode>('view');
   const [state, setState] = useState<RouteFormState>({});
   const [saving, startSaving] = useTransition();
-  const changed = line !== route.line;
+  const changed = unsaved !== null;
 
   const change = (next: Line) => {
-    setLine(next);
+    setUnsaved(next);
     setState({});
+  };
+  const save = async () => {
+    const r = await saveLineAction(route.id, line);
+    startSaving(() => {
+      setState(r);
+      if (r.ok) setUnsaved(null);
+    });
   };
   const readFile = async (file: File | undefined) => {
     if (!file) return;
@@ -81,7 +90,7 @@ export function LineEditor({
             type="button"
             className="ms-auto"
             disabled={!changed || saving || line.length < 2}
-            onClick={() => startSaving(async () => setState(await saveLineAction(route.id, line)))}
+            onClick={() => startSaving(save)}
           >
             ذخیره‌ی خط مسیر
           </Button>
