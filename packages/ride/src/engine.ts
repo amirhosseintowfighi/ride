@@ -223,8 +223,8 @@ export class RideEngine {
     const away = haversineM(at, p);
     const left = away > Math.max(LEFT_M, 2 * (p.acc ?? 0));
     if (!left && this.fast < 2) return;
-    // a slow push took as long as walking takes
-    const ms = this.fast < 2 ? Math.min(p.t - at.t, away * 1000) : this.fastMs;
+    // a push took as long as walking takes, riding off as long as its speed needs
+    const ms = this.fast < 2 ? Math.min(p.t - at.t, (away * 1000) / Math.max(1, v)) : this.fastMs;
     if (this.phase === 'stopped') {
       this.phase = 'recording';
       this.clockMs = this.stand!.clockMs + ms;
