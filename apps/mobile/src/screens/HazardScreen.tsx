@@ -52,8 +52,7 @@ export function HazardScreen() {
       live = false;
       stop();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one watch for the life of the screen
-  }, [positions]);
+  }, [positions]); // one watch for the life of the screen
 
   if (report) return <Reported report={report} />;
   if (allowed === false)
