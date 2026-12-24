@@ -3,6 +3,7 @@ import { sentence } from '@ride/nav';
 import { formatTehranTime, t, type SavedTrip } from '@ride/shared';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,11 +93,12 @@ function Navigation({ trip }: { trip: SavedTrip }) {
   const { nav } = s;
   return (
     <View style={styles.root} testID="nav-screen">
+      <StatusBar style="light" />
       <View style={[styles.top, { paddingTop: insets.top + 8 }, panelColor(s)]}>
         <Panel s={s} />
       </View>
       <Strips s={s} />
-      <NavMap geometry={s.geometry} />
+      <NavMap geometry={s.geometry} located={nav.shown !== null} />
       <View style={styles.bottom}>
         {nav.phase === 'arrived' ? (
           <BigButton label="تمام" onPress={leave} testID="nav-done" />
@@ -222,19 +224,25 @@ function Strips({ s }: { s: NavigatorState }) {
   return (
     <>
       {s.warnings.includes('mock_geometry') && (
-        <Text style={styles.strip} testID="nav-mock">
-          مسیر نمایشی است، نه جاده‌ی واقعی. دنبالش نرو.
-        </Text>
+        <View style={styles.strip}>
+          <Text style={type.body} testID="nav-mock">
+            مسیر نمایشی است، نه جاده‌ی واقعی. دنبالش نرو.
+          </Text>
+        </View>
       )}
       {s.warnings.includes('motorway_unchecked') && (
-        <Text style={styles.strip} testID="nav-motorway">
-          شاید این مسیر از آزادراه بگذرد. تابلوها را ببین.
-        </Text>
+        <View style={styles.strip}>
+          <Text style={type.body} testID="nav-motorway">
+            شاید این مسیر از آزادراه بگذرد. تابلوها را ببین.
+          </Text>
+        </View>
       )}
       {s.nav.gpsLost && (
-        <Text style={styles.strip} accessibilityRole="alert" testID="nav-gps-lost">
-          موقعیت پیدا نیست. فاصله‌ها به‌روز نیست.
-        </Text>
+        <View style={styles.strip}>
+          <Text style={type.body} accessibilityRole="alert" testID="nav-gps-lost">
+            موقعیت پیدا نیست. فاصله‌ها به‌روز نیست.
+          </Text>
+        </View>
       )}
     </>
   );
@@ -304,7 +312,12 @@ function EndButton({ onEnd }: { onEnd: () => void }) {
   );
 }
 
-function NavMap({ geometry }: { geometry: NavigatorState['geometry'] }) {
+/**
+ * `located`: a position has come in. Asked to follow before that, MapLibre logs an error; and a camera
+ * that starts without following reports «not following», as if the rider had moved the map. So
+ * following starts with a new camera.
+ */
+function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; located: boolean }) {
   const store = usePacks();
   const installed = useStore(store, (s) => s.installed);
   const reload = useStore(store, (s) => s.reload);
@@ -324,13 +337,18 @@ function NavMap({ geometry }: { geometry: NavigatorState['geometry'] }) {
   return (
     <View style={styles.flex}>
       <Map style={styles.flex} mapStyle={style} attribution={false} logo={false}>
-        <Camera
-          initialViewState={{ center: [lon, lat], zoom: 15 }}
-          trackUserLocation={follow ? 'course' : undefined}
-          onTrackUserLocationChange={(e) => {
-            if (!e.nativeEvent.trackUserLocation) setFollow(false); // moved by hand
-          }}
-        />
+        {located ? (
+          <Camera
+            key="follow"
+            initialViewState={{ center: [lon, lat], zoom: 15 }}
+            trackUserLocation={follow ? 'course' : undefined}
+            onTrackUserLocationChange={(e) => {
+              if (!e.nativeEvent.trackUserLocation) setFollow(false); // moved by hand
+            }}
+          />
+        ) : (
+          <Camera key="start" initialViewState={{ center: [lon, lat], zoom: 15 }} />
+        )}
         <GeoJSONSource id="route" data={line} testID="nav-line">
           <Layer
             id="route-casing"
@@ -345,7 +363,7 @@ function NavMap({ geometry }: { geometry: NavigatorState['geometry'] }) {
             paint={{ 'line-color': '#1D4ED8', 'line-width': 10 }}
           />
         </GeoJSONSource>
-        <UserLocation heading />
+        {located && <UserLocation heading />}
       </Map>
       {!follow && (
         <Pressable
@@ -372,7 +390,7 @@ const styles = StyleSheet.create({
   action: { ...type.title, ...white, fontSize: 26 },
   small: { ...type.body, ...white, fontSize: 20 },
   then: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  strip: { ...type.body, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#FEF3C7' },
+  strip: { paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#FEF3C7' },
   bottom: { padding: 12, gap: 8, backgroundColor: colors.bg },
   row: { flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
   fact: { ...type.body, fontFamily: fonts.bold, fontSize: 20 },

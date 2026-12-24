@@ -118,6 +118,13 @@ describe('navigation screen', () => {
     expect(spoken).toEqual(['مسیریابی شروع شد', 'پانصد متر دیگر، به راست بپیچید']);
   });
 
+  it('the map follows only once there is a position', async () => {
+    await open();
+    expect(screen.queryByTestId('user-location')).toBeNull();
+    await ride(track, 0, 1);
+    expect(screen.getByTestId('user-location')).toBeTruthy();
+  });
+
   it('says that a demo route is not a real road', async () => {
     await open();
     expect(screen.getByTestId('nav-mock')).toHaveTextContent(/نمایشی/);
