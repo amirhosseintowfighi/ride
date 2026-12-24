@@ -329,6 +329,12 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - The screen also has call buttons for 115 (emergency) and 112 (Red Crescent rescue). **Please confirm both numbers.**
 - The safety notice comes once, before the first use, and its limits are repeated on the SOS screen.
 
+**D-052: Crash detection and the battery guide** (M5b, **not verified on any phone**)
+- **Crash detection is off by default** and labelled experimental. An alarm needs a hit above 3.5 g within 10 s of riding faster than 20 km/h, then 10 s without movement. It asks «تصادف کردی؟» for 30 s and then only opens the SOS screen (D-010).
+- **It works only with the app on the screen**, because `expo-sensors` stops when the app is hidden. Watching with the screen off would need the sensor in the native recorder. That is worth building only after the limits have proved themselves on the road.
+- `expo-sensors` asks for the "physical activity" permission, which the accelerometer doesn't need, so `app.json` removes it.
+- **The battery guide** opens the phone's own settings pages. The app doesn't ask to be excluded from battery optimisation, since stores restrict that permission.
+
 **D-053: CI after the repository became public** (owner, 2026-12-24)
 - **Secret scan first:** all branches, pull requests and commit messages, 249 job logs. Nothing but development placeholders, which the production boot guard refuses (D-022), and invented phone numbers. From now on treat every log and artifact as public.
 - **Two emulators per push:** one for the screens, one that records a ride and then navigates. `main` and manual runs use all seven. A new push to a branch cancels its older run.
@@ -342,5 +348,6 @@ Don't ship any of these by accident:
 - [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- [ ] Crash detection has passed `docs/manual-tests/M5.md` (e), or its switch is removed.
 - [ ] The app shows the licence texts of all bundled libraries, generated from the build (`THIRD_PARTY_NOTICES.md` lists only the main ones).
 - [ ] OSM/ODbL attribution is visible on every map screen.

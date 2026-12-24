@@ -2,7 +2,15 @@ import { formatDecimalFa, formatNumberFa } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import {
+  PermissionsAndroid,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { useStore } from 'zustand';
 import { bikeName } from '../HomeScreen';
 import { getAppDeps, useApi } from '../AppContext';
@@ -26,7 +34,8 @@ export function RideScreen() {
 function Start() {
   const api = useApi();
   const router = useRouter();
-  const { recorder, positions } = getAppDeps();
+  const { recorder, positions, crashSetting } = getAppDeps();
+  const [crash, setCrash] = useState(() => crashSetting.enabled());
   const online = useSession((s) => s.status) === 'online';
   const bikes = useQuery({ queryKey: ['bikes'], queryFn: () => api.bikes(), enabled: online });
   const [picked, setPicked] = useState<string | null>(null);
@@ -93,6 +102,20 @@ function Start() {
           موتوری در گاراژ نیست، پس مصرف بنزین را نشان نمی‌دهم.
         </Text>
       )}
+      <View style={styles.crash}>
+        <Text style={[type.body, styles.crashText]}>
+          تشخیص تصادف (آزمایشی). فقط وقتی رکاب روی صفحه باز است کار می‌کند و ممکن است اشتباه کند.
+        </Text>
+        <Switch
+          value={crash}
+          onValueChange={(on) => {
+            crashSetting.set(on);
+            setCrash(on);
+          }}
+          accessibilityLabel="تشخیص تصادف"
+          testID="crash-switch"
+        />
+      </View>
       <ErrorText>{error}</ErrorText>
       <BigButton
         label="شروع ثبت"
@@ -105,6 +128,12 @@ function Start() {
         label="سفرهای ثبت‌شده"
         onPress={() => router.push('/rides')}
         testID="ride-list"
+      />
+      <BigButton
+        variant="secondary"
+        label="ثبت قطع می‌شود؟"
+        onPress={() => router.push('/battery')}
+        testID="open-battery"
       />
     </Screen>
   );
@@ -227,5 +256,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
   },
+  crash: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  crashText: { flex: 1 },
   picked: { borderColor: colors.primary },
 });

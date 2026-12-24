@@ -14,6 +14,12 @@ import { createRideDisk, type RideDisk } from './rides/disk';
 import { createFillDisk, type FillDisk } from './rides/fills';
 import { createRecorder, type RecorderState, type RideFuelContext } from './rides/recorder';
 import { shareTarget, type ShareTarget } from './rides/share';
+import {
+  createCrashSetting,
+  shakeSensor,
+  type CrashSetting,
+  type ShakeSensor,
+} from './safety/crash';
 import { createSafetyNotice, type SafetyNotice } from './safety/notice';
 import { smsComposer, type SmsComposer } from './safety/sms';
 import { useSession } from './session/session';
@@ -52,6 +58,8 @@ export interface AppDeps {
   share: ShareTarget;
   sms: SmsComposer;
   notice: SafetyNotice;
+  shake: ShakeSensor;
+  crashSetting: CrashSetting;
   /** where the API and the share pages live */
   baseUrl: string;
 }
@@ -112,6 +120,8 @@ export function getAppDeps(): AppDeps {
     share: shareTarget,
     sms: smsComposer,
     notice: createSafetyNotice(),
+    shake: shakeSensor,
+    crashSetting: createCrashSetting(),
     baseUrl: API_URL,
   };
   return deps;

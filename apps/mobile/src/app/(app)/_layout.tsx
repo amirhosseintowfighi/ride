@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
+import { useStore } from 'zustand';
 import { getAppDeps, useApi } from '../../AppContext';
+import { watchForCrash } from '../../safety/crash';
 import { flushFills } from '../../rides/fills';
 import { keepFuelLogs } from '../../screens/FuelScreen';
 import { SafetyNoticeScreen } from '../../screens/SafetyNoticeScreen';
@@ -12,7 +14,8 @@ import { colors } from '../../theme';
 const RECORDER_MS = 1000;
 
 export default function AppLayout() {
-  const { recorder, fills, notice } = getAppDeps();
+  const { recorder, fills, notice, shake, crashSetting } = getAppDeps();
+  const router = useRouter();
   const api = useApi();
   const qc = useQueryClient();
   const online = useSession((s) => s.status) === 'online';
@@ -32,6 +35,13 @@ export default function AppLayout() {
   useEffect(() => {
     if (online) void flushFills(fills, api).then((answer) => answer && keepFuelLogs(qc, answer));
   }, [online, fills, api, qc]);
+
+  // the setting is chosen before a ride starts, so it is read once per ride
+  const recording = useStore(recorder, (s) => s.active !== null);
+  useEffect(() => {
+    if (!recording || !crashSetting.enabled()) return;
+    return watchForCrash(recorder, shake, () => router.push('/crash'));
+  }, [recording, recorder, shake, crashSetting, router]);
 
   const [accepted, setAccepted] = useState(() => notice.accepted());
   if (!accepted) {

@@ -138,6 +138,8 @@ export async function renderApp(
     share: { text: jest.fn(async () => {}), picture: jest.fn(async () => {}) },
     sms: { open: jest.fn(async () => true) },
     notice: { accepted: () => true, accept: () => {} },
+    shake: { watch: () => () => {} },
+    crashSetting: { enabled: () => false, set: jest.fn() },
     baseUrl: 'http://api',
     ...opts.deps,
   });

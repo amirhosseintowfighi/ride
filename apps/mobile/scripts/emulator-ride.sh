@@ -16,6 +16,15 @@ gps() { # <stand|leg> <n>
 # Without GPS the screen stands still, so uiautomator answers; with GPS the clock ticks and it doesn't.
 # The buttons are always at the same place once the screen is scrolled to its end.
 adb shell cmd location set-location-enabled false
+open_url 'rekab://battery'
+wait_for 60 'battery guide' on_screen battery-mine || fail "no battery guide"
+layout "battery guide"
+shot ride-0a-battery
+open_url 'rekab://crash' # only the screen: a crash itself can't be tried here
+sleep 3
+shot ride-0b-crash
+wait_for 60 'SOS after the countdown' on_screen sos-screen || fail "the crash countdown did not end on the SOS screen"
+result crash-countdown ok "unanswered, it opens SOS"
 open_url 'rekab://ride'
 wait_for 60 'ride start' on_screen ride-start || fail "no screen to start a ride"
 layout "ride start"
