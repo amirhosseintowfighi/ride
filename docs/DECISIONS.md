@@ -328,6 +328,12 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - The screen also has call buttons for 115 (emergency) and 112 (Red Crescent rescue). **Please confirm both numbers.**
 - The safety notice comes once, before the first use, and its limits are repeated on the SOS screen.
 
+**D-053: CI after the repository became public** (owner, 2026-12-24)
+- **Secret scan first:** all branches, pull requests and commit messages, 249 job logs. Nothing but development placeholders, which the production boot guard refuses (D-022), and invented phone numbers. From now on treat every log and artifact as public.
+- **Two emulators per push:** one for the screens, one that records a ride and then navigates. `main` and manual runs use all seven. A new push to a branch cancels its older run.
+- **The APK is built once** per set of native inputs and reused by later runs of any branch, as an artifact named after their hash. Only artifacts of this repository are accepted, because a fork could plant its own.
+- Pull requests from this repository are checked by the push of their branch. Forks get the normal checks, not the emulators.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

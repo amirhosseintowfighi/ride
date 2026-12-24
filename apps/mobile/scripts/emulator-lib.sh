@@ -118,3 +118,11 @@ right_of() {
   local a b
   a="$(centre "$1")" && b="$(centre "$2")" && ((${a% *} > ${b% *}))
 }
+# after a part that ended without a network
+back_online() {
+  adb shell cmd connectivity airplane-mode disable
+  adb reverse tcp:4000 tcp:4000
+  adb shell am force-stop "$pkg"
+  launch
+  wait_for 240 'home, online again' on_screen open-sos || fail "no home screen after going online"
+}

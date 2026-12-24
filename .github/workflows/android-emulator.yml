@@ -1,6 +1,8 @@
 # Native checks that Node tests can't give: RTL, Vazirmatn, MapLibre + local PMTiles, FTS5, restart
 # persistence, and the M2b screens with the real Gilan rectangle pack from the real API.
-# Independent emulators, so flakiness is visible: three for the screens, two for navigation, two for recording a ride. See docs/manual-tests/M0.md.
+# A push to a branch gets two emulators. main and manual runs get seven, so that flakiness is visible:
+# three for the screens, two for navigation, two for recording a ride. See docs/manual-tests/M0.md.
+# Pull requests need no trigger of their own: the runs of their branch show up on them.
 name: Android emulator
 on:
   workflow_dispatch:
@@ -17,47 +19,68 @@ on:
 concurrency:
   group: android-emulator-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read # to find an APK that an earlier run has built
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      apk: ${{ steps.apk.outputs.name }}
     steps:
       - uses: actions/checkout@v4
-      # The dev build loads its JS from Metro, so the APK only changes with these native inputs.
-      - uses: actions/cache@v4
+      # The dev build loads its JS from Metro, so the APK only changes with these native inputs. An
+      # artifact instead of a cache: a branch can't read another branch's cache. Only builds of this
+      # repository count, never one from a fork.
+      - name: Look for this APK in earlier runs
         id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: app-debug-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**') }}
+        run: |
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=100" --jq "[.artifacts[]
+            | select((.expired | not) and .workflow_run.head_repository_id == $GITHUB_REPOSITORY_ID)][0].workflow_run.id // empty")"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "$NAME: ${run:-not built yet}"
+      - uses: actions/download-artifact@v4
+        if: steps.apk.outputs.run != ''
         with:
-          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          key: apk-debug-x86_64-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**') }}
+          name: ${{ steps.apk.outputs.name }}
+          path: apps/mobile/android/app/build/outputs/apk/debug
+          run-id: ${{ steps.apk.outputs.run }}
+          github-token: ${{ github.token }}
       - uses: pnpm/action-setup@v4
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
       - uses: actions/setup-node@v4
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - uses: actions/setup-java@v4
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
       - run: pnpm install --frozen-lockfile
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
       - run: npx expo prebuild --platform android --no-install
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
         working-directory: apps/mobile
       - name: Build the dev client (x86_64 only)
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.apk.outputs.run == ''
         run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
         working-directory: apps/mobile/android
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: ${{ steps.apk.outputs.name }}
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
+          retention-days: 14
+          overwrite: true
 
   # The real pack (17 MB) and its database, built once from the newest Protomaps build.
   data:
@@ -105,7 +128,7 @@ jobs:
       fail-fast: false
       matrix:
         # navigation replays a ride in real time, so it runs beside the screens, not after them
-        run: [screens-1, screens-2, screens-3, nav-1, nav-2, ride-1, ride-2]
+        run: ${{ fromJSON((github.ref_name == 'main' || github.event_name == 'workflow_dispatch') && '["screens-1","screens-2","screens-3","nav-1","nav-2","ride-1","ride-2"]' || '["screens-1","ride+nav-1"]') }}
     services:
       postgres:
         image: postgis/postgis:16-3.4
@@ -134,7 +157,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v4
         with:
-          name: app-debug
+          name: ${{ needs.build.outputs.apk }}
           path: apk
       - uses: actions/download-artifact@v4
         with:
@@ -155,13 +178,13 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          # plain AOSP: no Google services competing for the 2 cores (and the app uses none)
+          # plain AOSP: no Google services competing for the cores (and the app uses none)
           target: default
           arch: x86_64
           profile: pixel_6
-          # private-repo runners have 2 cores and 8 GB of RAM
-          cores: 2
-          ram-size: 3072M
+          # public-repo runners have 4 cores and 16 GB of RAM; Metro and the API need some of it
+          cores: 3
+          ram-size: 4096M
           emulator-boot-timeout: 300
           # not swiftshader_indirect: it draws no map text or dashed lines (D-042)
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none

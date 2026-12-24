@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the device checks on a booted Android emulator (CI: .github/workflows/android-emulator.yml).
-#   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir> <screens|nav|ride>
+#   emulator-check.sh <app-debug.apk> <basemap.pmtiles> <report dir> <screens|nav|ride|ride+nav>
 # screens: the engine checks (M0) with a tiny fixture, then the real screens with the real pack
 # (emulator-screens.sh). nav: a simulated ride (emulator-nav.sh).
 # ride: recording, saving, export and SOS (emulator-ride.sh). Needs a database and storage from emulator-data.sh and the API's .env.
@@ -46,7 +46,12 @@ shot 1-sign-in
 
 if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh
-  . "scripts/emulator-$part.sh"
+  first=1
+  for p in ${part//+/ }; do # "ride+nav" does both on one emulator
+    ((first)) || back_online
+    first=0
+    . "scripts/emulator-$p.sh"
+  done
   no_faults
   adb logcat -d >"$out/logcat.txt"
   log "all checks passed"
