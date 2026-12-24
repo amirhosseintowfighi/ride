@@ -173,7 +173,8 @@ function ReviewItem({ review: r }: { review: Review }) {
     <View style={styles.review} testID="review">
       <Stars value={r.stars} />
       <Text style={[type.body, styles.muted]}>
-        {r.author ?? 'یک موتورسوار'} · {formatJalaliDate(new Date(r.createdAt))}
+        {/* a Latin name must not turn the line, or the date reads backwards */}
+        {`\u200F\u2068${r.author ?? 'یک موتورسوار'}\u2069 · ${formatJalaliDate(new Date(r.createdAt))}`}
       </Text>
       {r.text && <Text style={type.body}>{r.text}</Text>}
       {r.photoUrl && (

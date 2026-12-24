@@ -12,6 +12,12 @@ route="$(curl -sf "$api/routes" | jq -r '.[] | select(.slug == "fuman-masuleh").
 [[ -n $route ]] || fail "the seeded routes are missing"
 # a drawn test picture, not a photo of the road
 convert -size 1200x800 gradient:'#0E7490'-'#C2410C' -fill white -pointsize 90 -gravity center -annotate 0 TEST "$out/test-photo.jpg"
+# the same picture on the phone, for the review; Android has to list it before a picker can show it
+adb shell mkdir -p /sdcard/Pictures
+adb push "$out/test-photo.jpg" /sdcard/Pictures/rekab-test.jpg >/dev/null
+adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
+photo_listed() { adb shell content query --uri content://media/external/images/media --projection _display_name | grep -q rekab-test; }
+wait_for 60 'the test picture in the media list' photo_listed || fail "Android does not list the test picture"
 curl -sf -H "$staff" -F "file=@$out/test-photo.jpg;type=image/jpeg" "$api/admin/routes/$route/photos" >/dev/null || fail "route photo upload"
 
 open_url 'rekab://routes'
@@ -55,13 +61,10 @@ tap 'hit-[0-9a-f]{8}-[0-9a-f-]+'
 tap open-reviews
 wait_for 60 'reviews of the place' on_screen review-save || fail "the place has no reviews screen"
 tap star-4
-type_into review-text 'good road'
+type_into review-text 'goodroad'
 layout "review form"
 
 # the photo comes from Android's own file picker
-adb push "$out/test-photo.jpg" /sdcard/Download/rekab-test.jpg >/dev/null
-adb shell cmd media_provider scan_file /sdcard/Download/rekab-test.jpg >/dev/null 2>&1 ||
-  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/rekab-test.jpg >/dev/null
 tap review-photo
 sleep 5
 shot r3-picker

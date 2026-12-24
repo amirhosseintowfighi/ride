@@ -102,6 +102,10 @@ test.describe.serial('curated routes and reviews', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('route-points')).toContainText('۳ نقطه');
     expect(await page.getByTestId('route-points').textContent()).not.toBe(before);
+    // saving the other fields must not throw the unsaved line away
+    await page.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click();
+    await expect(page.getByText('ذخیره شد.', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('route-points')).toContainText('۳ نقطه');
     await page.getByRole('button', { name: 'ذخیره‌ی خط مسیر' }).click();
     await expect(page.getByText('خط مسیر ذخیره شد.')).toBeVisible();
     const pub = await (await page.request.get(`${API_URL}/routes/${id}`)).json();
