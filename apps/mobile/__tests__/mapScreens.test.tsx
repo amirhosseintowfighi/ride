@@ -1,4 +1,4 @@
-import { LocationManager } from '@maplibre/maplibre-react-native';
+import type { Reading } from '@ride/nav';
 import { normalizeFa } from '@ride/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
@@ -189,16 +189,35 @@ describe('map screen (offline)', () => {
     expect(screen.getByTestId('call-place')).toBeTruthy();
   });
 
-  it('shows position and speed only after permission', async () => {
+  it('«موقعیت من» goes there and follows once a position is known, and explains when it can not', async () => {
     const { deps } = setup();
-    const ask = jest.mocked(LocationManager.requestPermissions);
-    ask.mockResolvedValueOnce(false);
-    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    const allow = jest.fn(async () => true).mockResolvedValueOnce(false);
+    let fix: ((r: Reading) => void) | undefined;
+    const watch = (cb: (r: Reading) => void) => {
+      fix = cb;
+      return () => {};
+    };
+    await renderApp(fakeApi(), {
+      url: '/map',
+      status: 'offline',
+      deps: { ...deps, positions: { allow, watch } },
+    });
+    const camera = () => screen.getByTestId('camera').props;
     await fireEvent.press(await screen.findByTestId('locate'));
     expect(await screen.findByText(/اجازه‌ی دسترسی به موقعیت/)).toBeTruthy();
-    expect(screen.queryByTestId('user-location')).toBeNull();
     await fireEvent.press(screen.getByTestId('locate'));
+    // MapLibre can't follow somebody it has not found yet
+    expect(await screen.findByText(/دارم جایت را پیدا می‌کنم/)).toBeTruthy();
+    expect(camera().trackUserLocation).toBeUndefined();
+    expect(screen.queryByTestId('user-location')).toBeNull();
+    await act(async () =>
+      fix!({ lat: 37.2, lon: 49.3, t: 0, speedMps: 20, headingDeg: null, accuracyM: 5 }),
+    );
     expect(await screen.findByTestId('speed')).toHaveTextContent(/۷۲/); // 20 m/s
+    expect(camera()).toMatchObject({
+      initialViewState: { center: [49.3, 37.2], zoom: 14 },
+      trackUserLocation: 'course',
+    });
   });
 
   it('an index from another app version is reported, not misread', async () => {

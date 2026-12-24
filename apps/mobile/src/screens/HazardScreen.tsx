@@ -14,7 +14,7 @@ import {
   queueHazard,
   type QueuedHazard,
 } from '../hazards/outbox';
-import { watchGood } from '../hazards/position';
+import { watchGood } from '../nav/firstFix';
 import type { VoiceRecording } from '../hazards/voiceNotes';
 import { useSession } from '../session/session';
 import { colors, touch, type } from '../theme';

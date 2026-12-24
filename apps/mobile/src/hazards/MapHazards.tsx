@@ -10,7 +10,7 @@ import { agoFa, peopleFa } from '../trips/format';
 import { colors, type } from '../theme';
 import { BigButton, ErrorText, Row } from '../ui';
 import { HazardIcon } from './HazardIcon';
-import { firstFix } from './position';
+import { firstFix } from '../nav/firstFix';
 
 const REFRESH_MS = 60_000;
 /** the API answers for at most this many degrees a side; some provinces are wider */

@@ -2,7 +2,6 @@ import {
   Camera,
   GeoJSONSource,
   Layer,
-  LocationManager,
   Map,
   useCurrentPosition,
   UserLocation,
@@ -24,6 +23,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useStore } from 'zustand';
 import { getAppDeps, usePacks } from '../AppContext';
 import { HazardCard, HazardLayer, useHazards } from '../hazards/MapHazards';
+import { firstFix } from '../nav/firstFix';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
 import type { InstalledPack } from '../packs/disk';
 import { activePack } from '../packs/store';
@@ -81,7 +81,10 @@ function PackMap({
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<PackHit | null>(null);
   const [searching, setSearching] = useState(!!initialQuery);
-  const [located, setLocated] = useState(false);
+  // Following starts with a new camera at a known position: MapLibre logs an error when it has to
+  // follow somebody it has not found, and it keeps the zoom it had (see NavMap).
+  const [start, setStart] = useState<{ center: [number, number]; t: number } | null>(null);
+  const located = start !== null;
   const [follow, setFollow] = useState(false);
 
   const db = useMemo(() => {
@@ -139,12 +142,14 @@ function PackMap({
   };
 
   const locate = async () => {
-    if (!located && !(await LocationManager.requestPermissions())) {
-      setNotice('برای دیدن جای خودت، اجازه‌ی دسترسی به موقعیت را در تنظیمات گوشی بده.');
-      return;
-    }
+    const { positions } = getAppDeps();
+    if (!(await positions.allow()))
+      return setNotice('برای دیدن جای خودت، اجازه‌ی دسترسی به موقعیت را در تنظیمات گوشی بده.');
+    setNotice('دارم جایت را پیدا می‌کنم…');
+    const at = await firstFix(positions);
+    if (!at) return setNotice('جایت پیدا نشد. زیر آسمان باز دوباره امتحان کن.');
     setNotice(null);
-    setLocated(true);
+    setStart({ center: [at.lon, at.lat], t: at.t });
     setFollow(true);
   };
 
@@ -159,8 +164,11 @@ function PackMap({
         onDidFailLoadingMap={() => setNotice('فایل نقشه باز نشد. حذفش کن و دوباره دانلود کن.')}
       >
         <Camera
+          key={start?.t ?? 'pack'}
           ref={camera}
-          initialViewState={{ bounds: [west, south, east, north] }}
+          initialViewState={
+            start ? { center: start.center, zoom: 14 } : { bounds: [west, south, east, north] }
+          }
           minZoom={5}
           trackUserLocation={follow ? 'course' : undefined}
           onTrackUserLocationChange={(e) => {
@@ -279,6 +287,7 @@ function PackMap({
       </View>
 
       <View style={styles.bottom} pointerEvents="box-none">
+        {located && <Speed />}
         <View style={styles.row}>
           <MapButton
             label={follow ? 'دنبالم می‌آید' : 'موقعیت من'}
@@ -290,7 +299,6 @@ function PackMap({
             onPress={() => router.push('/hazard')}
             testID="report-hazard"
           />
-          {located && <Speed />}
         </View>
         {selected && <PlaceCard hit={selected} index={index} onClose={() => setSelected(null)} />}
         {hazard && <HazardCard key={hazard.id} hazard={hazard} onClose={() => setHazardId(null)} />}
@@ -439,6 +447,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF3C7',
   },
   speed: {
+    alignSelf: 'flex-start',
+    marginHorizontal: 12,
     alignItems: 'center',
     borderRadius: 16,
     paddingHorizontal: 16,

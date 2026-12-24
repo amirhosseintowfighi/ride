@@ -25,6 +25,7 @@ tap locate
 sleep 8
 gps_off
 sleep 3
+adb logcat -d | grep -q 'Failed to obtain last location' && soft map-follow FAIL 'MapLibre was asked to follow without a position'
 shot h1-map
 adb shell input tap 540 1200 # the camera follows the rider, and the hazard is where the rider is
 wait_for 30 'hazard card' on_screen hazard-card || fail "a tap on the hazard shows no card"
@@ -70,6 +71,7 @@ soft voice-note "$([[ $sent$ok$early == yesyesnull && $(head -c 8 "$out/voice.m4
 
 # without a connection to the API it waits on the phone
 adb reverse --remove tcp:4000
+tap hazard-close
 open_url 'rekab://hazard'
 wait_for 60 'hazard pictures again' on_screen hazard-gravel || fail "no hazard screen"
 tap hazard-gravel

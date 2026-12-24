@@ -17,9 +17,9 @@ jest.mock('@maplibre/maplibre-react-native', () => {
         {children}
       </View>
     ),
-    Camera: ({ ref }: { ref: unknown }) => {
+    Camera: ({ ref, ...p }: { ref: unknown }) => {
       useImperativeHandle(ref, () => ({ flyTo }));
-      return null;
+      return <View testID="camera" {...p} />;
     },
     GeoJSONSource: (p: object) => <View testID="pois" {...p} />,
     Layer: () => null,

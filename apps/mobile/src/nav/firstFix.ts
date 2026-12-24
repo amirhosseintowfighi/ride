@@ -1,5 +1,5 @@
 import type { Reading } from '@ride/nav';
-import type { Positions } from '../nav/positions';
+import type { Positions } from './positions';
 
 /** worse than this and the hazard would sit on another road */
 const GOOD_M = 100;
