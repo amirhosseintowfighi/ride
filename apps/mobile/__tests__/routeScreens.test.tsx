@@ -91,6 +91,11 @@ describe('curated routes', () => {
     expect(points[0]).toMatchObject({ lat: 37, lon: 49 });
     expect(points.at(-1)).toMatchObject({ lat: 37, lon: 49.29 });
     expect(title).toBe('جاده‌ی آزمون');
+    // ten unnamed points are one line until the rider wants to change them
+    expect(text('route-points')).toHaveTextContent(/۱۰ نقطه/);
+    expect(screen.queryByTestId('remove-point-0')).toBeNull();
+    await fireEvent.press(text('edit-points'));
+    expect(text('remove-point-9')).toBeTruthy();
     await act(() => useDraft.getState().setPoints(points.slice(1)));
     expect(useDraft.getState().title).toBeNull(); // no longer that route
   });

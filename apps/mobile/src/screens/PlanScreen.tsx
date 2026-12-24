@@ -1,6 +1,7 @@
 import { LocationManager } from '@maplibre/maplibre-react-native';
 import {
   formatJalaliDate,
+  formatNumberFa,
   formatTehranTime,
   normalizeFa,
   packCategories,
@@ -42,6 +43,7 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
   const bikes = useQuery({ queryKey: ['bikes'], queryFn: () => api.bikes(), enabled: online });
   const bike = bikes.data?.find((b) => b.id === d.bikeId) ?? bikes.data?.[0];
   const [searching, setSearching] = useState(!!initialQuery);
+  const [editPoints, setEditPoints] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
@@ -129,6 +131,8 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
     );
   }
 
+  /** the points of a curated route have no names worth reading */
+  const folded = d.title !== null && !editPoints;
   const ready = online && d.points.length >= 2 && !plan.isPending && !bikes.isPending;
   return (
     <View style={styles.root}>
@@ -139,25 +143,39 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
           </Text>
         )}
         {d.title && <Text style={type.title}>{d.title}</Text>}
-        {d.points.map((p, i) => (
-          <View key={`${p.lat},${p.lon},${i}`} style={styles.point}>
-            <Text style={[type.body, styles.muted]}>
-              {i === 0 ? 'شروع' : i === d.points.length - 1 ? 'مقصد' : 'توقف'}
+        {folded && (
+          <>
+            <Text style={type.body} testID="route-points">
+              {formatNumberFa(d.points.length)} نقطه از این مسیر، به ترتیب.
             </Text>
-            <Text style={[type.title, styles.grow]} numberOfLines={1}>
-              {p.name}
-            </Text>
-            <Pressable
-              testID={`remove-point-${i}`}
-              accessibilityRole="button"
-              accessibilityLabel={`حذف ${p.name}`}
-              onPress={() => d.setPoints(d.points.filter((_, j) => j !== i))}
-              style={styles.small}
-            >
-              <Text style={type.title}>×</Text>
-            </Pressable>
-          </View>
-        ))}
+            <BigButton
+              label="تغییر نقطه‌ها"
+              variant="secondary"
+              onPress={() => setEditPoints(true)}
+              testID="edit-points"
+            />
+          </>
+        )}
+        {!folded &&
+          d.points.map((p, i) => (
+            <View key={`${p.lat},${p.lon},${i}`} style={styles.point}>
+              <Text style={[type.body, styles.muted]}>
+                {i === 0 ? 'شروع' : i === d.points.length - 1 ? 'مقصد' : 'توقف'}
+              </Text>
+              <Text style={[type.title, styles.grow]} numberOfLines={1}>
+                {p.name}
+              </Text>
+              <Pressable
+                testID={`remove-point-${i}`}
+                accessibilityRole="button"
+                accessibilityLabel={`حذف ${p.name}`}
+                onPress={() => d.setPoints(d.points.filter((_, j) => j !== i))}
+                style={styles.small}
+              >
+                <Text style={type.title}>×</Text>
+              </Pressable>
+            </View>
+          ))}
         {d.points.length < MAX_WAYPOINTS && (
           <>
             {!pack && !online && (

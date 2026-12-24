@@ -40,7 +40,10 @@ done
 soft route "$([[ -z $missing ]] && echo ok || echo FAIL)" "${missing:-photo, map, difficulty, heights and note on $page screens}"
 open_url "rekab://routes/$route"
 tap ride-route
-wait_for 30 'the route in the planner' on_screen remove-point-9 || fail "the planner did not get the route's points"
+wait_for 30 'the route in the planner' on_screen route-points || fail "the planner did not get the route's points"
+on_screen '۱۰ نقطه' || fail "not ten points"
+layout "planner with a route"
+shot r2b-planner
 tap make-plan
 wait_for 90 'its plan' on_screen plan-result || fail "no plan for a curated route"
 result ride-this-route ok "10 points of the route, planned"
