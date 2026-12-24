@@ -76,6 +76,7 @@ export async function fullRoute(
     minAltitudeM: r.minAltitudeM,
     difficultyBreakdown: (r.difficultyBreakdown ?? []) as CuratedRoute['difficultyBreakdown'],
     line,
+    locked: false,
     photos: r.photos.map((p) => ({
       id: p.id,
       caption: p.caption,

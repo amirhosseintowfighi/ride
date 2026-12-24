@@ -14,6 +14,21 @@ export const authPlugin = fp(async (app: FastifyInstance, { deps }: { deps: AppD
     verify: { algorithms: ['HS256'] },
   });
 
+  // «active today», written once per rider and day by each API process
+  let seen = { day: '', users: new Set<string>() };
+  const countDay = async (userId: string) => {
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
+    if (seen.day !== day) seen = { day, users: new Set() };
+    if (seen.users.has(userId)) return;
+    seen.users.add(userId);
+    try {
+      await deps.prisma.$executeRaw`INSERT INTO "UserDay" ("userId", day)
+        VALUES (${userId}::uuid, ${day}::date) ON CONFLICT DO NOTHING`;
+    } catch (e) {
+      app.log.warn({ err: e }, 'could not count an active day');
+    }
+  };
+
   app.decorate('authenticate', async (req: FastifyRequest) => {
     let claims: AccessClaims;
     try {
@@ -29,6 +44,7 @@ export const authPlugin = fp(async (app: FastifyInstance, { deps }: { deps: AppD
     if (!user) throw unauthorized('invalid_access_token');
     assertActive(user);
     req.auth = { userId: user.id, role: user.role };
+    await countDay(user.id);
   });
 });
 

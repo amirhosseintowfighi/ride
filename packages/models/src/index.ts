@@ -6,3 +6,4 @@ export * from './speed';
 export * from './difficulty';
 export * from './weather';
 export * from './preference';
+export * from './hazard';

@@ -31,6 +31,8 @@ const baseSchema = z.object({
 
   MOCK_WEATHER_SCENARIO: z.enum(['fair', 'windy', 'storm']).default('fair'),
   MOCK_PAYMENT_MODE: z.enum(['succeed', 'fail']).default('succeed'),
+  /** monthly price in rial; 0 = the owner has not set one, so nothing real can be sold */
+  PREMIUM_MONTHLY_RIAL: z.coerce.number().int().min(0).max(2_000_000_000).default(0),
   LOCAL_STORAGE_DIR: z.string().default('storage'),
 
   NESHAN_API_KEY: z.string().default(''),
