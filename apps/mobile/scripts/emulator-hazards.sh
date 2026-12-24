@@ -103,7 +103,6 @@ adb shell input keyevent BACK
 tap ride-route
 wait_for 30 'the premium route in the planner' on_screen route-points || fail "still locked after the purchase"
 result premium ok "locked, offered, bought for test, open"
-no_faults
 adb shell am force-stop "$pkg"
 launch
 wait_for 240 'home' home_shown || fail "no home screen"

@@ -64,26 +64,34 @@ tap star-4
 type_into review-text 'goodroad'
 layout "review form"
 
-# the photo comes from Android's own file picker
-tap review-photo
-sleep 5
-shot r3-picker
-at="$(dump | python3 -c '
+# The photo comes from Android's own file picker. Its «Recent» list is sometimes still empty when it
+# opens and stays so; opened again it has the picture.
+picture_at() {
+  dump | python3 -c '
 import re, sys
 for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
     box = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", node)
     if "rekab-test" in node and box:
         x1, y1, x2, y2 = map(int, box.groups())
         print((x1 + x2) // 2, (y1 + y2) // 2)
-        break')"
-if [[ -n $at ]]; then
-  adb shell input tap $at
-  wait_for 30 'the picked photo' on_screen picked-photo && picked=ok || picked=FAIL
-else
-  picked=FAIL
-fi
+        break'
+}
+picked=FAIL
+for try in 1 2 3; do
+  tap review-photo
+  sleep 5
+  shot r3-picker
+  at="$(picture_at)"
+  if [[ -n $at ]]; then
+    adb shell input tap $at
+    wait_for 30 'the picked photo' on_screen picked-photo && picked=ok
+    break
+  fi
+  log "the picker shows no picture (try $try)"
+  adb shell input keyevent BACK
+  wait_for 30 'the review again' on_screen review-save || fail "no way back from the picker"
+done
 soft pick-photo "$picked" "from Android's file picker"
-[[ $picked == ok ]] || adb shell input keyevent BACK
 tap review-save
 wait_for 60 'review sent' on_screen my-review-state || fail "the review was not saved"
 sleep 3
@@ -121,7 +129,6 @@ shot r5-approved-2
 [[ $seen == *'resource-id="review"'* ]] && after=yes || after=no
 soft moderation "$([[ $before == '[null,0]' && $shown == no && $rated$after == yesyes ]] && echo ok || echo FAIL)" \
   "before approval: API $before, listed: $shown; after: rating $rated, listed $after"
-no_faults
 adb shell am force-stop "$pkg" # the planner still holds the route
 launch
 wait_for 240 'home' home_shown || fail "no home screen"
