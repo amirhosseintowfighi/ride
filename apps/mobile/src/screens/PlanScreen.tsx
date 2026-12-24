@@ -71,10 +71,7 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
   });
   const planId = d.plan?.planId;
   const [title, setTitle] = useState<string | null>(null);
-  const defaultTitle = d.points
-    .map((p) => p.name)
-    .join(' تا ')
-    .slice(0, 80);
+  const defaultTitle = (d.title ?? d.points.map((p) => p.name).join(' تا ')).slice(0, 80);
   const save = useMutation({
     // the plan's own id: repeating a save that lost its answer can't make a second trip
     mutationFn: () =>
@@ -141,6 +138,7 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
             مسیر تازه آفلاین ممکن نیست. نقطه‌ها می‌مانند؛ وقتی آنلاین شدی همین‌جا مسیر را بساز.
           </Text>
         )}
+        {d.title && <Text style={type.title}>{d.title}</Text>}
         {d.points.map((p, i) => (
           <View key={`${p.lat},${p.lon},${i}`} style={styles.point}>
             <Text style={[type.body, styles.muted]}>

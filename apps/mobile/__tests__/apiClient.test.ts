@@ -80,3 +80,20 @@ describe('ApiClient', () => {
     });
   });
 });
+
+it('a file upload leaves the content type to fetch, which knows the boundary', async () => {
+  const store = new MemoryTokenStore();
+  const seen: RequestInit[] = [];
+  const client = new ApiClient({
+    baseUrl: 'http://api',
+    store,
+    fetchImpl: (async (_: string, init: RequestInit) => {
+      seen.push(init);
+      return json(200, {});
+    }) as unknown as typeof fetch,
+  });
+  await client.request('/x', { method: 'PUT', body: new FormData() }, { auth: false });
+  await client.request('/x', { method: 'PUT', body: '{}' }, { auth: false });
+  expect(seen[0]!.headers).not.toHaveProperty('content-type');
+  expect(seen[1]!.headers).toHaveProperty('content-type', 'application/json');
+});

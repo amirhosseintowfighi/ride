@@ -9,6 +9,7 @@ export type HomePath =
   | '/sos'
   | '/plan'
   | '/map'
+  | '/routes'
   | '/trips'
   | '/rides'
   | '/fuel'
@@ -85,6 +86,7 @@ export function HomeScreen({
       <BigButton label="کمک" variant="danger" onPress={() => go('/sos')} testID="open-sos" />
       <BigButton label="برنامه‌ریزی سفر" onPress={() => go('/plan')} testID="open-plan" />
       <BigButton label="نقشه" onPress={() => go('/map')} testID="open-map" />
+      {!offline && secondary('مسیرهای پیشنهادی', '/routes')}
       {secondary('سفرهای من', '/trips')}
       {secondary('سفرهای ثبت‌شده', '/rides')}
       {secondary('بنزین زدم', '/fuel')}

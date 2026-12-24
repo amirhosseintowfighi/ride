@@ -284,19 +284,6 @@ function pop(h: [number, number][]): [number, number] {
   return top;
 }
 
-/** A town beside the road makes the line go in and out again on the same street: leave that out. */
-function withoutDetours(line: LatLon[], offGround: boolean[]) {
-  for (let i = 1; i < line.length - 1; )
-    if (haversineM(line[i - 1]!, line[i]!) < 1) {
-      line.splice(i, 1); // where two legs meet, the point is there twice
-      offGround.splice(i, 1);
-    } else if (haversineM(line[i - 1]!, line[i + 1]!) < 1) {
-      line.splice(i, 2);
-      offGround.splice(i, 2);
-      i = Math.max(1, i - 1);
-    } else i++;
-}
-
 const heightTiles = new Map<string, Promise<Buffer>>();
 async function heightM(p: LatLon): Promise<number> {
   const n = 2 ** HEIGHT_ZOOM;
@@ -322,6 +309,8 @@ async function heightM(p: LatLon): Promise<number> {
   const i = (Math.floor((y % 1) * 256) * 256 + Math.floor((x % 1) * 256)) * 3;
   return px[i]! * 256 + px[i + 1]! + px[i + 2]! / 256 - 32768;
 }
+
+const PASSES_M = 2000;
 
 async function build(spec: RouteSpec) {
   const lats = spec.points.map((p) => p.near[0]);
@@ -353,13 +342,22 @@ async function build(spec: RouteSpec) {
   const line: LatLon[] = [];
   const offGround: boolean[] = [];
   const used: Record<string, number> = {};
+  // A town in between only decides which road to take. Going to its centre, or to the wrong side of a
+  // divided road, would add a detour or a U-turn, so it is left out when the road passes it anyway.
+  let legs = towns.slice(1).map((t, i) => roads.route(towns[i]!, t));
+  for (let i = 1; i < towns.length - 1;) {
+    const direct = roads.route(towns[i - 1]!, towns[i + 1]!);
+    if (direct.line.some((p) => haversineM(p, towns[i]!) < PASSES_M)) {
+      towns.splice(i, 1);
+      legs = [...legs.slice(0, i - 1), direct, ...legs.slice(i + 1)];
+    } else i++;
+  }
   for (let i = 1; i < towns.length; i++) {
-    const leg = roads.route(towns[i - 1]!, towns[i]!);
+    const leg = legs[i - 1]!;
     line.push(...leg.line.slice(i === 1 ? 0 : 1));
     offGround.push(...leg.offGround.slice(i === 1 ? 0 : 1));
     for (const [k, m] of Object.entries(leg.roads)) used[k] = (used[k] ?? 0) + m;
   }
-  withoutDetours(line, offGround);
   const { points, distM } = resample(line, 100);
   // a point between two tunnel or bridge nodes gets its height from the road on both sides
   const nodeAt: number[] = [0];

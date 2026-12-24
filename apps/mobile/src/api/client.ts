@@ -73,7 +73,8 @@ export class ApiClient {
     timeoutMs = this.o.timeoutMs ?? 10_000,
   ): Promise<Response> {
     const headers: Record<string, string> = { accept: 'application/json' };
-    if (init.body) headers['content-type'] = 'application/json';
+    // a form gets its content type from fetch, with the boundary in it
+    if (init.body && !(init.body instanceof FormData)) headers['content-type'] = 'application/json';
     if (token) headers.authorization = `Bearer ${token}`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);

@@ -107,6 +107,26 @@ describe('map screen (offline)', () => {
     expect(screen.queryByTestId('search-panel')).toBeNull();
   });
 
+  it('a place leads to its rating and reviews; a town has none', async () => {
+    const { deps } = setup();
+    const api = fakeApi({
+      reviews: jest.fn(async () => ({ rating: null, items: [] })),
+      myReview: jest.fn(async () => null),
+    });
+    const r = await renderApp(api, { url: '/map', status: 'online', me: ONBOARDED, deps });
+    await screen.findByTestId('filter-fuel');
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ماسوله');
+    await fireEvent.press(await screen.findByTestId('hit-node/729168345'));
+    expect(screen.queryByTestId('open-reviews')).toBeNull();
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'جایگاه');
+    await fireEvent.press(await screen.findByTestId('hit-p1'));
+    await fireEvent.press(screen.getByTestId('open-reviews'));
+    await waitFor(() => expect(r.getPathname()).toBe('/reviews/places/p1'));
+    expect(await screen.findByText('جایگاه آزمون')).toBeTruthy();
+  });
+
   it('results say what they are: a town and an attraction can share a name', async () => {
     const { deps } = setup();
     await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
