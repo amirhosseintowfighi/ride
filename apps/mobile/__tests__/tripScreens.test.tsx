@@ -161,6 +161,20 @@ describe('a planned trip', () => {
     expect(text('trip-elevation')).toHaveTextContent(/۱٬۰۰۰ متر/);
   });
 
+  it('safety first, then the answer; other notes come after it', async () => {
+    await show(fakePlan({ warnings: ['surface_unknown', 'mock_weather', 'motorway_unchecked'] }));
+    const tree = JSON.stringify(screen.toJSON());
+    const order = [
+      'warning-motorway_unchecked',
+      'trip-distance',
+      'trip-difficulty',
+      'warning-surface_unknown',
+      'warning-mock_weather',
+    ].map((id) => tree.indexOf(`"${id}"`));
+    expect(order[0]).toBeGreaterThan(0);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
   it('draws the route on the downloaded map', async () => {
     await show();
     const line = screen.getByTestId('route-line').props.data;
