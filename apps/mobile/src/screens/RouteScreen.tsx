@@ -43,6 +43,7 @@ export function RouteScreen({ id }: { id: string }) {
 }
 
 function Detail({ route: r }: { route: CuratedRoute }) {
+  const api = useApi();
   const router = useRouter();
   const lines = useMemo(() => [r.line], [r.line]);
   const { baseUrl } = getAppDeps();
@@ -61,6 +62,7 @@ function Detail({ route: r }: { route: CuratedRoute }) {
       points.map((p, i) => ({ ...p, name: names[i]! })),
       r.title,
     );
+    void api.startRoute(r.id).catch(() => {}); // only a count
     router.push('/plan');
   };
 
@@ -90,7 +92,7 @@ function Detail({ route: r }: { route: CuratedRoute }) {
           .filter(Boolean)
           .join(' · ')}
       </Text>
-      <RouteMap lines={lines} />
+      {!r.locked && <RouteMap lines={lines} />}
       <Row>
         <Fact
           label="مسافت"
@@ -128,10 +130,25 @@ function Detail({ route: r }: { route: CuratedRoute }) {
           وضع جاده را پیش از رفتن بپرس.
         </Text>
       )}
-      <BigButton label="این مسیر را برو" onPress={ride} testID="ride-route" />
-      <Text style={[type.body, styles.muted]}>
-        برنامه‌ریز از نقطه‌های همین مسیر رد می‌شود، ولی بین آن‌ها ممکن است راه کمی فرق کند.
-      </Text>
+      {r.locked ? (
+        <>
+          <Text style={styles.note} testID="route-locked">
+            این مسیر ویژه است. خط مسیر و بردن آن به برنامه‌ریز اشتراک می‌خواهد.
+          </Text>
+          <BigButton
+            label="دیدن اشتراک"
+            onPress={() => router.push('/premium')}
+            testID="open-premium"
+          />
+        </>
+      ) : (
+        <>
+          <BigButton label="این مسیر را برو" onPress={ride} testID="ride-route" />
+          <Text style={[type.body, styles.muted]}>
+            برنامه‌ریز از نقطه‌های همین مسیر رد می‌شود، ولی بین آن‌ها ممکن است راه کمی فرق کند.
+          </Text>
+        </>
+      )}
       <Text style={type.title} testID="route-rating">
         {ratingFa(r.rating)}
       </Text>

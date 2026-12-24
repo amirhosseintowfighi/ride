@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useStore } from 'zustand';
 import { getAppDeps, usePacks } from '../AppContext';
+import { HazardCard, HazardLayer, useHazards } from '../hazards/MapHazards';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
 import type { InstalledPack } from '../packs/disk';
 import { activePack } from '../packs/store';
@@ -109,6 +110,10 @@ function PackMap({
     };
   }, [db]);
 
+  const hazards = useHazards(pack.bbox);
+  const [hazardId, setHazardId] = useState<string | null>(null);
+  const hazard = hazards.find((h) => h.id === hazardId);
+
   const style = useMemo(() => mapStyle(`${path}/tiles.pmtiles`), [path]);
   const pois = useMemo(
     () => ({
@@ -129,6 +134,7 @@ function PackMap({
     setSearching(false);
     setFollow(false);
     setSelected(hit);
+    setHazardId(null);
     camera.current?.flyTo({ center: [hit.lon, hit.lat], zoom: 14, duration: 800 });
   };
 
@@ -168,15 +174,16 @@ function PackMap({
           onPress={(e) => {
             const id = e.nativeEvent.features[0]?.properties?.id;
             const place = index?.places.find((p) => p.id === id);
-            if (place)
-              setSelected({
-                kind: 'place',
-                id: place.id,
-                name: place.name,
-                lat: place.lat,
-                lon: place.lon,
-                place,
-              });
+            if (!place) return;
+            setHazardId(null);
+            setSelected({
+              kind: 'place',
+              id: place.id,
+              name: place.name,
+              lat: place.lat,
+              lon: place.lon,
+              place,
+            });
           }}
         >
           <Layer
@@ -212,6 +219,13 @@ function PackMap({
             paint={{ 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }}
           />
         </GeoJSONSource>
+        <HazardLayer
+          hazards={hazards}
+          onPress={(id) => {
+            setSelected(null);
+            setHazardId(id);
+          }}
+        />
         {located && <UserLocation accuracy heading />}
       </Map>
 
@@ -271,9 +285,15 @@ function PackMap({
             onPress={() => (follow ? setFollow(false) : void locate())}
             testID="locate"
           />
+          <MapButton
+            label="گزارش خطر"
+            onPress={() => router.push('/hazard')}
+            testID="report-hazard"
+          />
           {located && <Speed />}
         </View>
         {selected && <PlaceCard hit={selected} index={index} onClose={() => setSelected(null)} />}
+        {hazard && <HazardCard key={hazard.id} hazard={hazard} onClose={() => setHazardId(null)} />}
         <Text style={styles.attribution}>{MAP_ATTRIBUTION}</Text>
       </View>
 

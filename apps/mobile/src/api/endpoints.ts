@@ -1,7 +1,9 @@
 import {
+  checkoutSchema,
   curatedRouteSchema,
   curatedRouteSummarySchema,
   fuelLogsSchema,
+  hazardSchema,
   meSchema,
   motorcycleModelSchema,
   myReviewSchema,
@@ -11,15 +13,18 @@ import {
   reroutedSchema,
   reviewListSchema,
   savedTripSchema,
+  subscriptionSchema,
   tokenPairSchema,
   tripPlanSchema,
   tripSummarySchema,
   userMotorcycleSchema,
   type CuratedRoute,
   type CuratedRouteSummary,
+  type Checkout,
   type EmergencyContact,
   type FuelLogBody,
   type FuelLogs,
+  type Hazard,
   type Me,
   type MotorcycleModel,
   type GeocodeAnswer,
@@ -28,15 +33,18 @@ import {
   type PlanTripBody,
   type RerouteBody,
   type Rerouted,
+  type ReportHazardBody,
   type ReviewBody,
   type ReviewKind,
   type ReviewList,
+  type RideTotals,
   type SavedTrip,
+  type Subscription,
   type TripPlan,
   type TripSummary,
   type UserMotorcycle,
 } from '@ride/shared';
-import type { File } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { z } from 'zod';
 import type { ApiClient } from './client';
 
@@ -138,7 +146,7 @@ export function createApi(c: ApiClient) {
         .parse(await c.request('/routes', {}, { auth: false }));
     },
     async curatedRoute(id: string): Promise<CuratedRoute> {
-      return curatedRouteSchema.parse(await c.request(`/routes/${id}`, {}, { auth: false }));
+      return curatedRouteSchema.parse(await c.request(`/routes/${id}`));
     },
     async reviews(kind: ReviewKind, id: string): Promise<ReviewList> {
       return reviewListSchema.parse(await c.request(`/${kind}/${id}/reviews`, {}, { auth: false }));
@@ -164,6 +172,57 @@ export function createApi(c: ApiClient) {
     },
     async deleteReview(kind: ReviewKind, id: string): Promise<void> {
       await c.request(`/${kind}/${id}/review`, { method: 'DELETE' });
+    },
+    /** a rider took this route into the planner; only counted */
+    async startRoute(id: string): Promise<void> {
+      await c.request(`/routes/${id}/start`, { method: 'POST' });
+    },
+    async hazards(bbox: readonly number[]): Promise<Hazard[]> {
+      return z.array(hazardSchema).parse(await c.request(`/hazards?bbox=${bbox.join(',')}`));
+    },
+    /** repeating is safe; the answer is another report when somebody was first */
+    async reportHazard(body: ReportHazardBody): Promise<Hazard> {
+      return hazardSchema.parse(await c.request('/hazards', post(body)));
+    },
+    async voteHazard(id: string, vote: 1 | -1, at: { lat: number; lon: number }): Promise<Hazard> {
+      return hazardSchema.parse(
+        await c.request(`/hazards/${id}/vote`, {
+          method: 'PUT',
+          body: JSON.stringify({ vote, ...at }),
+        }),
+      );
+    },
+    async hazardVoice(id: string, uri: string): Promise<Hazard> {
+      const body = new FormData();
+      body.append('file', new File(uri) as unknown as Blob);
+      return hazardSchema.parse(
+        await c.request(`/hazards/${id}/audio`, { method: 'PUT', body }, { timeoutMs: 60_000 }),
+      );
+    },
+    async deleteHazard(id: string): Promise<void> {
+      await c.request(`/hazards/${id}`, { method: 'DELETE' });
+    },
+    async subscription(): Promise<Subscription> {
+      return subscriptionSchema.parse(await c.request('/me/subscription'));
+    },
+    async premiumOfferSeen(): Promise<void> {
+      await c.request('/me/subscription/offer-seen', { method: 'POST' });
+    },
+    async checkout(): Promise<Checkout> {
+      return checkoutSchema.parse(await c.request('/me/subscription/checkout', { method: 'POST' }));
+    },
+    async verifyCheckout(ref: string): Promise<Subscription> {
+      return subscriptionSchema.parse(
+        await c.request(`/me/subscription/checkout/${encodeURIComponent(ref)}/verify`, {
+          method: 'POST',
+        }),
+      );
+    },
+    async putRideTotals(id: string, body: RideTotals): Promise<void> {
+      await c.request(`/me/ride-totals/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+    },
+    async forgetRideTotals(): Promise<void> {
+      await c.request('/me/ride-totals', { method: 'DELETE' });
     },
     async trips(): Promise<TripSummary[]> {
       return z.array(tripSummarySchema).parse(await c.request('/trips'));

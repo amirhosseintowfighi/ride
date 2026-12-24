@@ -44,6 +44,8 @@ jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => {}),
   createAudioPlaylist: jest.fn(),
+  IOSOutputFormat: {},
+  AudioQuality: {},
 }));
 
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));

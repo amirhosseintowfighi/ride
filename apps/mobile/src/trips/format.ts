@@ -37,11 +37,15 @@ export const ratingFa = (r: Rating | null) =>
     : 'هنوز امتیازی ندارد';
 
 export function agoFa(iso: string, now = Date.now()): string {
-  const h = Math.floor((now - new Date(iso).getTime()) / 3_600_000);
-  if (h < 1) return 'کمتر از یک ساعت پیش';
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return 'همین الان';
+  if (min < 60) return `${formatNumberFa(min)} دقیقه پیش`;
+  const h = Math.floor(min / 60);
   if (h < 48) return `${formatNumberFa(h)} ساعت پیش`;
   return `${formatNumberFa(Math.floor(h / 24))} روز پیش`;
 }
+
+export const peopleFa = (n: number) => `${formatNumberFa(n)} نفر`;
 
 export const WARNING_FA: Record<PlanWarning, string> = {
   mock_geometry: 'مسیر نمایشی است و از جاده‌های واقعی نمی‌گذرد. با آن سفر نکن.',

@@ -143,6 +143,7 @@ export const subscriptionSchema = z.object({
 });
 export type Subscription = z.infer<typeof subscriptionSchema>;
 export const checkoutSchema = z.object({ ref: z.string(), redirectUrl: z.string() });
+export type Checkout = z.infer<typeof checkoutSchema>;
 
 // ───────── ride totals and analytics ─────────
 

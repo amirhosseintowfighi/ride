@@ -107,6 +107,15 @@ function Navigation({ trip }: { trip: SavedTrip }) {
             <Remaining s={s} />
             <View style={styles.row}>
               <MuteButton s={s} onPress={() => navigator.mute(!s.muted)} />
+              <Pressable
+                testID="report-hazard"
+                accessibilityRole="button"
+                accessibilityLabel="گزارش خطر"
+                onPress={() => router.push('/hazard')}
+                style={({ pressed }) => [styles.button, pressed && styles.dim]}
+              >
+                <Text style={styles.buttonText}>خطر</Text>
+              </Pressable>
               <EndButton onEnd={leave} />
             </View>
           </>

@@ -41,6 +41,14 @@ export function errorFa(e: unknown): string {
         return 'عکس خیلی بزرگ است (حداکثر ۱۰ مگابایت).';
       case 'unsupported_image':
         return 'این عکس باز نشد. JPEG یا PNG انتخاب کن.';
+      case 'too_far':
+        return 'رأی فقط وقتی حساب می‌شود که نزدیک همان خطر باشی (تا یک کیلومتر).';
+      case 'own_hazard':
+        return 'این گزارش خودت است.';
+      case 'hazard_gone':
+        return 'این خطر دیگر روی نقشه نیست.';
+      case 'premium_required':
+        return 'این مسیر اشتراک ویژه می‌خواهد.';
       case 'not_found':
         return 'پیدا نشد. شاید برداشته شده باشد.';
       case 'validation_error':

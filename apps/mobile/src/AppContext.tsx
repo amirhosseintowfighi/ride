@@ -4,6 +4,8 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { ApiClient } from './api/client';
 import { createApi, type Api } from './api/endpoints';
 import { secureTokenStore } from './auth/secureTokenStore';
+import { createHazardDisk, type HazardDisk } from './hazards/outbox';
+import { voiceNotes, type VoiceNotes } from './hazards/voiceNotes';
 import { gpsPositions, type Positions } from './nav/positions';
 import { createVoice, type VoiceProvider } from './nav/voice';
 import { createPackDisk } from './packs/disk';
@@ -13,6 +15,7 @@ import { createAccountCache, type AccountCache } from './session/accountCache';
 import { createRideDisk, type RideDisk } from './rides/disk';
 import { createFillDisk, type FillDisk } from './rides/fills';
 import { createRecorder, type RecorderState, type RideFuelContext } from './rides/recorder';
+import { createTotalsDisk, type TotalsDisk } from './rides/totals';
 import { shareTarget, type ShareTarget } from './rides/share';
 import {
   createCrashSetting,
@@ -55,6 +58,10 @@ export interface AppDeps {
   /** the bike, its load and its personal factor, as the phone knows them now */
   fuelContext: (bikeId: string | null) => RideFuelContext | null;
   fills: FillDisk;
+  /** hazard reports waiting for a connection */
+  hazards: HazardDisk;
+  voiceNotes: VoiceNotes;
+  totals: TotalsDisk;
   share: ShareTarget;
   sms: SmsComposer;
   notice: SafetyNotice;
@@ -117,6 +124,9 @@ export function getAppDeps(): AppDeps {
     recorder: createRecorder({ native: rideTracker, disk: rides, fuelContext }),
     fuelContext,
     fills: createFillDisk(),
+    hazards: createHazardDisk(),
+    voiceNotes,
+    totals: createTotalsDisk(),
     share: shareTarget,
     sms: smsComposer,
     notice: createSafetyNotice(),

@@ -9,7 +9,9 @@ import { createPackStore } from '../src/packs/store';
 import type { AccountCache } from '../src/session/accountCache';
 import { memoryDisk } from './packs';
 import { memoryTrips } from './trip';
+import { memoryHazards } from '../src/hazards/outbox';
 import { memoryFills } from '../src/rides/fills';
+import { memoryTotals } from '../src/rides/totals';
 import { createRecorder } from '../src/rides/recorder';
 import { fakeTracker, memoryRides } from './rides';
 import { useSession, type SessionStatus } from '../src/session/session';
@@ -89,6 +91,10 @@ export function fakeApi(over: Fns = {}): Api {
     fuelLogs: jest.fn(async () => ({ bike: BIKE, logs: [] })),
     putFuelLog: jest.fn(async () => ({ bike: BIKE, logs: [] })),
     deleteFuelLog: jest.fn(async () => ({ bike: BIKE, logs: [] })),
+    hazards: jest.fn(async () => []),
+    startRoute: jest.fn(async () => {}),
+    putRideTotals: jest.fn(async () => {}),
+    forgetRideTotals: jest.fn(async () => {}),
   };
   return { ...base, ...rest } as unknown as Api;
 }
@@ -135,6 +141,9 @@ export async function renderApp(
     recorder: createRecorder({ native: () => tracker.native, disk: rides, fuelContext }),
     fuelContext,
     fills: memoryFills(),
+    hazards: memoryHazards(),
+    totals: memoryTotals(),
+    voiceNotes: { record: async () => null, play: () => () => {} },
     share: { text: jest.fn(async () => {}), picture: jest.fn(async () => {}) },
     sms: { open: jest.fn(async () => true) },
     notice: { accepted: () => true, accept: () => {} },
