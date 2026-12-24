@@ -48,3 +48,17 @@ describe('normaliseUpload orientation', () => {
     expect(bottom.r).toBeLessThan(60);
   });
 });
+
+describe('a damaged photo', () => {
+  it('is refused as unsupported, not as a server error', async () => {
+    // a readable header (64×64) and pixels that can't be decoded
+    const broken = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsItjRCMaywi+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELgsA5oFL7wUmagAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await expect(normaliseUpload(broken)).rejects.toMatchObject({
+      statusCode: 415,
+      code: 'unsupported_image',
+    });
+  });
+});

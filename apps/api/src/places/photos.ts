@@ -31,17 +31,22 @@ export async function normaliseUpload(
     throw new AppError(415, 'unsupported_image');
   }
   if (!meta.format || !ACCEPTED.has(meta.format)) throw new AppError(415, 'unsupported_image');
-  const { data, info } = await sharp(input, { limitInputPixels: 60_000_000 })
-    .rotate()
-    .resize({
-      width: PHOTO_MAX_EDGE,
-      height: PHOTO_MAX_EDGE,
-      fit: 'inside',
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 85, mozjpeg: true })
-    .toBuffer({ resolveWithObject: true });
-  return { jpeg: data, width: info.width, height: info.height };
+  try {
+    const { data, info } = await sharp(input, { limitInputPixels: 60_000_000 })
+      .rotate()
+      .resize({
+        width: PHOTO_MAX_EDGE,
+        height: PHOTO_MAX_EDGE,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 85, mozjpeg: true })
+      .toBuffer({ resolveWithObject: true });
+    return { jpeg: data, width: info.width, height: info.height };
+  } catch {
+    // the header was fine, the picture isn't
+    throw new AppError(415, 'unsupported_image');
+  }
 }
 
 export const photoKeys = (placeId: string, photoId: string) => ({

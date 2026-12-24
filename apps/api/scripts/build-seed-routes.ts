@@ -284,6 +284,19 @@ function pop(h: [number, number][]): [number, number] {
   return top;
 }
 
+/** A town beside the road makes the line go in and out again on the same street: leave that out. */
+function withoutDetours(line: LatLon[], offGround: boolean[]) {
+  for (let i = 1; i < line.length - 1; )
+    if (haversineM(line[i - 1]!, line[i]!) < 1) {
+      line.splice(i, 1); // where two legs meet, the point is there twice
+      offGround.splice(i, 1);
+    } else if (haversineM(line[i - 1]!, line[i + 1]!) < 1) {
+      line.splice(i, 2);
+      offGround.splice(i, 2);
+      i = Math.max(1, i - 1);
+    } else i++;
+}
+
 const heightTiles = new Map<string, Promise<Buffer>>();
 async function heightM(p: LatLon): Promise<number> {
   const n = 2 ** HEIGHT_ZOOM;
@@ -346,6 +359,7 @@ async function build(spec: RouteSpec) {
     offGround.push(...leg.offGround.slice(i === 1 ? 0 : 1));
     for (const [k, m] of Object.entries(leg.roads)) used[k] = (used[k] ?? 0) + m;
   }
+  withoutDetours(line, offGround);
   const { points, distM } = resample(line, 100);
   // a point between two tunnel or bridge nodes gets its height from the road on both sides
   const nodeAt: number[] = [0];
