@@ -353,6 +353,17 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **Place ids are derived from the OSM id**, so a place in a downloaded pack is the same place on any server.
 - **Found on the way: a ride ended while paused was deleted.** So was one ended right after going on, before the next GPS fix. The end time came from a fix that the pause had cleared, and a ride without an end counted as «no movement». On `main` since M5a, fixed in M6a with tests.
 
+**D-055: Hazards, user moderation, premium stub and analytics (M6b)** (2026-12-24)
+- **How long a report stays** (engineering guesses, to be tuned with real reports): animals 2 h, oil 12 h, closure 24 h, gravel 72 h, construction 168 h. «هنوز هست» starts the time again. One «دیگر نیست» halves what is left; two of them, if they outnumber the confirmations, end the report.
+- **Voting needs to be near**: within 1 km of the hazard, by the phone's own position. Nobody votes on their own report.
+- **A second report of the same kind within 100 m** counts as a confirmation, so one stone fall is not ten dots.
+- **Reports are visible at once (D-008); their voice note is not.** Others hear it only after a moderator has. A note is at most 15 s and the microphone is used only after a tap on the button.
+- **Without a connection** the report waits on the phone and goes out with the time and place where it was made. The app doesn't take a position worse than 100 m; it waits for a better one.
+- **The checkpoint type** is not in the app, and the API refuses it while `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- **Suspend and ban**: only a superadmin, never on a superadmin, always with a reason. A ban also takes the rider's hazards off the map. The list of users and the audit log are for superadmins only, and the audit log never holds a phone number.
+- **Analytics count, they don't follow.** Active days per user, and the start of a curated route. Rides and kilometres come only from riders who said yes in «سفرهای ثبت‌شده»: day, distance and moving time of a ride, no position and no line. It is **off until they agree**; switching it off deletes what was sent. Days are Tehran days. Staff are not counted. So the ride numbers are a lower bound, and the admin page says so.
+- **Premium is a stub.** Only the line of a premium route is locked; its description, photos and reviews are open, and safety features are never behind it. The test purchase says that no money moves. **The price is not decided** (`PREMIUM_MONTHLY_RIAL=0`), and with a real payment provider nothing is sold until it is. Premium places stay marked, not locked.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
@@ -360,6 +371,11 @@ Don't ship any of these by accident:
 - [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- [ ] A real routing key (Neshan, M4b): until then routes are mock lines and say so. Its terms allow what the app does.
+- [ ] A real payment provider and a price, or premium stays unsold (D-055).
+- [ ] A privacy policy that names position, contacts for SOS, the microphone and the optional ride totals.
+- [ ] The emergency numbers 115 and 112 are confirmed (D-051).
+- [ ] Persian voice recordings are in the app, or it says «فقط نوشته» on phones without a Persian voice (PLAN R3).
 - [ ] Crash detection has passed `docs/manual-tests/M5.md` (e), or its switch is removed.
 - [ ] The app shows the licence texts of all bundled libraries, generated from the build (`THIRD_PARTY_NOTICES.md` lists only the main ones).
 - [ ] OSM/ODbL attribution is visible on every map screen.

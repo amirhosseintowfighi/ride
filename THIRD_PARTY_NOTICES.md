@@ -24,7 +24,7 @@
 | Terra Draw and its MapLibre adapter (admin map) | MIT |
 | op-sqlite (SQLite itself is public domain) | MIT |
 | zustand, TanStack Query, react-native-svg, react-native-view-shot, jalaali-js, Zod | MIT |
-| Next.js | MIT |
+| Next.js, Recharts (admin charts) | MIT |
 | Fastify and its plugins, ioredis, node-postgres | MIT |
 | Prisma, AWS SDK for JavaScript | Apache 2.0 |
 | sharp | Apache 2.0 (its prebuilt libvips: LGPL 3.0 or later) |
