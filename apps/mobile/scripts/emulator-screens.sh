@@ -20,7 +20,7 @@ layout planner
 shot 6a-plan-form
 tap option-unpaved-avoid # no road data here: the plan must say so
 tap make-plan
-wait_for 60 'planned trip' on_screen trip-distance || fail "no plan"
+wait_for 60 'planned trip' on_screen plan-result || fail "no plan"
 sleep 3
 seen="" page=0
 while :; do # down the whole plan, checking every screenful
@@ -29,6 +29,11 @@ while :; do # down the whole plan, checking every screenful
   shot "6b-plan-$page"
   ui="$(dump)"
   seen+="$ui"
+  if ((page == 1)); then
+    [[ $ui == *'"trip-distance"'* && $ui == *'"trip-duration"'* && $ui == *'"trip-difficulty"'* ]] ||
+      result plan-first-screen FAIL "distance, time and difficulty need scrolling"
+    result plan-first-screen ok "distance, time and difficulty without scrolling"
+  fi
   if [[ $ui == *'"trip-duration"'* ]]; then right_of trip-distance trip-duration || result rtl-plan FAIL "distance is not right of duration"; fi
   [[ $ui == *'"edit-plan"'* ]] && break
   ((page < 9)) || fail "the plan never ends"

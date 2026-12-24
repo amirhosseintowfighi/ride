@@ -6,6 +6,7 @@ import {
   formatNumberFa,
   formatTehranTime,
   planCreditsFa,
+  type PlanWarning,
   type TripPlan,
 } from '@ride/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -50,21 +51,7 @@ export function TripView({
 
   return (
     <View style={styles.root} testID="trip-view">
-      {plan.warnings.map((w) => (
-        <Text key={w} style={styles.warning} testID={`warning-${w}`}>
-          {WARNING_FA[w]}
-        </Text>
-      ))}
-      {plan.droppedMotorway > 0 && (
-        <Text style={type.body}>
-          {formatNumberFa(plan.droppedMotorway)} مسیر از آزادراه می‌گذشت و کنار گذاشته شد.
-        </Text>
-      )}
-      {note && (
-        <Text style={styles.warning} testID="preference-note">
-          {note}
-        </Text>
-      )}
+      <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
 
       <RouteMap geometry={plan.geometry} />
 
@@ -113,6 +100,18 @@ export function TripView({
           </View>
         ))}
       </Section>
+
+      {plan.droppedMotorway > 0 && (
+        <Text style={type.body}>
+          {formatNumberFa(plan.droppedMotorway)} مسیر از آزادراه می‌گذشت و کنار گذاشته شد.
+        </Text>
+      )}
+      {note && (
+        <Text style={styles.warning} testID="preference-note">
+          {note}
+        </Text>
+      )}
+      <Warnings of={plan.warnings.filter((w) => !SAFETY.has(w))} />
 
       {elevation && plan.profile.elevationM && (
         <Section title="ارتفاع">
@@ -186,6 +185,20 @@ export function TripView({
     </View>
   );
 }
+
+/** Before anything else; the rest must not push distance and time off the first screen. */
+const SAFETY: ReadonlySet<PlanWarning> = new Set<PlanWarning>([
+  'mock_geometry',
+  'motorway_unchecked',
+  'motorcycle_profile_not_supported',
+]);
+
+const Warnings = ({ of }: { of: PlanWarning[] }) =>
+  of.map((w) => (
+    <Text key={w} style={styles.warning} testID={`warning-${w}`}>
+      {WARNING_FA[w]}
+    </Text>
+  ));
 
 function FuelAdvice({
   plan,
