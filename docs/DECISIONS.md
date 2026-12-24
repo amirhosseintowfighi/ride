@@ -277,14 +277,14 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **آزادراه:** a route is dropped when our road data says so, or when 300 m or more of it runs on roads Neshan itself names «آزادراه». If the road data covers less than 80 % of the route, the plan warns that nobody could check. This also drops service roads named after a motorway, which is the safe side.
 - **«بدون بزرگراه» and «بدون خاکی»** only re-rank alternatives, and only where we have road data (D-045).
 - **Turn angles** are measured from the route line. Neshan only gives words like "slight right".
-- **Not verified live.** The adapters are tested against stand-ins built from the documented format. The search answer's fields come from an SDK page, so they are the least certain. Someone with a key and a network that reaches Neshan has to run `pnpm --filter @ride/api test:live` before we rely on them.
+- **Not verified live.** The adapters are tested against stand-ins built from the documented format. The search answer's fields come from an SDK page, so they are the least certain. Someone with a key and a network that reaches Neshan has to run `pnpm --filter @ride/api providers:check --save` before we rely on them. It checks search, reverse and routing once, reports motorcycle, alternatives, آزادراه and response times, and saves the real answers as fixtures. The manual workflow `providers-check.yml` does the same, but GitHub only offers it once the file is on the default branch.
 
 **Open-Meteo**
 - **Weather** was checked against one real answer (recorded in the tests). Rain, its probability and gusts describe the hour before their timestamp, so they are read from the next one. Plans more than 15 days ahead get no forecast instead of a guess.
-- **Elevation** is written from the documentation. Every live call from the container hit the free tier's daily limit, which is counted per address, so no real elevation answer has been seen yet.
+- **Elevation** is written from the documentation. Every live call from the container hit the free tier's daily limit, which is counted per address, so no real elevation answer has been seen yet. One more call on 2026-12-24 at 00:05 UTC, after the limit had reset, ended with a connection reset and no answer. There is no fixture, and the elevation adapter stays **unverified live**.
 - A long route costs up to 10 elevation calls (100 points each) and 1 weather call with many points. The free tier is for development only (R4).
 
-**Online place search** (`GET /geocode`) is used only when the map on the phone finds nothing, and after typing pauses. It is limited to 30 searches a minute per rider.
+**Online place search** (`GET /geocode`) is asked unless the map on the phone has a place with exactly that name, and after typing pauses. Its results come below the phone's own. (Before, any loose match on the phone hid it: with the Gilan pack «تهران» found only «ماشک تهرانچی».) It is limited to 30 searches a minute per rider.
 
 **Credits:** the plan and the share page name Neshan, Open-Meteo, Copernicus and OpenStreetMap when their data is used. Neshan's exact terms of use still have to be read before launch.
 
