@@ -7,6 +7,7 @@ import { I18nManager, StyleSheet, Text, View, type LayoutChangeEvent } from 'rea
 import { sha256File } from '../../modules/file-hash';
 import { BigButton } from '../BigButton';
 import { mapStyle } from '../map/style';
+import { expoClipPlayer } from '../nav/clipPlayer';
 import { createPackDisk } from '../packs/disk';
 import { colors, fonts, type } from '../theme';
 import { fontCheck, mapCheck, rtlCheck, type Check } from './deviceChecks';
@@ -46,6 +47,20 @@ async function checksumCheck(): Promise<Check> {
   } catch (e) {
     return { name: 'checksum', ok: false, detail: message(e) };
   }
+}
+
+/** Two test tones of 0.6 s through the player that the recordings will use. */
+async function clipCheck(): Promise<Check> {
+  const tones = require.context('../../assets/spike', false, /\.m4a$/);
+  const files = tones.keys().map((k) => tones(k) as number);
+  const started = Date.now();
+  const done = await new Promise<boolean>((resolve) => {
+    setTimeout(() => resolve(false), 10_000);
+    expoClipPlayer().play(files, () => resolve(true));
+  });
+  const ms = Date.now() - started;
+  // sooner means that it gave up on a file instead of playing both
+  return { name: 'clips', ok: done && ms >= 1100, detail: `two tones, done=${done} after ${ms}ms` };
 }
 
 /** What the phone's own text-to-speech does with Persian. A finding, not a pass or fail. */
@@ -112,7 +127,10 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
     if (!auto) return;
     void (async () => {
       if (auto === '3') return report(await checksumCheck());
-      if (auto === '4') return report(await ttsCheck());
+      if (auto === '4') {
+        report(await clipCheck());
+        return report(await ttsCheck());
+      }
       if (auto === '2') report(await persistCheck());
       report(await ftsCheck());
       await SecureStore.setItemAsync(PERSIST_KEY, 'ok');

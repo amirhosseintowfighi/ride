@@ -4,6 +4,9 @@
 adb logcat -G 16M
 
 open_url 'rekab://spike?auto=4'
+wait_for 60 'two test tones' logged 'RIDE_CHECK clips ' || fail "no answer from the clip player"
+adb logcat -d | grep -o 'RIDE_CHECK clips.*' | tail -1 | tee -a "$out/summary.txt"
+logged 'RIDE_CHECK clips ok' || soft clips FAIL "the player did not play two files in a row"
 wait_for 60 'text-to-speech answer' logged 'RIDE_CHECK tts ' || fail "no text-to-speech result"
 adb logcat -d | grep -o 'RIDE_CHECK tts.*' | tail -1 | tee -a "$out/summary.txt"
 echo "RIDE_CHECK tts-engines $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE --components 2>&1 | tr -d '\r' | tr '\n' ' ')" | tee -a "$out/summary.txt"

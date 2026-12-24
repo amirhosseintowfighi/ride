@@ -1,6 +1,7 @@
 import type { Announcement, Speaker } from '@ride/nav';
 import * as Speech from 'expo-speech';
 import { CLIP_FILES } from './clipFiles';
+import { expoClipPlayer } from './clipPlayer';
 
 /** clips: recordings · tts: the phone's own Persian voice · text: nothing can be heard */
 export type VoiceKind = 'clips' | 'tts' | 'text';
@@ -76,14 +77,8 @@ export function firstThatCan(providers: VoiceProvider[]): VoiceProvider {
   };
 }
 
-/**
- * There is no player for recordings yet: expo-av, the approved one, ends at SDK 54 (D-047).
- * Until its successor is approved, this is null and recordings are not played.
- */
-const player: ClipPlayer | null = null;
-
 export async function createVoice(): Promise<VoiceProvider> {
   const tts = await ttsVoice();
-  const clips = player && Object.keys(CLIP_FILES).length ? clipVoice(player, CLIP_FILES) : null;
+  const clips = Object.keys(CLIP_FILES).length ? clipVoice(expoClipPlayer(), CLIP_FILES) : null;
   return firstThatCan([clips, tts].filter((p) => p !== null));
 }

@@ -240,7 +240,7 @@ Approving this list now means I won't need to ask milestone by milestone. Anythi
 | `@turf/*` (selected modules only) | boring, well-maintained geo ops (buffer/corridor, nearest point) |
 | `@fastify/jwt`, `@fastify/rate-limit`, `@fastify/multipart`, `@fastify/cors`, `fastify-type-provider-zod`, `@fastify/swagger` | API plumbing |
 | `argon2` or Node `crypto.scrypt` (prefer built-in) | OTP hashing |
-| `expo-speech`, `expo-sms`, `expo-sensors`, `expo-file-system`, `expo-sharing`, `expo-keep-awake`, `expo-av` | voice, SOS, crash detection, GPX, keep-awake, hazard voice clip |
+| `expo-speech`, `expo-sms`, `expo-sensors`, `expo-file-system`, `expo-sharing`, `expo-keep-awake`, `expo-audio` (replaces `expo-av`, D-047) | voice, SOS, crash detection, GPX, keep-awake, hazard voice clip |
 | `react-native-svg` | elevation chart and summary card (hand-rolled, no chart lib) |
 | `react-native-view-shot` | render summary card to image |
 | `terra-draw` (+ maplibre adapter) | admin route geometry editor |

@@ -40,3 +40,8 @@ jest.mock('expo-speech', () => ({
   stop: jest.fn(async () => {}),
 }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
+
+jest.mock('expo-audio', () => ({
+  setAudioModeAsync: jest.fn(async () => {}),
+  createAudioPlaylist: jest.fn(),
+}));
