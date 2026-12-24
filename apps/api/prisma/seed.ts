@@ -7,6 +7,7 @@ import { createMotorcycleModelBodySchema } from '@ride/shared';
 import { createPrisma } from '../src/db/client';
 import { MOTORCYCLE_SEED } from '../src/seed/motorcycles';
 import { seedOsmPlaces } from '../src/seed/seedPlaces';
+import { seedRoutes } from '../src/seed/seedRoutes';
 
 try {
   process.loadEnvFile('../../.env');
@@ -40,8 +41,9 @@ async function main() {
     await prisma.placeCategory.upsert({ where: { key: c.key }, update: c, create: c });
   }
   const places = await seedOsmPlaces(prisma);
+  const routes = await seedRoutes(prisma);
   console.warn(
-    `seeded ${MOTORCYCLE_SEED.length} motorcycle models, ${PLACE_CATEGORIES.length} place categories, ${places} OSM places`,
+    `seeded ${MOTORCYCLE_SEED.length} motorcycle models, ${PLACE_CATEGORIES.length} place categories, ${places} OSM places, ${routes} routes`,
   );
 }
 

@@ -9,3 +9,4 @@ export * from './places';
 export * from './packs';
 export * from './packIndex';
 export * from './trips';
+export * from './routes';

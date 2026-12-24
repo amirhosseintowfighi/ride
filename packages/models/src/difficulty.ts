@@ -15,8 +15,8 @@ export interface DifficultyInput {
   maxAltitudeM: number | null;
   /** farthest point of the route from fuel, medical help or a settlement */
   remotenessKm: number | null;
-  /** 1–12, Gregorian */
-  month: number;
+  /** 1–12, Gregorian; null for a route without a date, then the season is unknown */
+  month: number | null;
   /** 0–1 from the forecast (weatherRisk); null without one */
   weatherRisk: number | null;
 }
@@ -135,7 +135,10 @@ export interface Difficulty {
 }
 
 export function difficulty(input: DifficultyInput): Difficulty {
-  const season = input.maxAltitudeM === null ? null : seasonRisk(input.month, input.maxAltitudeM);
+  const season =
+    input.maxAltitudeM === null || input.month === null
+      ? null
+      : seasonRisk(input.month, input.maxAltitudeM);
   const risks = [season, input.weatherRisk].filter((r) => r !== null);
   const seasonValue = risks.length > 0 ? Math.max(...risks) : null;
 

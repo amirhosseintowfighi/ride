@@ -43,6 +43,7 @@ export function lineLengthM(line: readonly LatLon[]): number {
 }
 
 export * from './profile';
+export * from './simplify';
 
 /** Decode an encoded polyline (5 decimals). Throws on a line that is cut short. */
 export function decodePolyline(line: string): LatLon[] {
