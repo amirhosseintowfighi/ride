@@ -328,6 +328,12 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - The screen also has call buttons for 115 (emergency) and 112 (Red Crescent rescue). **Please confirm both numbers.**
 - The safety notice comes once, before the first use, and its limits are repeated on the SOS screen.
 
+**D-052: Crash detection and the battery guide** (M5b, **not verified on any phone**)
+- **Crash detection is off by default** and labelled experimental. An alarm needs a hit above 3.5 g within 10 s of riding faster than 20 km/h, then 10 s without movement. It asks «تصادف کردی؟» for 30 s and then only opens the SOS screen (D-010).
+- **It works only with the app on the screen**, because `expo-sensors` stops when the app is hidden. Watching with the screen off would need the sensor in the native recorder. That is worth building only after the limits have proved themselves on the road.
+- `expo-sensors` asks for the "physical activity" permission, which the accelerometer doesn't need, so `app.json` removes it.
+- **The battery guide** opens the phone's own settings pages. The app doesn't ask to be excluded from battery optimisation, since stores restrict that permission.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
@@ -335,4 +341,5 @@ Don't ship any of these by accident:
 - [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- [ ] Crash detection has passed `docs/manual-tests/M5.md` (e), or its switch is removed.
 - [ ] OSM/ODbL attribution is visible on every map screen.
