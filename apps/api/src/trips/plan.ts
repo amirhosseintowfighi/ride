@@ -26,7 +26,6 @@ import {
   weatherRisk,
   weatherSamplePoints,
   worstSegments,
-  type FuelBike,
   type RoadStep,
 } from '@ride/models';
 import {
@@ -41,8 +40,8 @@ import {
   type TripPlan,
 } from '@ride/shared';
 import type { z } from 'zod';
-import type { MotorcycleModel, UserMotorcycle } from '../generated/prisma/client';
 import type { PrismaClient } from '../generated/prisma/client';
+import { calibrationOf, fuelBike, type BikeRow } from '../garage/bike';
 import { AppError } from '../lib/errors';
 import type { Providers } from '../providers';
 import type { RoadSegmentAttributes } from '../providers/roadAttributes';
@@ -69,14 +68,14 @@ export function namedMotorwayM({ maneuvers, distanceM }: RouteResult): number {
 
 /** Bridges, tunnels and cliffs beside the road give the height model impossible grades. */
 const MAX_GRADE_PCT = 18;
-const DEFAULT_RIDER_KG = 80;
+export const DEFAULT_RIDER_KG = 80;
 
 export type PlanInput = z.output<typeof planTripBodySchema>;
 export interface PlanContext {
   prisma: PrismaClient;
   providers: Providers;
   rider: { weightKg: number | null };
-  bike: (UserMotorcycle & { model: MotorcycleModel }) | null;
+  bike: BikeRow | null;
   now?: Date;
 }
 
@@ -215,11 +214,6 @@ async function weatherAlong(
       score: rideScore(points),
     },
   };
-}
-
-function fuelBike(bike: NonNullable<PlanContext['bike']>): FuelBike {
-  const tank = (bike.overrides as { tankL?: unknown } | null)?.tankL;
-  return { ...bike.model, tankL: typeof tank === 'number' ? tank : bike.model.tankL };
 }
 
 /** Routes from the service, with آزادراه left out and the rider's preference first. */
@@ -380,11 +374,7 @@ export async function planTrip(input: PlanInput, ctx: PlanContext): Promise<Trip
         passengerKg: input.passengerKg,
       },
       windKnown: weather?.plan.score != null,
-      calibration: {
-        factor: ctx.bike.calibrationFactor,
-        spread: ctx.bike.calibrationSpread,
-        calibrated: ctx.bike.calibrationN >= 2 && ctx.bike.calibrationKm >= 300,
-      },
+      calibration: calibrationOf(ctx.bike),
       segments: c.steps.map((s, i) => {
         const at = weather?.plan.points;
         while (at && w < at.length - 1 && at[w + 1]!.atM <= distM[i]!) w++;
