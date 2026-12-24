@@ -20,6 +20,7 @@ const VERBS: Record<string, string> = {
   update: 'تغییر',
   delete: 'حذف',
   status: 'تغییر وضعیت',
+  setRole: 'تغییر نقش',
   moderate: 'بررسی',
   upload: 'افزودن',
 };
@@ -109,6 +110,9 @@ export default async function AuditPage({
                   </Link>
                 )}
               </p>
+              {changes(e.before, e.after).length === 0 && (
+                <p className="mt-2 text-zinc-500">جزئیاتی ثبت نشده.</p>
+              )}
               <dl className="mt-2 space-y-1">
                 {changes(e.before, e.after).map(([k, a, b]) => (
                   <div key={k} className="flex gap-2">
