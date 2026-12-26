@@ -12,7 +12,7 @@ const realProviders = {
   NOTIFICATION_PROVIDER: 'kavenegar',
   NESHAN_API_KEY: 'k',
   KAVENEGAR_API_KEY: 'k',
-  MOCK_PAYMENT_MODE: 'fail',
+  ADS_PROVIDER: 'none',
   JWT_SECRET: 'prod_secret_value_aaaaaaaaaaaaaaaaaaaaaa',
   OTP_PEPPER: 'prod_pepper_value_bbbbbbbbbbbbbbbbbbbbbb',
 };
@@ -32,21 +32,11 @@ describe('production boot guard (D-022)', () => {
     'ROAD_ATTRIBUTES_PROVIDER',
     'WEATHER_PROVIDER',
     'NOTIFICATION_PROVIDER',
+    'ADS_PROVIDER',
   ])('refuses %s=mock in production', (key) => {
     expect(() =>
       loadConfig({ ...TEST_ENV, NODE_ENV: 'production', ...realProviders, [key]: 'mock' }),
     ).toThrow(new RegExp(key));
-  });
-
-  it('refuses succeeding stub payments in production', () => {
-    expect(() =>
-      loadConfig({
-        ...TEST_ENV,
-        NODE_ENV: 'production',
-        ...realProviders,
-        MOCK_PAYMENT_MODE: 'succeed',
-      }),
-    ).toThrow(/MOCK_PAYMENT_MODE/);
   });
 
   it('refuses the development secrets from .env.example in production', () => {

@@ -72,7 +72,7 @@ export async function buildPack(o: BuildPackOptions): Promise<BuiltPack> {
   // 2. index: places and settlements inside the boundary (by geometry, so areas work too)
   const places = await prisma.$queryRaw<IndexPlace[]>`
     SELECT p.id, p."categoryKey", p.name, p."nameEn", ST_Y(p.point) AS lat, ST_X(p.point) AS lon,
-           p.phone, p."openingHours", p.premium, p.verified,
+           p.phone, p."openingHours", p.verified,
            COALESCE(f."fuelTypes"::text[], '{}') AS "fuelTypes"
     FROM "Place" p LEFT JOIN "FuelStation" f ON f."placeId" = p.id
     WHERE p.point IS NOT NULL

@@ -7,7 +7,7 @@ import {
   moderatePhotoBodySchema,
   pageSchema,
   placeCategorySchema,
-  premiumNeedsNote,
+  verifiedNeedsNote,
   updatePlaceBodySchema,
   updatePlaceCategoryBodySchema,
 } from '@ride/shared';
@@ -232,10 +232,10 @@ export const adminPlaceRoutes =
           if (!before) throw notFound();
           const b = req.body;
           const merged = {
-            premium: b.premium ?? before.premium,
+            verified: b.verified ?? before.verified,
             testedNote: b.testedNote === undefined ? before.testedNote : b.testedNote,
           };
-          if (!premiumNeedsNote(merged)) throw new AppError(400, 'premium_requires_tested_note');
+          if (!verifiedNeedsNote(merged)) throw new AppError(400, 'verified_requires_tested_note');
           if ((b.lat === undefined) !== (b.lon === undefined))
             throw new AppError(400, 'lat_lon_together');
           const becameVerified = b.verified === true && !before.verified;

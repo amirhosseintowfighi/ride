@@ -15,6 +15,7 @@ import { AppError } from './lib/errors';
 import { authPlugin } from './plugins/auth';
 import { MockNotificationProvider } from './providers/notification';
 import { adminRoutes } from './routes/admin';
+import { adsRoutes } from './routes/ads';
 import { authRoutes } from './routes/auth';
 import { catalogRoutes } from './routes/catalog';
 import { curatedRoutes } from './routes/curated';
@@ -25,10 +26,10 @@ import { hazardRoutes } from './routes/hazards';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
 import { packRoutes } from './routes/packs';
-import { premiumRoutes } from './routes/premium';
 import { placeRoutes } from './routes/places';
 import { geocodeRoutes } from './routes/geocode';
 import { tripRoutes } from './routes/trips';
+import { usageRoutes } from './routes/usage';
 
 export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   const app = Fastify({
@@ -108,7 +109,8 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(placeRoutes(deps));
   await app.register(curatedRoutes(deps));
   await app.register(hazardRoutes(deps));
-  await app.register(premiumRoutes(deps));
+  await app.register(usageRoutes(deps));
+  await app.register(adsRoutes(deps));
   await app.register(packRoutes(deps));
   await app.register(tripRoutes(deps));
   await app.register(geocodeRoutes(deps));

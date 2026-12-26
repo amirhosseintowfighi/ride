@@ -1,4 +1,4 @@
-/** M6b: hazards, user status, audit viewer, premium stub and analytics, against real PostGIS + Redis. */
+/** M6b: hazards, user status, audit viewer, open routes and analytics, against real PostGIS + Redis. */
 import { analyticsSchema } from '@ride/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -58,7 +58,7 @@ function voice(id: string, by: Headers, body = M4A) {
 }
 
 beforeAll(async () => {
-  h = await harness({ PREMIUM_MONTHLY_RIAL: '0' });
+  h = await harness();
   superadmin = await h.as('superadmin');
   moderator = await h.as('moderator');
 });
@@ -243,63 +243,24 @@ describe('users and the audit log', () => {
   });
 });
 
-describe('premium with the stub provider', () => {
-  async function premiumRoute() {
+describe('routes', () => {
+  it('every route is open: the line is there for anyone, and anyone can ride it', async () => {
     const r = await h.deps.prisma.route.create({
-      data: { slug: `it-p-${randomUUID()}`, title: 'مسیر ویژه‌ی آزمون', premium: true },
+      data: { slug: `it-p-${randomUUID()}`, title: 'مسیر آزمون' },
     });
     routes.push(r.id);
     await h.deps.prisma.$executeRaw`UPDATE "Route" SET geom =
       ST_GeomFromText('LINESTRING(49 37, 49.1 37.1)', 4326), status = 'published'
       WHERE id = ${r.id}::uuid`;
-    return r.id;
-  }
-  it('a premium route shows everything but its line until the rider has premium', async () => {
-    const id = await premiumRoute();
     const a = await h.as('rider');
-    for (const by of [undefined, a])
-      expect((await call('GET', `/routes/${id}`, by)).json()).toMatchObject({
-        locked: true,
-        line: [],
-        title: 'مسیر ویژه‌ی آزمون',
-      });
-    expect((await call('GET', '/me/subscription', a)).json()).toEqual({
-      active: false,
-      until: null,
-      offer: { plan: 'monthly', amountRial: 0, test: true },
-    });
-    expect((await call('POST', `/routes/${id}/start`, a)).statusCode).toBe(403);
-    const { ref } = (await call('POST', '/me/subscription/checkout', a)).json();
-    const other = await h.as('rider');
-    expect((await call('POST', `/me/subscription/checkout/${ref}/verify`, other)).statusCode).toBe(
-      404,
-    );
-    const paid = await call('POST', `/me/subscription/checkout/${ref}/verify`, a);
-    expect(paid.json()).toMatchObject({ active: true });
-    // asked twice (a retry) it is still one month
-    const again = await call('POST', `/me/subscription/checkout/${ref}/verify`, a);
-    expect(again.json().until).toBe(paid.json().until);
-    const open = (await call('GET', `/routes/${id}`, a)).json();
-    expect(open.locked).toBe(false);
-    expect(open.line).toHaveLength(2);
-    expect((await call('POST', `/routes/${id}/start`, a)).statusCode).toBe(204);
-  });
-
-  it('with payments switched off nothing is offered', async () => {
-    const off = await harness({ MOCK_PAYMENT_MODE: 'fail' });
-    try {
-      const a = await off.as('rider');
-      const s = await off.app.inject({ url: '/me/subscription', headers: a });
-      expect(s.json().offer).toBeNull();
-      const r = await off.app.inject({
-        method: 'POST',
-        url: '/me/subscription/checkout',
-        headers: a,
-      });
-      expect(r.json().error).toBe('payments_disabled');
-    } finally {
-      await off.close();
+    for (const by of [undefined, a]) {
+      const seen = (await call('GET', `/routes/${r.id}`, by)).json();
+      expect(seen.line).toHaveLength(2);
+      expect(seen).not.toHaveProperty('locked');
+      expect(seen).not.toHaveProperty('premium');
     }
+    expect((await call('POST', `/routes/${r.id}/start`, a)).statusCode).toBe(204);
+    expect((await call('GET', '/me/subscription', a)).statusCode).toBe(404);
   });
 });
 
@@ -309,7 +270,7 @@ describe('analytics', () => {
     expect(r.statusCode, r.body).toBe(200);
     return analyticsSchema.parse(r.json());
   };
-  it('counts riders, rides, km, route starts and the funnel', async () => {
+  it('counts riders, rides, km, and route starts', async () => {
     const route = await h.deps.prisma.route.findFirst({ where: { id: { in: routes } } });
     const before = await read();
     const a = await h.as('rider');
@@ -319,9 +280,6 @@ describe('analytics', () => {
     const ride = { day, distanceM: 12_000, movingS: 900 };
     for (let i = 0; i < 2; i++)
       expect((await call('PUT', `/me/ride-totals/${id}`, a, ride)).statusCode).toBe(204);
-    await call('POST', '/me/subscription/offer-seen', a);
-    const { ref } = (await call('POST', '/me/subscription/checkout', a)).json();
-    await call('POST', `/me/subscription/checkout/${ref}/verify`, a);
     for (let i = 0; i < 2; i++) await call('POST', `/routes/${route!.id}/start`, a);
     const after = await read();
     const [x, y] = [before.days.at(-1)!, after.days.at(-1)!];
@@ -331,9 +289,6 @@ describe('analytics', () => {
     expect(y.rides - x.rides).toBe(1);
     expect(y.km - x.km).toBeCloseTo(12);
     expect(after.sharingRiders - before.sharingRiders).toBe(1);
-    expect(after.funnel.offered - before.funnel.offered).toBe(1);
-    expect(after.funnel.checkout - before.funnel.checkout).toBe(1);
-    expect(after.funnel.paid - before.funnel.paid).toBe(1);
     const starts = (n: typeof after) => n.routes.find((r) => r.id === route!.id)?.starts ?? 0;
     expect(starts(after) - starts(before)).toBe(1);
 

@@ -4,22 +4,22 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../config';
 import {
+  adsContract,
   elevationContract,
   geocodingContract,
   notificationContract,
-  paymentContract,
   roadAttributesContract,
   routingContract,
   storageContract,
   tileContract,
   weatherContract,
 } from './contracts';
+import { MockAdsProvider, NoAdsProvider } from './ads';
 import { MockElevationProvider } from './elevation';
 import { ProviderNotImplementedError } from './errors';
 import { MockGeocodingProvider } from './geocoding';
 import { createProviders, providerNames } from './index';
 import { MockNotificationProvider } from './notification';
-import { MockPaymentProvider } from './payment';
 import { MockRoadAttributesProvider } from './roadAttributes';
 import { MockRoutingProvider } from './routing';
 import { LocalStorageProvider } from './storage';
@@ -36,8 +36,8 @@ elevationContract(() => new MockElevationProvider());
 roadAttributesContract(() => new MockRoadAttributesProvider());
 weatherContract(() => new MockWeatherProvider('fair'));
 notificationContract(() => new MockNotificationProvider());
-paymentContract(() => new MockPaymentProvider('succeed'));
-paymentContract(() => new MockPaymentProvider('fail'));
+adsContract(() => new MockAdsProvider());
+adsContract(() => new NoAdsProvider());
 storageContract(tmpStorage);
 tileContract(() => new MockTileProvider());
 tileContract(() => new PmtilesTileProvider(tmpStorage()));
@@ -137,7 +137,7 @@ describe('provider registry', () => {
       roadAttributes: 'mock',
       weather: 'mock',
       notification: 'mock',
-      payment: 'mock',
+      ads: 'mock',
     });
   });
 

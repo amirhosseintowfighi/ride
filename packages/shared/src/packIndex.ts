@@ -1,4 +1,4 @@
-import { ftsPrefixQuery, PACK_INDEX_SCHEMA_VERSION } from './packs';
+import { ftsPrefixQuery, READABLE_PACK_INDEX_VERSIONS } from './packs';
 import type { PlaceCategory } from './places';
 import { normalizeFa } from './text';
 
@@ -16,7 +16,6 @@ export interface PackPlace {
   lon: number;
   phone: string | null;
   openingHours: string | null;
-  premium: boolean;
   verified: boolean;
   /** empty = unknown, never "none" (D-012) */
   fuelTypes: string[];
@@ -36,7 +35,7 @@ export type PackHit =
 /** False when this app build can't read the pack (older or newer layout): download it again. */
 export async function packIndexReadable(run: RunSql): Promise<boolean> {
   const [row] = await run("SELECT value FROM meta WHERE key = 'schema_version'", []);
-  return Number(row?.value) === PACK_INDEX_SCHEMA_VERSION;
+  return READABLE_PACK_INDEX_VERSIONS.includes(Number(row?.value));
 }
 
 export async function packCategories(run: RunSql): Promise<PlaceCategory[]> {
@@ -54,8 +53,7 @@ export async function packCategories(run: RunSql): Promise<PlaceCategory[]> {
   }));
 }
 
-const PLACE_COLUMNS =
-  'id, category, name, lat, lon, phone, opening_hours, premium, verified, fuel_types';
+const PLACE_COLUMNS = 'id, category, name, lat, lon, phone, opening_hours, verified, fuel_types';
 
 function toPlace(r: Record<string, unknown>): PackPlace {
   return {
@@ -66,7 +64,6 @@ function toPlace(r: Record<string, unknown>): PackPlace {
     lon: Number(r.lon),
     phone: r.phone === null ? null : String(r.phone),
     openingHours: r.opening_hours === null ? null : String(r.opening_hours),
-    premium: Number(r.premium) === 1,
     verified: Number(r.verified) === 1,
     fuelTypes: JSON.parse(String(r.fuel_types)) as string[],
   };
@@ -129,7 +126,7 @@ export async function searchPack(run: RunSql, query: string, limit = 20): Promis
       const { id, name, lat, lon } = place;
       return {
         hit: { kind: 'place' as const, id, name, lat, lon, place },
-        order: [closeness(name), 2, place.premium ? -1 : 0] as [number, number, number],
+        order: [closeness(name), 2, place.verified ? -1 : 0] as [number, number, number],
       };
     }),
   ];

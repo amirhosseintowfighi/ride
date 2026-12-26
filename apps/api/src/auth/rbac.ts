@@ -11,6 +11,8 @@ export const PERMISSIONS = {
   'places:write': ['editor'],
   /** curated routes and their photos (M6a) */
   'routes:write': ['editor'],
+  /** ad slots, direct ads, sponsored places (M7) */
+  'ads:write': ['editor'],
   /** approve/reject user content: place photos, reviews, hazards */
   'content:moderate': ['moderator'],
   'users:manage': [],
