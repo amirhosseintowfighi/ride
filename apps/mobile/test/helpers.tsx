@@ -10,6 +10,7 @@ import type { AccountCache } from '../src/session/accountCache';
 import { memoryDisk } from './packs';
 import { memoryTrips } from './trip';
 import { memoryHazards } from '../src/hazards/outbox';
+import { memorySponsors } from '../src/ads/sponsors';
 import { memoryFills } from '../src/rides/fills';
 import { memoryTotals } from '../src/rides/totals';
 import { createRecorder } from '../src/rides/recorder';
@@ -92,6 +93,10 @@ export function fakeApi(over: Fns = {}): Api {
     putFuelLog: jest.fn(async () => ({ bike: BIKE, logs: [] })),
     deleteFuelLog: jest.fn(async () => ({ bike: BIKE, logs: [] })),
     hazards: jest.fn(async () => []),
+    ad: jest.fn(async () => null),
+    adEvent: jest.fn(async () => {}),
+    sponsoredPlaces: jest.fn(async () => []),
+    sponsoredEvent: jest.fn(async () => {}),
     startRoute: jest.fn(async () => {}),
     putRideTotals: jest.fn(async () => {}),
     forgetRideTotals: jest.fn(async () => {}),
@@ -143,6 +148,7 @@ export async function renderApp(
     fills: memoryFills(),
     hazards: memoryHazards(),
     totals: memoryTotals(),
+    sponsors: memorySponsors(),
     voiceNotes: { record: async () => null, play: () => () => {} },
     share: { text: jest.fn(async () => {}), picture: jest.fn(async () => {}) },
     sms: { open: jest.fn(async () => true) },

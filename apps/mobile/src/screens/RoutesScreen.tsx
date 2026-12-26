@@ -54,7 +54,6 @@ function RouteRow({ route: r }: { route: CuratedRouteSummary }) {
             r.distanceM !== null && kmFa(r.distanceM),
             difficulty !== null && `سختی ${formatDecimalFa(difficulty)}`,
             r.rating && ratingFa(r.rating),
-            r.premium && 'ویژه',
           ]
             .filter(Boolean)
             .join(' · ')}

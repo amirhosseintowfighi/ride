@@ -3,6 +3,7 @@ import { normalizeFa } from '@ride/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { DatabaseSync } from 'node:sqlite';
+import { memorySponsors } from '../src/ads/sponsors';
 import { createPackStore } from '../src/packs/store';
 import { ApiError } from '../src/api/client';
 import type { AccountCache } from '../src/session/accountCache';
@@ -12,21 +13,21 @@ import { fakePack, memoryDisk, rangeServer } from '../test/packs';
 const flyTo = jest.requireMock<{ __flyTo: jest.Mock }>('@maplibre/maplibre-react-native').__flyTo;
 
 /** Same layout as apps/api/src/packs/indexDb.ts (its tests run the shared queries on the real file). */
-function testIndex(schemaVersion = 2) {
+function testIndex(schemaVersion = 3) {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     CREATE TABLE meta (key TEXT, value TEXT);
     CREATE TABLE categories (key TEXT, name_fa TEXT, icon TEXT, ord INTEGER);
     CREATE TABLE places (id TEXT, category TEXT, name TEXT, name_en TEXT, lat REAL, lon REAL, phone TEXT,
-      opening_hours TEXT, premium INTEGER, verified INTEGER, fuel_types TEXT);
+      opening_hours TEXT, verified INTEGER, fuel_types TEXT);
     CREATE TABLE settlements (osm_id TEXT, kind TEXT, name TEXT, name_fa TEXT, name_en TEXT,
       population INTEGER, lat REAL, lon REAL);
     CREATE VIRTUAL TABLE search USING fts5(text, kind UNINDEXED, ref UNINDEXED);
     INSERT INTO meta VALUES ('schema_version', '${schemaVersion}');
     INSERT INTO categories VALUES ('fuel','پمپ‌بنزین','fuel',1), ('hospital','بیمارستان','hospital',2);
     INSERT INTO places VALUES
-      ('p1','fuel','جایگاه آزمون',NULL,37.1,49.1,NULL,NULL,0,0,'[]'),
-      ('p2','hospital','بیمارستان آزمون',NULL,37.2,49.2,'+981312345678',NULL,0,1,'[]');
+      ('p1','fuel','جایگاه آزمون',NULL,37.1,49.1,NULL,NULL,0,'[]'),
+      ('p2','hospital','بیمارستان آزمون',NULL,37.2,49.2,'+981312345678',NULL,1,'[]');
     INSERT INTO settlements VALUES ('node/729168345','town','ماسوله',NULL,NULL,393,37.155,48.99);
   `);
   const add = db.prepare('INSERT INTO search VALUES (?,?,?)');
@@ -40,7 +41,7 @@ function testIndex(schemaVersion = 2) {
   };
 }
 
-function setup(version = 2) {
+function setup(version = 3) {
   const p = fakePack();
   const disk = memoryDisk();
   for (const f of p.pack.files) disk.partial(p.pack, f.name).append(p.content[f.name]);
@@ -135,6 +136,51 @@ describe('map screen (offline)', () => {
     await fireEvent.changeText(screen.getByTestId('search-input'), 'آزمون');
     expect(await screen.findByTestId('hit-p1')).toHaveTextContent('جایگاه آزمونپمپ‌بنزین');
     expect(screen.getByTestId('hit-p2')).toHaveTextContent('بیمارستان آزمونبیمارستان');
+  });
+
+  it('a sponsored place says so in the results and on its card, also offline, until its last day', async () => {
+    const { deps } = setup();
+    const label = 'صبحانه از ۶ صبح';
+    const sponsors = memorySponsors([
+      { placeId: 'p1', label, endsOn: '2099-01-01' },
+      { placeId: 'p2', label, endsOn: '2020-01-01' },
+    ]);
+    const api = fakeApi();
+    await renderApp(api, { url: '/map', status: 'offline', deps: { ...deps, sponsors } });
+    await screen.findByTestId('filter-fuel');
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'آزمون');
+    expect(await screen.findByTestId('hit-p1')).toHaveTextContent(/سپانسری.*صبحانه از ۶ صبح/);
+    expect(screen.getByTestId('hit-p2')).not.toHaveTextContent(/سپانسری/);
+    // the marker is all it gets: the verified place is still first
+    const order = screen.getAllByTestId(/^hit-/).map((x) => x.props.testID as string);
+    expect(order).toEqual(['hit-p2', 'hit-p1']);
+    await fireEvent.press(screen.getByTestId('hit-p1'));
+    expect(screen.getByTestId('place-card')).toHaveTextContent(/سپانسری.*صبحانه از ۶ صبح/);
+    expect(api.sponsoredEvent).not.toHaveBeenCalled(); // no connection, nothing to count
+  });
+
+  it('an opened card of a sponsored place is counted by its id alone', async () => {
+    const { deps } = setup();
+    const sponsoredPlaces = jest.fn(async () => [
+      { placeId: 'p1', label: 'x', endsOn: '2099-01-01' },
+    ]);
+    const api = fakeApi({ sponsoredPlaces });
+    await renderApp(api, { url: '/map', status: 'online', me: ONBOARDED, deps });
+    await screen.findByTestId('filter-fuel');
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'جایگاه');
+    const row = await screen.findByTestId('hit-p1');
+    await waitFor(() => expect(row).toHaveTextContent(/سپانسری/));
+    const seen = { viewableItems: [{ item: { id: 'p1' } }], changed: [] };
+    for (let i = 0; i < 2; i++)
+      await fireEvent(screen.getByTestId('search-results'), 'viewableItemsChanged', seen);
+    await fireEvent.press(row);
+    expect(jest.mocked(api.sponsoredEvent).mock.calls).toEqual([
+      ['view', ['p1']],
+      ['click', ['p1']],
+    ]);
+    expect(sponsoredPlaces.mock.calls.every((c) => c.length === 0)).toBe(true);
   });
 
   it('results say what they are when picking a trip point too', async () => {

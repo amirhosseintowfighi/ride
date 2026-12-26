@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi } from '../../AppContext';
+import { sponsorsQuery } from '../../ads/sponsors';
 import { watchForCrash } from '../../safety/crash';
 import { flushHazards } from '../../hazards/outbox';
 import { flushFills } from '../../rides/fills';
@@ -17,7 +18,8 @@ const RECORDER_MS = 1000;
 const RETRY_MS = 30_000;
 
 export default function AppLayout() {
-  const { recorder, rides, fills, hazards, totals, notice, shake, crashSetting } = getAppDeps();
+  const { recorder, rides, fills, hazards, totals, sponsors, notice, shake, crashSetting } =
+    getAppDeps();
   const router = useRouter();
   const api = useApi();
   const qc = useQueryClient();
@@ -38,6 +40,9 @@ export default function AppLayout() {
   useEffect(() => {
     if (online) void flushFills(fills, api).then((answer) => answer && keepFuelLogs(qc, answer));
   }, [online, fills, api, qc]);
+  useEffect(() => {
+    if (online) void qc.prefetchQuery(sponsorsQuery(api, sponsors));
+  }, [online, qc, api, sponsors]);
   const recording = useStore(recorder, (s) => s.active !== null);
   useEffect(() => {
     if (!online) return;

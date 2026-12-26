@@ -1,6 +1,8 @@
 import type { PackHit, PlaceCategory } from '@ride/shared';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SponsoredMark } from '../ads/SponsoredMark';
+import { useSponsors } from '../ads/sponsors';
 import { colors, touch, type } from '../theme';
 import { BigButton } from '../ui';
 
@@ -51,6 +53,21 @@ export function PlaceSearch<T extends SearchHit>({
   const [query, setQuery] = useState(initialQuery);
   const [result, setResult] = useState<Result<T> | null>(null);
   const latest = useRef(initialQuery);
+  const { labelOf, seen } = useSponsors();
+  const reported = useRef(new Set<string>());
+  // FlatList wants the same function for as long as it lives
+  const onShown = useRef((_ids: string[]) => {});
+  useEffect(() => {
+    onShown.current = (ids) => {
+      const paid = ids.filter((id) => labelOf(id) && !reported.current.has(id));
+      paid.forEach((id) => reported.current.add(id));
+      if (paid.length) seen('view', paid);
+    };
+  });
+  const [onViewable] = useState(
+    () => (e: { viewableItems: { item: T }[] }) =>
+      onShown.current(e.viewableItems.map((v) => v.item.id)),
+  );
 
   const run = async (q: string) => {
     const show = (hits: T[], state: Result<T>['state']) => {
@@ -87,6 +104,8 @@ export function PlaceSearch<T extends SearchHit>({
       />
       <FlatList
         style={styles.root}
+        testID="search-results"
+        onViewableItemsChanged={onViewable}
         keyboardShouldPersistTaps="handled"
         data={result?.hits ?? []}
         keyExtractor={(h) => h.id}
@@ -113,6 +132,7 @@ export function PlaceSearch<T extends SearchHit>({
             {kindFa(item, categories) && (
               <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
             )}
+            {labelOf(item.id) && <SponsoredMark label={labelOf(item.id)!} />}
           </Pressable>
         )}
       />

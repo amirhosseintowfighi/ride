@@ -3,6 +3,7 @@ import { formatNumberFa, formatTehranTime } from '@ride/shared';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
+import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps } from '../AppContext';
 import { RideCard } from '../rides/RideCard';
 import { calibrationFa, clockFa, fuelRangeFa, kmExactFa, kphFa } from '../rides/format';
@@ -115,6 +116,7 @@ export function SavedRideScreen({ id }: { id: string }) {
         }}
         testID="delete-ride"
       />
+      <AdSlot slot="ride_summary" />
     </Screen>
   );
 }

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
@@ -51,6 +52,7 @@ export function ReviewsScreen({ name, ...subject }: Subject & { name: string }) 
       {list.data?.items.map((r) => (
         <ReviewItem key={r.id} review={r} />
       ))}
+      {kind === 'places' && <AdSlot slot="place_detail" />}
     </Screen>
   );
 }

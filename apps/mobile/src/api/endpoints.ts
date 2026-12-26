@@ -1,5 +1,5 @@
 import {
-  checkoutSchema,
+  adSchema,
   curatedRouteSchema,
   curatedRouteSummarySchema,
   fuelLogsSchema,
@@ -13,14 +13,16 @@ import {
   reroutedSchema,
   reviewListSchema,
   savedTripSchema,
-  subscriptionSchema,
+  sponsoredPlaceSchema,
   tokenPairSchema,
   tripPlanSchema,
   tripSummarySchema,
   userMotorcycleSchema,
   type CuratedRoute,
   type CuratedRouteSummary,
-  type Checkout,
+  type Ad,
+  type AdEvent,
+  type AdSlot,
   type EmergencyContact,
   type FuelLogBody,
   type FuelLogs,
@@ -39,7 +41,7 @@ import {
   type ReviewList,
   type RideTotals,
   type SavedTrip,
-  type Subscription,
+  type SponsoredPlace,
   type TripPlan,
   type TripSummary,
   type UserMotorcycle,
@@ -202,21 +204,18 @@ export function createApi(c: ApiClient) {
     async deleteHazard(id: string): Promise<void> {
       await c.request(`/hazards/${id}`, { method: 'DELETE' });
     },
-    async subscription(): Promise<Subscription> {
-      return subscriptionSchema.parse(await c.request('/me/subscription'));
+    /** the server is told which page it is, nothing about the rider or where they are */
+    async ad(slot: AdSlot): Promise<Ad | null> {
+      return adSchema.nullable().parse(await c.request(`/ads/${slot}`));
     },
-    async premiumOfferSeen(): Promise<void> {
-      await c.request('/me/subscription/offer-seen', { method: 'POST' });
+    async adEvent(slot: AdSlot, id: string, event: AdEvent): Promise<void> {
+      await c.request(`/ads/${slot}/events`, post({ id, event }));
     },
-    async checkout(): Promise<Checkout> {
-      return checkoutSchema.parse(await c.request('/me/subscription/checkout', { method: 'POST' }));
+    async sponsoredPlaces(): Promise<SponsoredPlace[]> {
+      return z.array(sponsoredPlaceSchema).parse(await c.request('/sponsored-places'));
     },
-    async verifyCheckout(ref: string): Promise<Subscription> {
-      return subscriptionSchema.parse(
-        await c.request(`/me/subscription/checkout/${encodeURIComponent(ref)}/verify`, {
-          method: 'POST',
-        }),
-      );
+    async sponsoredEvent(event: AdEvent, ids: string[]): Promise<void> {
+      await c.request('/sponsored-places/events', post({ event, ids }));
     },
     async putRideTotals(id: string, body: RideTotals): Promise<void> {
       await c.request(`/me/ride-totals/${id}`, { method: 'PUT', body: JSON.stringify(body) });
