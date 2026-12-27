@@ -8,10 +8,12 @@ export function PointMap({
   points,
   basemaps,
   onTap,
+  label = 'نقطه‌های سفر روی نقشه',
 }: {
   points: readonly LatLon[];
   basemaps: Basemap[];
   onTap: (p: LatLon) => void;
+  label?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
@@ -41,7 +43,7 @@ export function PointMap({
       ref={box}
       dir="ltr"
       role="region"
-      aria-label="نقطه‌های سفر روی نقشه"
+      aria-label={label}
       data-testid="point-map"
       data-ready={map ? 'true' : undefined}
       className="h-72 cursor-crosshair overflow-hidden rounded-lg border border-edge sm:h-96"

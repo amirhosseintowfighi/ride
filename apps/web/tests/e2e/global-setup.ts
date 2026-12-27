@@ -8,10 +8,15 @@ const api = (...args: string[]) =>
     shell: process.platform === 'win32',
   });
 
-/** One fresh member of staff per run (a random 0999… number), and no limits left over. */
+/** Fresh staff per run (random 0999… numbers), and no limits left over. */
 export default function globalSetup() {
   api('dev:reset-rate-limits');
-  const phone = `0999${String(randomInt(0, 1e7)).padStart(7, '0')}`;
-  api('user:role', phone, 'editor');
-  process.env.E2E_EDITOR_PHONE = phone;
+  for (const [key, role] of [
+    ['E2E_EDITOR_PHONE', 'editor'],
+    ['E2E_BOSS_PHONE', 'superadmin'],
+  ] as const) {
+    const phone = `0999${String(randomInt(0, 1e7)).padStart(7, '0')}`;
+    api('user:role', phone, role);
+    process.env[key] = phone;
+  }
 }

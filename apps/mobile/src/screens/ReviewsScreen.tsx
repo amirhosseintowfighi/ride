@@ -186,6 +186,12 @@ function ReviewItem({ review: r }: { review: Review }) {
           style={styles.photo}
         />
       )}
+      {r.reply && (
+        <View style={styles.reply} testID="review-reply">
+          <Text style={[type.body, styles.muted]}>پاسخ صاحب مکان</Text>
+          <Text style={type.body}>{r.reply.text}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -196,5 +202,6 @@ const styles = StyleSheet.create({
   state: { ...type.body, padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
   refused: { backgroundColor: '#FEE2E2' },
   photo: { width: '100%', aspectRatio: 3 / 2, borderRadius: 12, backgroundColor: colors.border },
+  reply: { gap: 4, paddingStart: 12, borderStartWidth: 4, borderColor: colors.border },
   review: { gap: 8, paddingTop: 16, borderTopWidth: 1, borderColor: colors.border },
 });

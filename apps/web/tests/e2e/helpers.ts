@@ -49,3 +49,9 @@ export function watch(page: Page) {
   page.on('pageerror', (e) => bad.push(String(e)));
   return bad;
 }
+
+// 64×64 solid PNG generated for the test (not a real place photo)
+export const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsItjRCMaywi+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELgsA5oFL7wUmagAAAABJRU5ErkJggg==',
+  'base64',
+);

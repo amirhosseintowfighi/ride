@@ -1,5 +1,6 @@
 import type { Analytics } from '@ride/shared';
 import { adTotals } from '../ads/repo';
+import { waitingForStaff } from '../business/repo';
 import type { AppDeps } from '../deps';
 import { Prisma } from '../generated/prisma/client';
 import { hazardQueue } from '../hazards/repo';
@@ -43,12 +44,13 @@ export async function analytics(
     ]).then(([a, b]) => a + b),
   ]);
   const hazards = (await hazardQueue(prisma, 'waiting', 0, 1)).total;
+  const business = await waitingForStaff(prisma);
   return {
     days: perDay,
     activeRiders,
     sharingRiders,
     routes,
     ads,
-    waiting: { photos, reviews, hazards },
+    waiting: { photos, reviews, hazards, ...business },
   };
 }

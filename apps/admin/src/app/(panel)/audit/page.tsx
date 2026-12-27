@@ -18,6 +18,9 @@ const AREAS: Record<string, string> = {
   ad: 'تبلیغ',
   adSlot: 'جای تبلیغ',
   sponsorship: 'سپانسری',
+  business: 'کسب‌وکار',
+  claim: 'درخواست مکان',
+  reply: 'پاسخ صاحب مکان',
 };
 const VERBS: Record<string, string> = {
   create: 'ساخت',
@@ -28,6 +31,7 @@ const VERBS: Record<string, string> = {
   status: 'تغییر وضعیت',
   setRole: 'تغییر نقش',
   moderate: 'بررسی',
+  decide: 'بررسی',
   upload: 'افزودن',
 };
 function actionFa(action: string) {

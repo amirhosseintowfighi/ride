@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { FoundPoint } from '../api/points/route';
-import { input, PaidBadge } from '@/components/ui';
-import type { DraftPoint } from './draft';
+import type { FoundPoint } from '@/app/api/points/route';
+import type { DraftPoint } from '@/app/plan/draft';
+import { input, PaidBadge } from './ui';
 
-export function PointSearch({ onPick }: { onPick: (p: DraftPoint) => void }) {
+export function PointSearch({ label, onPick }: { label: string; onPick: (p: DraftPoint) => void }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ q: string; points: FoundPoint[] | null } | null>(null);
   const query = q.trim();
@@ -30,7 +30,7 @@ export function PointSearch({ onPick }: { onPick: (p: DraftPoint) => void }) {
   return (
     <div>
       <label className="block space-y-1">
-        <span className="font-medium">نقطه‌ی بعدی</span>
+        <span className="font-medium">{label}</span>
         <input
           type="search"
           value={q}

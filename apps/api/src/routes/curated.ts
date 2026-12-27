@@ -12,7 +12,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { fullRoute, routeSummaries } from '../curated/repo';
 import type { AppDeps } from '../deps';
-import { notFound, rateLimited } from '../lib/errors';
+import { forbidden, notFound, rateLimited } from '../lib/errors';
 import { newPhotoId, PHOTO_LIMITS, readPhoto, renditions } from '../places/photos';
 import {
   approvedReviews,
@@ -148,6 +148,13 @@ export const curatedRoutes =
         const { kind, id: subjectId } = req.params;
         const userId = req.auth!.userId;
         await requireSubject(kind, subjectId);
+        if (
+          kind === 'places' &&
+          (await prisma.place.count({
+            where: { id: subjectId, business: { members: { some: { userId } } } },
+          }))
+        )
+          throw forbidden('own_place');
         await countChange(userId);
         await saveReview(prisma, kind, { subjectId, userId, ...req.body });
         return myReview((await findReview(prisma, kind, { subjectId, userId }))!);

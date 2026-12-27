@@ -28,6 +28,8 @@ export const canWriteCatalog = (me: Pick<Me, 'role'>) =>
 export const canWritePlaces = canWriteCatalog;
 export const canWriteRoutes = canWriteCatalog;
 export const canWriteAds = canWriteCatalog;
+/** business accounts and their claims on places */
+export const canReviewBusiness = canWriteCatalog;
 export const canModerate = (me: Pick<Me, 'role'>) =>
   me.role === 'moderator' || me.role === 'superadmin';
 /** accounts and the audit log */

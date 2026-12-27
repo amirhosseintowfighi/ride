@@ -13,6 +13,8 @@ export const PERMISSIONS = {
   'routes:write': ['editor'],
   /** ad slots, direct ads, sponsored places (M7) */
   'ads:write': ['editor'],
+  /** business accounts and what they ask about places (W3) */
+  'business:review': ['editor'],
   /** approve/reject user content: place photos, reviews, hazards */
   'content:moderate': ['moderator'],
   'users:manage': [],

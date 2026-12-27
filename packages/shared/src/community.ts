@@ -153,6 +153,13 @@ export const analyticsSchema = z.object({
   sharingRiders: z.number().int(),
   routes: z.array(z.object({ id: z.string(), title: z.string(), starts: z.number().int() })),
   ads: adTotalsSchema,
-  waiting: z.object({ photos: z.number(), reviews: z.number(), hazards: z.number() }),
+  waiting: z.object({
+    photos: z.number(),
+    reviews: z.number(),
+    hazards: z.number(),
+    businesses: z.number(),
+    claims: z.number(),
+    replies: z.number(),
+  }),
 });
 export type Analytics = z.infer<typeof analyticsSchema>;

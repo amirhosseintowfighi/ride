@@ -1,8 +1,8 @@
-import type { Analytics } from '@ride/shared';
+import type { Analytics, Me } from '@ride/shared';
 import { AD_SLOTS_FA, formatJalaliDate, formatNumberFa } from '@ride/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { apiForRender } from '@/lib/session';
+import { apiForRender, canReviewBusiness } from '@/lib/session';
 import { DayChart } from './DayChart';
 
 const PERIODS = [7, 30, 90];
@@ -37,10 +37,11 @@ export default async function AnalyticsPage({
 }) {
   const asked = Number((await searchParams).days);
   const days = PERIODS.includes(asked) ? asked : 30;
-  const a = await apiForRender<Analytics>(
-    `/admin/analytics?days=${days}`,
-    `/analytics?days=${days}`,
-  );
+  const here = `/analytics?days=${days}`;
+  const [me, a] = await Promise.all([
+    apiForRender<Me>('/me', here),
+    apiForRender<Analytics>(`/admin/analytics?days=${days}`, here),
+  ]);
   const sum = (k: 'newRiders' | 'rides' | 'km') => a.days.reduce((s, d) => s + d[k], 0);
   const series = (k: keyof Analytics['days'][number]) =>
     a.days.map((d) => ({ day: d.day, value: Number(d[k]) }));
@@ -49,6 +50,13 @@ export default async function AnalyticsPage({
     { href: '/moderation', label: 'عکس', n: a.waiting.photos },
     { href: '/moderation/reviews', label: 'نظر', n: a.waiting.reviews },
     { href: '/moderation/hazards', label: 'خطر', n: a.waiting.hazards },
+    { href: '/moderation/replies', label: 'پاسخ', n: a.waiting.replies },
+    ...(canReviewBusiness(me)
+      ? [
+          { href: '/businesses', label: 'کسب‌وکار', n: a.waiting.businesses },
+          { href: '/claims', label: 'درخواست مکان', n: a.waiting.claims },
+        ]
+      : []),
   ];
   return (
     <main className="space-y-4">

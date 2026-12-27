@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ROLE_FA } from '@/lib/roles';
-import { apiForRender, isStaff, isSuperadmin } from '@/lib/session';
+import { apiForRender, canReviewBusiness, isStaff, isSuperadmin } from '@/lib/session';
 import { logoutAction } from './actions';
 
 const LINKS = [
@@ -17,6 +17,11 @@ const LINKS = [
   ['/moderation', 'بررسی عکس‌ها'],
   ['/moderation/reviews', 'بررسی نظرها'],
   ['/moderation/hazards', 'خطرها'],
+  ['/moderation/replies', 'پاسخ صاحب مکان‌ها'],
+] as const;
+const BUSINESS_LINKS = [
+  ['/businesses', 'کسب‌وکارها'],
+  ['/claims', 'درخواست‌های مکان'],
 ] as const;
 const SUPERADMIN_LINKS = [
   ['/users', 'کاربران'],
@@ -32,7 +37,11 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       <header className="border-b border-zinc-200 bg-white">
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3">
           <span className="font-bold">{t('app.name')}</span>
-          {[...LINKS, ...(isSuperadmin(me) ? SUPERADMIN_LINKS : [])].map(([href, label]) => (
+          {[
+            ...LINKS,
+            ...(canReviewBusiness(me) ? BUSINESS_LINKS : []),
+            ...(isSuperadmin(me) ? SUPERADMIN_LINKS : []),
+          ].map(([href, label]) => (
             <Link key={href} href={href} className="text-sm hover:underline">
               {label}
             </Link>

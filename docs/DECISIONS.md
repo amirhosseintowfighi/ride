@@ -429,6 +429,19 @@ Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-
 - **One link for the phone and the web:** both share `/t/<slug>` of the same saved trip. **Recorded rides have no page**: a ride never leaves the phone (DATA-SAFETY), and a page would mean uploading it. That is the owner's decision.
 - **No ads** on the planner, on a trip or anywhere under `/account`. A sponsored place in the planner's search carries the mark and is not counted.
 
+### D-060 · W3 details: businesses and their places (adds to D-058)
+- **An owner fills in the whole form, staff see old beside new.** A change to a place is a claim of the kind `edit` and waits like the others. Until it is approved the public page keeps the old facts.
+- **An owner can prepare claims while the account waits**, but a claim can't be approved before the account is. A rejected account can be corrected and sent again; an approved name can't be changed from the panel.
+- **A decision counts for what was on the screen.** A photo added meanwhile changes the version, and staff have to look again.
+- **Papers are deleted with the decision**, approved or not. Photos meant for the page become ordinary place photos and pass photo moderation too.
+- **A place has one owner.** Another business gets it only after staff have suspended the first.
+- **An owner can't rate the own place**; a rating from before is taken down with the claim.
+- **A changed review sends the owner's answer back to moderation**, so that an answer never stands under words it wasn't meant for. When a place changes hands or the business is suspended, its answers disappear.
+- **The answer is labelled «پاسخ صاحب مکان»** on the web and in the app.
+- **Limits:** 5 open claims, 6 photos per claim, 60 changes an hour. They are guesses.
+- **Deleting the owner's account deletes the business**, its claims and answers, and the files. Its places stay, without an owner. W4 adds what has to be kept about payments.
+- **Editors decide about businesses and claims, moderators about answers.**
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

@@ -14,6 +14,7 @@ For the store's data form and the privacy policy. It describes the code as it is
 | Reviews and photos | Shown after approval | Position and camera data are removed from photos |
 | Days on which the app was used, routes taken into the planner | Counts for us | No position |
 | Totals of a ride: day, distance, moving time | Counts for us | Only after a yes; off deletes them |
+| A business on the web: name, contact number, evidence and photos of papers | Check who owns a place | Only staff see them. Photos of papers are deleted with the decision. What is approved about the place is public |
 | IP address | Limits on sign-in, audit log of staff | |
 
 ## Only on the phone
@@ -21,8 +22,8 @@ Recorded rides (track, speed, heights), downloaded maps, the crash sensor. A rid
 
 ## Deleting an account
 In the app (profile, «حذف حساب») or at `/account/delete` on the API, with a code by SMS. It works at once (D-057).
-- Deleted: every row of the rider, their photos and voice notes, shared links; on the phone also the recorded rides.
-- Kept: in the audit log, that a decision was made and by whom, without the rider's text, position, name or number; plans that were not saved, up to a day in the cache; for a suspended or banned account the number, status and reason.
+- Deleted: every row of the rider, their photos and voice notes, shared links, their business with its requests and answers; on the phone also the recorded rides.
+- Kept: in the audit log, that a decision was made and by whom, without the rider's text, position, name or number; places that were approved stay on the map without an owner; plans that were not saved, up to a day in the cache; for a suspended or banned account the number, status and reason.
 
 ## Ads
 - **The app contains ads.** Declare it in the store.
