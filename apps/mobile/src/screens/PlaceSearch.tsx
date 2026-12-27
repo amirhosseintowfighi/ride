@@ -90,10 +90,15 @@ export function PlaceSearch<T extends SearchHit>({
   const runInitial = useRef(() => (initialQuery ? run(initialQuery) : undefined));
   useEffect(() => void runInitial.current(), []);
 
-  // modal: it covers the map, so a screen reader must not find the buttons behind it. It also keeps
-  // the children inside this view on Android, where scripts/layout-check.py looks for them.
+  // It covers the map: VoiceOver must not find the buttons behind it (iOS only). On Android
+  // `collapsable` keeps the children inside this view, where scripts/layout-check.py looks for them.
   return (
-    <View style={styles.search} testID="search-panel" accessibilityViewIsModal>
+    <View
+      style={styles.search}
+      testID="search-panel"
+      accessibilityViewIsModal
+      collapsable={false}
+    >
       <TextInput
         autoFocus
         value={query}
