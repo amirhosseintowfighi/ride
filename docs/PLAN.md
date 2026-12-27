@@ -254,7 +254,7 @@ Built as **M9** (D-058), one branch and one PR per slice. Mocks until the Neshan
 - **W2, planner and riders:** trip planner without an account, sign-in by SMS, saved trips and sharing, the same slugs as the phone.
 - **W3, businesses:** account, claim or add a place with evidence, answers to reviews; the queues in the admin.
 - **W4, sponsorship:** packages, campaigns, test payment, daily numbers, review and caps in the admin.
-- **W5:** documents, a full Playwright pass, the verification checklist.
+- **W5:** documents, a full Playwright pass, the verification checklist (`docs/manual-tests/README.md`, tour in `W5.md`).
 
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 

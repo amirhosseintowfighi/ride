@@ -45,7 +45,7 @@ pnpm dev
 - Admin: http://localhost:3000. It should say «همه‌چیز سالم است» and list every provider as `mock`.
 - Public web: http://localhost:3001. The map has no background until you build one (`data/README.md`, section 3); everything else works.
 
-To sign in to the admin, make your phone a superadmin (written to the audit log), then open http://localhost:3000/login. In dev the code is printed in the API console, or open `http://localhost:4000/dev/otp?phone=%2B989121234567`:
+Riders and business owners sign in on the public web with any Iranian mobile number, and the code is printed in the same place. To sign in to the admin, make your phone a superadmin (written to the audit log), then open http://localhost:3000/login. In dev the code is printed in the API console, or open `http://localhost:4000/dev/otp?phone=%2B989121234567`:
 ```bash
 pnpm --filter @ride/api user:role 09121234567 superadmin
 ```
@@ -87,6 +87,8 @@ The first build downloads the Android SDK and Gradle dependencies. **Budget 20�
    ```
    Later runs only need `pnpm start` (Metro), with the dev build already installed.
 
+What still needs a person, for the app and the web, is listed in [`docs/manual-tests/README.md`](docs/manual-tests/README.md).
+
 Device-only checks for M0 (RTL, fonts, FTS5, PMTiles) are in [`docs/manual-tests/M0.md`](docs/manual-tests/M0.md).
 
 ---
@@ -95,7 +97,7 @@ Device-only checks for M0 (RTL, fonts, FTS5, PMTiles) are in [`docs/manual-tests
 ```
 apps/api        Fastify + Prisma 7 + PostGIS. Providers live in src/providers (mock + real, chosen by env)
 apps/admin      Next.js App Router + Tailwind, RTL, bundled Vazirmatn font
-apps/web        Next.js: the public site (map, search, places, routes, shared trips), port 3001
+apps/web        Next.js, port 3001: public site and trip planner, /account for riders, /business for owners
 apps/mobile     Expo SDK 58 + React Native, RTL forced natively, Vazirmatn embedded
 packages/shared Persian digits/normalisation, Jalali dates, Iranian phone numbers, i18n, Zod schemas
 packages/geo    distance/bearing/geometry helpers (pure TS, used by mobile and API)
