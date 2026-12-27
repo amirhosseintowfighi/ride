@@ -302,8 +302,8 @@ describe('planning without an account', () => {
   it('is limited per visitor', async () => {
     const who = ip();
     const codes: number[] = [];
-    for (let i = 0; i < 11; i++) codes.push((await post('/trips/plan', way, {}, who)).statusCode);
-    expect(codes.filter((c) => c === 200)).toHaveLength(10);
+    for (let i = 0; i < 21; i++) codes.push((await post('/trips/plan', way, {}, who)).statusCode);
+    expect(codes.filter((c) => c === 200)).toHaveLength(20);
     expect(codes.at(-1)).toBe(429);
     expect((await post('/trips/plan', way)).statusCode).toBe(200);
   });

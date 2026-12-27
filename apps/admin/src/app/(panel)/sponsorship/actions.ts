@@ -2,13 +2,15 @@
 
 import {
   campaignActionBodySchema,
+  limitsSchema,
   packageBodySchema,
-  sponsorshipCapsSchema,
   toLatinDigits,
+  type Limits,
 } from '@ride/shared';
 import { revalidatePath } from 'next/cache';
 import { ApiError, apiForAction } from '@/lib/session';
 import type { ActionState } from '../communityActions';
+import { LIMITS_FA } from './limits';
 
 const ERRORS_FA: Record<string, string> = {
   wrong_status: 'وضعیت این کمپین در این فاصله عوض شده. صفحه را تازه کن.',
@@ -63,12 +65,13 @@ export async function savePackageAction(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const values = typed(form, ['name', 'days', 'priceToman', 'active']);
+  const values = typed(form, ['name', 'days', 'priceToman', 'active', 'launch']);
   const body = packageBodySchema.safeParse({
     name: values.name,
     days: whole(values.days),
     priceToman: whole(values.priceToman),
     active: values.active === 'on',
+    launch: values.launch === 'on',
   });
   if (!body.success)
     return {
@@ -80,14 +83,17 @@ export async function savePackageAction(
   return r.error ? { ...r, values } : { ok: 'ذخیره شد.', ...(id && { values }) };
 }
 
-export async function saveCapsAction(_: FormState, form: FormData): Promise<FormState> {
-  const values = typed(form, ['maxPerAnswer', 'maxPerRegion']);
-  const body = sponsorshipCapsSchema.safeParse({
-    maxPerAnswer: whole(values.maxPerAnswer),
-    maxPerRegion: whole(values.maxPerRegion),
-  });
+export async function saveLimitsAction(_: FormState, form: FormData): Promise<FormState> {
+  const names = Object.keys(limitsSchema.shape);
+  const values = typed(form, names);
+  const body = limitsSchema.safeParse(
+    Object.fromEntries(names.map((n) => [n, whole(values[n])] as const)),
+  );
   if (!body.success)
-    return { error: 'دو عدد بنویس: نشان تا ۲۰ در هر فهرست، کمپین تا ۱۰۰۰ در هر منطقه.', values };
-  const r = await send('PUT', '/admin/sponsorship/caps', body.data);
+    return {
+      error: `«${LIMITS_FA[body.error.issues[0]!.path[0] as keyof Limits].label}» را درست پر کن.`,
+      values,
+    };
+  const r = await send('PUT', '/admin/limits', body.data);
   return r.error ? { ...r, values } : { ok: 'ذخیره شد.', values };
 }

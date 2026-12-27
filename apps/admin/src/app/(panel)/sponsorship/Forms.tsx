@@ -1,9 +1,10 @@
 'use client';
 
-import { toPersianDigits, type SponsorshipCaps, type SponsorshipPackage } from '@ride/shared';
+import { toPersianDigits, type Limits, type SponsorshipPackage } from '@ride/shared';
 import { useActionState } from 'react';
 import { Alert, Button, Field, Input } from '@/components/ui';
-import { saveCapsAction, savePackageAction, type FormState } from './actions';
+import { saveLimitsAction, savePackageAction, type FormState } from './actions';
+import { LIMITS_FA } from './limits';
 
 const Result = ({ state }: { state: FormState }) => (
   <>
@@ -51,6 +52,14 @@ export function PackageForm({ now }: { now?: SponsorshipPackage }) {
           />
           فروخته می‌شود
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="launch"
+            defaultChecked={v ? v.launch === 'on' : (now?.launch ?? false)}
+          />
+          با برچسب «قیمت شروع»
+        </label>
       </fieldset>
       <Button type="submit" disabled={pending}>
         {now ? 'ذخیره' : 'ساختن بسته'}
@@ -59,37 +68,22 @@ export function PackageForm({ now }: { now?: SponsorshipPackage }) {
   );
 }
 
-export function CapsForm({ caps }: { caps: SponsorshipCaps }) {
-  const [state, action, pending] = useActionState(saveCapsAction, {});
-  const v = state.values;
+export function LimitsForm({ limits }: { limits: Limits }) {
+  const [state, action, pending] = useActionState(saveLimitsAction, {});
   return (
     <form action={action} className="space-y-4">
       <Result state={state} />
       <fieldset disabled={pending} className="grid gap-4 md:grid-cols-2">
-        <Field
-          label="نشان در هر فهرست یا نمای نقشه"
-          htmlFor="cap-answer"
-          hint="بقیه نتیجه‌ی معمولی‌اند و نوبتشان روز دیگر می‌رسد"
-        >
-          <Input
-            id="cap-answer"
-            name="maxPerAnswer"
-            inputMode="numeric"
-            defaultValue={v?.maxPerAnswer ?? fa(caps.maxPerAnswer)}
-          />
-        </Field>
-        <Field
-          label="کمپین هم‌زمان در هر منطقه"
-          htmlFor="cap-region"
-          hint="جاهایی که منطقه‌شان را نداریم با هم یک منطقه حساب می‌شوند"
-        >
-          <Input
-            id="cap-region"
-            name="maxPerRegion"
-            inputMode="numeric"
-            defaultValue={v?.maxPerRegion ?? fa(caps.maxPerRegion)}
-          />
-        </Field>
+        {(Object.keys(LIMITS_FA) as (keyof Limits)[]).map((k) => (
+          <Field key={k} label={LIMITS_FA[k].label} htmlFor={`limit-${k}`} hint={LIMITS_FA[k].hint}>
+            <Input
+              id={`limit-${k}`}
+              name={k}
+              inputMode="numeric"
+              defaultValue={state.values?.[k] ?? fa(limits[k])}
+            />
+          </Field>
+        ))}
       </fieldset>
       <Button type="submit" disabled={pending}>
         ذخیره‌ی سقف‌ها

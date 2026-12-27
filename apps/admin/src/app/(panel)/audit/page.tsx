@@ -19,6 +19,7 @@ const AREAS: Record<string, string> = {
   adSlot: 'جای تبلیغ',
   sponsorship: 'سپانسری',
   sponsorshipCaps: 'سقف سپانسری',
+  limits: 'سقف‌ها',
   package: 'بسته‌ی سپانسری',
   campaign: 'کمپین',
   business: 'کسب‌وکار',

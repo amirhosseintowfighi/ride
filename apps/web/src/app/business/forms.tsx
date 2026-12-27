@@ -1,8 +1,11 @@
 'use client';
 import {
+  CLAIM_PROOF_FA,
+  claimProofSchema,
   readHours,
   WEEK_FA,
   type BusinessReviews,
+  type ClaimProof,
   type LatLon,
   type PlaceCategory,
 } from '@ride/shared';
@@ -25,6 +28,7 @@ export function useSend(action: (form: FormData) => Promise<Sent>) {
   const [state, run, pending] = useActionState<Sent, FormData>((_, form) => action(form), null);
   return {
     error: state && 'error' in state ? state.error : null,
+    code: state && 'error' in state ? state.code : undefined,
     done: !!state && 'ok' in state && !pending,
     pending,
     onSubmit: (e: FormEvent<HTMLFormElement>) => {
@@ -72,23 +76,76 @@ export function BusinessForm({ now }: { now?: { name: string; contactPhone: stri
   );
 }
 
-const EVIDENCE = 'از کجا بدانیم این مکان مال توست؟';
-const EVIDENCE_HINT =
-  'مثلاً: جواز کسب به نام خودم است، یا با تلفن مغازه تماس بگیرید. عکس مدرک را در قدم بعد اضافه می‌کنی.';
+const PROOF_HINT: Record<ClaimProof, string> = {
+  phone: 'شماره‌ای که مردم برای این مکان دارند. شاید به آن زنگ بزنیم.',
+  sign: 'نام مکان روی تابلو خوانده شود. عکس را در قدم بعد می‌فرستی.',
+  licence: 'فقط همکارهای ما می‌بینند و بعد از بررسی پاک می‌شود. عکس را در قدم بعد می‌فرستی.',
+};
+
+/** how we know that the place is theirs */
+function Proof() {
+  const [kind, setKind] = useState<ClaimProof | null>(null);
+  return (
+    <>
+      <fieldset className="space-y-2">
+        <legend className="font-medium">از کجا بدانیم این مکان مال توست؟</legend>
+        {claimProofSchema.options.map((k) => (
+          <label
+            key={k}
+            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-edge px-4 py-2 has-checked:border-sign"
+          >
+            <input
+              type="radio"
+              name="proof"
+              value={k}
+              required
+              checked={kind === k}
+              onChange={() => setKind(k)}
+              className="size-6 shrink-0 accent-sign"
+            />
+            <span>
+              <span className="block font-bold">{CLAIM_PROOF_FA[k]}</span>
+              <span className="text-dust">{PROOF_HINT[k]}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {kind === 'phone' && (
+        <Labelled label="شماره‌ی تلفن برای بررسی">
+          <input
+            name="proofNumber"
+            type="tel"
+            dir="ltr"
+            required
+            maxLength={20}
+            className={input}
+          />
+        </Labelled>
+      )}
+      <Labelled label="توضیح (اختیاری)">
+        <textarea name="evidence" maxLength={1000} className={area} />
+      </Labelled>
+    </>
+  );
+}
 
 export function ExistingClaimForm({ placeId }: { placeId: string }) {
-  const { error, pending, onSubmit } = useSend(
+  const { error, code, pending, onSubmit } = useSend(
     claimAction.bind(null, { kind: 'existing', placeId }),
   );
+  const disputed = code === 'place_disputed';
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <Labelled label={EVIDENCE}>
-        <textarea name="evidence" required maxLength={1000} className={area} />
-      </Labelled>
-      <p className="text-dust">{EVIDENCE_HINT}</p>
+      <Proof />
       <Problem>{error}</Problem>
-      <button type="submit" disabled={pending} className={button.main}>
-        فرستادن درخواست
+      <button
+        type="submit"
+        name="dispute"
+        value={disputed ? 'yes' : 'no'}
+        disabled={pending}
+        className={button.main}
+      >
+        {disputed ? 'فرستادن اعتراض' : 'فرستادن درخواست'}
       </button>
     </form>
   );
@@ -157,10 +214,13 @@ export function PlaceForm({
         />
       </Labelled>
       <Hours now={now?.openingHours ?? null} />
-      <Labelled label={now ? 'توضیح برای بررسی (اختیاری)' : EVIDENCE}>
-        <textarea name="evidence" required={!now} maxLength={1000} className={area} />
-      </Labelled>
-      {!now && <p className="text-dust">{EVIDENCE_HINT}</p>}
+      {now ? (
+        <Labelled label="توضیح برای بررسی (اختیاری)">
+          <textarea name="evidence" maxLength={1000} className={area} />
+        </Labelled>
+      ) : (
+        <Proof />
+      )}
       <Problem>{error}</Problem>
       <button type="submit" disabled={pending} className={button.main}>
         {now ? 'فرستادن تغییر برای بررسی' : 'فرستادن درخواست'}

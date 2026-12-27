@@ -143,8 +143,8 @@ describe('map screen (offline)', () => {
     const { deps } = setup();
     const label = 'صبحانه از ۶ صبح';
     const sponsors = memorySponsors([
-      { placeId: 'p1', label, endsOn: '2099-01-01', maxPerAnswer: 3 },
-      { placeId: 'p2', label, endsOn: '2020-01-01', maxPerAnswer: 3 },
+      { placeId: 'p1', label, endsOn: '2099-01-01', maxPerAnswer: 3, maxInTop3: 1 },
+      { placeId: 'p2', label, endsOn: '2020-01-01', maxPerAnswer: 3, maxInTop3: 1 },
     ]);
     const api = fakeApi();
     await renderApp(api, { url: '/map', status: 'offline', deps: { ...deps, sponsors } });
@@ -161,9 +161,12 @@ describe('map screen (offline)', () => {
     expect(api.sponsoredEvent).not.toHaveBeenCalled(); // no connection, nothing to count
   });
 
-  it('a sponsored place over the cap of the list is an ordinary result', async () => {
+  it.each([
+    ['of the list', { maxPerAnswer: 1, maxInTop3: 3 }],
+    ['of the first three results', { maxPerAnswer: 3, maxInTop3: 1 }],
+  ])('a sponsored place over the cap %s is an ordinary result', async (_, caps) => {
     const { deps } = setup();
-    const mark = { label: 'x', endsOn: '2099-01-01', maxPerAnswer: 1 };
+    const mark = { label: 'x', endsOn: '2099-01-01', ...caps };
     const sponsors = memorySponsors([
       { placeId: 'p1', ...mark },
       { placeId: 'p2', ...mark },
@@ -179,7 +182,7 @@ describe('map screen (offline)', () => {
   it('an opened card of a sponsored place is counted by its id alone', async () => {
     const { deps } = setup();
     const sponsoredPlaces = jest.fn(async () => [
-      { placeId: 'p1', label: 'x', endsOn: '2099-01-01', maxPerAnswer: 3 },
+      { placeId: 'p1', label: 'x', endsOn: '2099-01-01', maxPerAnswer: 3, maxInTop3: 1 },
     ]);
     const api = fakeApi({ sponsoredPlaces });
     await renderApp(api, { url: '/map', status: 'online', me: ONBOARDED, deps });
@@ -205,7 +208,7 @@ describe('map screen (offline)', () => {
     // (the server never sponsors a hospital; it is the place with a phone number in this pack)
     for (const paid of [true, false]) {
       const list = paid
-        ? [{ placeId: 'p2', label: 'x', endsOn: '2099-01-01', maxPerAnswer: 3 }]
+        ? [{ placeId: 'p2', label: 'x', endsOn: '2099-01-01', maxPerAnswer: 3, maxInTop3: 1 }]
         : [];
       const api = fakeApi({ sponsoredPlaces: jest.fn(async () => list) });
       const r = await renderApp(api, { url: '/map', status: 'online', me: ONBOARDED, deps });

@@ -4,12 +4,12 @@
 
 ## States
 
-| State | Entered when | What the rider gets |
-|---|---|---|
-| `booting` | app launch | splash |
-| `signedOut` | no refresh token stored, or `POST /auth/refresh` answered **401/403** (expired, revoked or reused) | sign-in |
-| `online` | refresh succeeded in this run and `/me` loaded | everything |
-| `offline` | a refresh token is stored, but the API couldn't be reached (network error, timeout or **5xx**), or `/me` failed right after a refresh | limited offline mode |
+| State       | Entered when                                                                                                                          | What the rider gets  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `booting`   | app launch                                                                                                                            | splash               |
+| `signedOut` | no refresh token stored, or `POST /auth/refresh` answered **401/403** (expired, revoked or reused)                                    | sign-in              |
+| `online`    | refresh succeeded in this run and `/me` loaded                                                                                        | everything           |
+| `offline`   | a refresh token is stored, but the API couldn't be reached (network error, timeout or **5xx**), or `/me` failed right after a refresh | limited offline mode |
 
 ```
 booting ──refresh ok──▶ online ◀──reconcile ok── offline

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { sponsorshipBodySchema } from './ads';
+import { limitsSchema, type Limits } from './limits';
 import { pageSchema } from './places';
 
 /** Selling the «سپانسری» mark: packages, campaigns, payment, caps and what owners get to see (W4). */
@@ -19,6 +20,8 @@ export const packageBodySchema = z.object({
   priceToman: z.number().int().min(1000).max(1_000_000_000),
   /** off = not for sale; campaigns already bought go on */
   active: z.boolean(),
+  /** shown as a launch price: it may go up later */
+  launch: z.boolean().default(false),
 });
 export const packageSchema = packageBodySchema.extend({ id: z.string().uuid() });
 export type SponsorshipPackage = z.infer<typeof packageSchema>;
@@ -124,30 +127,29 @@ export const campaignActionBodySchema = z.discriminatedUnion('action', [
 ]);
 export type CampaignAction = z.infer<typeof campaignActionBodySchema>['action'];
 
-export const sponsorshipCapsSchema = z.object({
-  /** marks in one answer: a list of results, a view of the map */
-  maxPerAnswer: z.number().int().min(0).max(20),
-  /** campaigns that run or wait at the same time in one region */
-  maxPerRegion: z.number().int().min(0).max(1000),
-});
-export type SponsorshipCaps = z.infer<typeof sponsorshipCapsSchema>;
-export const DEFAULT_CAPS: SponsorshipCaps = { maxPerAnswer: 3, maxPerRegion: 20 };
-
 export const adminSponsorshipSchema = z.object({
   payment: z.enum(['mock', 'none']),
   packages: z.array(packageSchema),
-  caps: sponsorshipCapsSchema,
+  limits: limitsSchema,
   /** paid in all; `sampleToman` came from the mock and is not money */
   revenue: z.object({ toman: z.number().int(), sampleToman: z.number().int() }),
 });
 export type AdminSponsorship = z.infer<typeof adminSponsorshipSchema>;
 
 /**
- * Which of the sponsored places in one answer carry the mark. Those over the cap are ordinary
- * results. The choice changes every day, so that all of them get their turn, and is the same on
- * the server and on the phone.
+ * Which sponsored places of one answer carry the mark. Those over the caps are ordinary results
+ * in the same position. Whose turn it is changes every day, and is the same on the server and on
+ * the phone. `maxInTop3` is for lists, with `results` in their order; a map has no first results.
  */
-export function pickSponsored(ids: readonly string[], max: number, isoDay: string): Set<string> {
+export function pickSponsored(
+  results: readonly string[],
+  sponsored: (id: string) => boolean,
+  {
+    maxPerAnswer,
+    maxInTop3 = 3,
+  }: Pick<Limits, 'maxPerAnswer'> & Partial<Pick<Limits, 'maxInTop3'>>,
+  isoDay: string,
+): Set<string> {
   const turn = (id: string) => {
     let h = 0x811c9dc5;
     for (const c of `${isoDay}:${id}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
@@ -155,6 +157,15 @@ export function pickSponsored(ids: readonly string[], max: number, isoDay: strin
     h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
     return (h ^ (h >>> 13)) >>> 0;
   };
-  if (ids.length <= max) return new Set(ids);
-  return new Set([...ids].sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).slice(0, max));
+  const top = new Set(results.slice(0, 3));
+  const shown = new Set<string>();
+  let inTop = 0;
+  for (const id of results
+    .filter(sponsored)
+    .sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1))) {
+    if (shown.size >= maxPerAnswer) break;
+    if (top.has(id) && inTop++ >= maxInTop3) continue;
+    shown.add(id);
+  }
+  return shown;
 }

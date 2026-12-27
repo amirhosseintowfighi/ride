@@ -162,6 +162,7 @@ describe('sponsored places kept on the phone', () => {
     label: 'x',
     endsOn,
     maxPerAnswer: 3,
+    maxInTop3: 1,
   });
 
   it('are fetched when online and kept for the road', async () => {

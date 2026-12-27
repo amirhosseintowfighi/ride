@@ -25,6 +25,9 @@ test('staff sell a package, review what was bought, pause it and end it', async 
 
   // a package, with a mistake first
   await page.getByRole('link', { name: 'بسته‌ها و سقف‌ها' }).click();
+  await expect(page.getByTestId('package').filter({ hasText: '۱٬۱۹۰٬۰۰۰' })).toContainText(
+    '۹۰ روزه · ۹۰ روز · ۱٬۱۹۰٬۰۰۰ تومان (قیمت شروع)',
+  );
   const fresh = page.getByTestId('new-package');
   await fresh.locator('summary').click();
   await fresh.getByLabel('نام بسته').fill(PACKAGE);
@@ -39,12 +42,14 @@ test('staff sell a package, review what was bought, pause it and end it', async 
   await expect(pack).toContainText('۱۰ روز · ۹۰۰٬۰۰۰ تومان');
 
   // the caps stay as they are, but are saved
-  const caps = page.getByTestId('caps');
-  const cap = caps.getByLabel('نشان در هر فهرست یا نمای نقشه');
+  const caps = page.getByTestId('limits');
+  const cap = caps.getByLabel('نشان در هر فهرست یا نمای نقشه (تا ۲۰)');
   const was = await cap.inputValue();
   await cap.fill('صد');
   await caps.getByRole('button', { name: 'ذخیره‌ی سقف‌ها' }).click();
-  await expect(caps.getByRole('alert')).toContainText('دو عدد بنویس');
+  await expect(caps.getByRole('alert')).toContainText(
+    '«نشان در هر فهرست یا نمای نقشه (تا ۲۰)» را درست پر کن',
+  );
   await cap.fill(was);
   await caps.getByRole('button', { name: 'ذخیره‌ی سقف‌ها' }).click();
   await expect(caps.getByRole('alert')).toContainText('ذخیره شد');
@@ -55,7 +60,7 @@ test('staff sell a package, review what was bought, pause it and end it', async 
   await send('POST', `/admin/businesses/${business.id}/status`, staff, { status: 'approved' });
   const claim = await send('POST', '/business/claims', owner, {
     kind: 'new',
-    evidence: 'جواز کسب به نام خودم است.',
+    proof: { kind: 'phone', number: '021-5550107' },
     fields: {
       categoryKey: 'restaurant',
       name: PLACE,

@@ -9,6 +9,7 @@ import {
   type PlaceClaim,
 } from '@ride/shared';
 import { DELETE_FILES_JOB } from '../account/delete';
+import { DECISION_SMS_JOB } from './sms';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import { enqueue } from '../jobs/queue';
 import { conflict } from '../lib/errors';
@@ -28,14 +29,19 @@ type ClaimRow = Prisma.PlaceClaimGetPayload<{ include: typeof claimInclude }>;
 const fieldsOf = (c: { fields: Prisma.JsonValue }): ClaimFields | null =>
   c.fields === null ? null : claimFieldsSchema.parse(c.fields);
 
+export const claimName = (c: { fields: Prisma.JsonValue; place: { name: string } | null }) =>
+  c.place?.name ?? fieldsOf(c)?.name ?? '';
+
 export function toClaim(c: ClaimRow): PlaceClaim {
   const fields = fieldsOf(c);
   return {
     id: c.id,
     kind: c.kind,
     placeId: c.placeId,
-    placeName: c.place?.name ?? fields?.name ?? '',
+    placeName: claimName(c),
     fields,
+    proof: c.proof,
+    dispute: c.dispute,
     evidence: c.evidence,
     status: c.status,
     reason: c.reason,
@@ -92,6 +98,14 @@ export async function adminBusinesses(
   };
 }
 
+/** «+98 21 …», «0098 21-…» and «021…» are the same number */
+const digits = (phone: string) =>
+  phone
+    .replace(/\D/g, '')
+    .replace(/^(00)?98(?=\d{8,10}$)/, '')
+    .replace(/^0/, '');
+const samePhone = (a: string, b: string) => (digits(a) === digits(b) ? 'same' : 'different');
+
 const NEARBY_M = 200;
 const placesNear = (db: Db, { lat, lon }: ClaimFields) =>
   db.$queryRaw<{ id: string; name: string; distanceM: number }[]>`
@@ -101,7 +115,7 @@ const placesNear = (db: Db, { lat, lon }: ClaimFields) =>
     ORDER BY 3, name LIMIT 10`;
 
 /** a place is free when nobody has it, or only a business that staff have closed */
-const holderOf = (db: Db, placeId: string, except: string) =>
+export const holderOf = (db: Db, placeId: string, except: string) =>
   db.businessAccount.findFirst({
     where: { places: { some: { id: placeId } }, id: { not: except }, status: 'approved' },
     select: { name: true },
@@ -116,7 +130,10 @@ export async function adminClaims(
   const [rows, total] = await Promise.all([
     db.placeClaim.findMany({
       where,
-      include: { ...claimInclude, business: true },
+      include: {
+        ...claimInclude,
+        business: { include: { members: { select: { user: { select: { phoneE164: true } } } } } },
+      },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       skip,
       take,
@@ -126,9 +143,14 @@ export async function adminClaims(
   const items = await Promise.all(
     rows.map(async (c): Promise<AdminClaim> => {
       const claim = toClaim(c);
-      const [place, holder, nearby] = await Promise.all([
+      const [place, holder, rivals, nearby] = await Promise.all([
         c.placeId ? adminPlace(db, c.placeId) : null,
         c.placeId ? holderOf(db, c.placeId, c.businessId) : null,
+        c.kind === 'existing' && c.status === 'pending'
+          ? db.placeClaim.count({
+              where: { id: { not: c.id }, placeId: c.placeId, kind: 'existing', status: 'pending' },
+            })
+          : 0,
         c.kind === 'new' && c.status === 'pending' ? placesNear(db, claim.fields!) : [],
       ]);
       const { id, name, contactPhone, status } = c.business;
@@ -146,6 +168,16 @@ export async function adminClaims(
           openingHours: place.openingHours,
         },
         heldBy: holder?.name ?? null,
+        rivals,
+        phoneCheck: c.proofPhone
+          ? {
+              number: c.proofPhone,
+              place: !place?.phone ? 'none' : samePhone(place.phone, c.proofPhone),
+              signedIn: c.business.members.some(
+                (m) => samePhone(m.user.phoneE164, c.proofPhone!) === 'same',
+              ),
+            }
+          : null,
         nearby,
       };
     }),
@@ -162,6 +194,11 @@ export async function decideClaim(
   let placeId = c.placeId;
   if (d.decision === 'approved') {
     if (c.business.status !== 'approved') throw conflict('business_not_approved');
+    if (
+      (c.proof === 'sign' || c.proof === 'licence') &&
+      !c.photos.some((p) => p.purpose === 'evidence')
+    )
+      throw conflict('no_evidence_photo');
     placeId = await apply(tx, c);
     for (const p of c.photos.filter((x) => x.purpose === 'place')) {
       // from here on a photo like any other: thumbnails, then a moderator
@@ -191,6 +228,7 @@ export async function decideClaim(
       decidedAt: new Date(),
     },
   });
+  await enqueue(tx, DECISION_SMS_JOB, { claim: c.id });
 }
 
 /** What was asked for, done to "Place". Never touches `verified`, its note, or the reviews of others. */
@@ -214,7 +252,8 @@ async function apply(tx: Tx, c: Prisma.PlaceClaimGetPayload<object>): Promise<st
   await tx.$queryRaw`SELECT 1 FROM "Place" WHERE id = ${placeId}::uuid FOR UPDATE`;
   const place = await tx.place.findUniqueOrThrow({ where: { id: placeId } });
   if (c.kind === 'existing') {
-    if (await holderOf(tx, placeId, businessId)) throw conflict('place_taken');
+    // only a dispute takes a place away from somebody
+    if (!c.dispute && (await holderOf(tx, placeId, businessId))) throw conflict('place_taken');
     await tx.place.update({ where: { id: placeId }, data: { businessId } });
     // nobody rates themselves
     await tx.placeReview.updateMany({

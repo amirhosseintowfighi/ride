@@ -66,19 +66,20 @@ export function useSponsors() {
     () => new Map(list.filter((s) => s.endsOn >= today).map((s) => [s.placeId, s.label])),
     [list, today],
   );
-  const max = list[0]?.maxPerAnswer ?? 0;
+  const { maxPerAnswer = 0, maxInTop3 = 0 } = list[0] ?? {};
   return {
-    /** the marks in one list; the sponsored places over the cap are ordinary results */
+    /** the marks in one list, `ids` in its order; the sponsored places over the cap are ordinary results */
     labelsIn: useCallback(
       (ids: string[]) => {
         const shown = pickSponsored(
-          ids.filter((id) => labels.has(id)),
-          max,
+          ids,
+          (id) => labels.has(id),
+          { maxPerAnswer, maxInTop3 },
           today,
         );
         return new Map([...shown].map((id) => [id, labels.get(id)!]));
       },
-      [labels, max, today],
+      [labels, maxPerAnswer, maxInTop3, today],
     ),
     labelOf: (placeId: string) => labels.get(placeId) ?? null,
     /** only a count; without a connection it is lost, not kept */

@@ -48,7 +48,7 @@ test('an owner buys the mark, sees it live and gets the numbers', async ({ page,
     await api.post('/business/claims', {
       data: {
         kind: 'new',
-        evidence: 'جواز کسب به نام خودم است.',
+        proof: { kind: 'phone', number: '021-5550107' },
         fields: {
           categoryKey: 'restaurant',
           name: NAME,

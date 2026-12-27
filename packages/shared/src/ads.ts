@@ -63,8 +63,9 @@ export const sponsoredMarkSchema = z.object({
 });
 export const sponsoredPlaceSchema = sponsoredMarkSchema.extend({
   placeId: z.string().uuid(),
-  /** how many marks one answer may have (see pickSponsored); in every row, for phones offline */
+  /** how many marks one answer, and its first three results, may have (see pickSponsored); in every row, for phones offline */
   maxPerAnswer: z.number().int().default(3),
+  maxInTop3: z.number().int().default(1),
 });
 export type SponsoredPlace = z.infer<typeof sponsoredPlaceSchema>;
 

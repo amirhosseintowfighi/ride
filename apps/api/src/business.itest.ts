@@ -7,11 +7,14 @@ import type {
   Place,
   ReviewList,
 } from '@ride/shared';
+import { DEFAULT_LIMITS } from '@ride/shared';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DELETE_FILES_JOB } from './account/delete';
+import { DECISION_SMS_JOB } from './business/sms';
 import { jobHandlers } from './jobs/handlers';
 import { drain } from './jobs/queue';
+import type { MockNotificationProvider } from './providers/notification';
 import { harness } from './test/harness';
 
 let h: Awaited<ReturnType<typeof harness>>;
@@ -41,7 +44,8 @@ const FIELDS: ClaimFields = {
   phone: '021-5550101',
   openingHours: 'Sa-Th 08:00-20:00',
 };
-const EVIDENCE = 'جواز کسب به نام خودم است و عکسش را می‌فرستم.';
+const EVIDENCE = 'با همین شماره زنگ بزنید.';
+const proof = { kind: 'phone', number: '021-5550101' } as const;
 
 async function owner(approved = true) {
   const me = await h.as('rider');
@@ -121,6 +125,7 @@ describe('a business account', () => {
       refused(
         await call('POST', '/business/claims', me, {
           kind: 'new',
+          proof,
           fields: FIELDS,
           evidence: EVIDENCE,
         }),
@@ -150,6 +155,7 @@ describe('a business account', () => {
       refused(
         await call('POST', '/business/claims', me, {
           kind: 'new',
+          proof,
           fields: FIELDS,
           evidence: EVIDENCE,
         }),
@@ -175,6 +181,7 @@ describe('claims', () => {
     const { me, id: businessId } = await owner(false);
     const id = await claim(me, {
       kind: 'new',
+      proof,
       evidence: EVIDENCE,
       fields: { ...FIELDS, verified: true, testedNote: 'x' } as ClaimFields,
     });
@@ -184,6 +191,7 @@ describe('claims', () => {
     const row = await queued(id);
     expect(row).toMatchObject({
       kind: 'new',
+      proof: 'phone',
       evidence: EVIDENCE,
       fields: { name: FIELDS.name },
       business: { status: 'pending' },
@@ -230,7 +238,7 @@ describe('claims', () => {
 
   it('a decision counts only for what was on the screen', async () => {
     const { me } = await owner();
-    const id = await claim(me, { kind: 'new', evidence: EVIDENCE, fields: FIELDS });
+    const id = await claim(me, { kind: 'new', proof, evidence: EVIDENCE, fields: FIELDS });
     const { version } = await queued(id);
     await ok(await addPhoto(me, id, 'evidence'));
     expect(
@@ -262,30 +270,112 @@ describe('claims', () => {
     const placeId = await newPlace();
     const a = await owner();
     const b = await owner();
-    const first = await claim(a.me, { kind: 'existing', placeId, evidence: EVIDENCE });
+    const first = await claim(a.me, { kind: 'existing', placeId, proof, evidence: EVIDENCE });
     expect(
       (
         await call('POST', '/business/claims', a.me, {
           kind: 'existing',
           placeId,
+          proof,
           evidence: EVIDENCE,
         })
       ).statusCode,
     ).toBe(409);
-    const second = await claim(b.me, { kind: 'existing', placeId, evidence: EVIDENCE });
+    // one open request per place; whoever disagrees says so, and staff look at both
+    const body: ClaimBody = { kind: 'existing', placeId, proof, evidence: EVIDENCE };
+    expect(refused(await call('POST', '/business/claims', b.me, body))).toEqual([
+      409,
+      'place_disputed',
+    ]);
+    const second = await claim(b.me, { ...body, dispute: true });
+    expect(await queued(first)).toMatchObject({ dispute: false, rivals: 1 });
+    expect(await queued(second)).toMatchObject({ dispute: true, rivals: 1, heldBy: null });
     await ok(await decide(first));
     expect((await queued(second)).heldBy).toBe('موتورسازی آزمایشی');
-    expect(refused(await decide(second))).toEqual([409, 'place_taken']);
     expect((await mine(a.me)).places.map((p) => p.id)).toEqual([placeId]);
-    await ok(
-      await call('POST', `/admin/businesses/${a.id}/status`, editor, {
-        status: 'suspended',
-        reason: 'مدرک ساختگی',
-      }),
-    );
+    // staff side with the other one: the place changes hands
     await ok(await decide(second));
     expect((await mine(b.me)).places.map((p) => p.id)).toEqual([placeId]);
     expect((await mine(a.me)).places).toEqual([]);
+    // and a place that has an owner can only be disputed
+    expect(refused(await call('POST', '/business/claims', a.me, body))).toEqual([
+      409,
+      'place_disputed',
+    ]);
+  });
+
+  it('two at the same moment: one gets the place in the queue', async () => {
+    const placeId = await newPlace();
+    const both = await Promise.all([owner(), owner()]);
+    const codes = await Promise.all(
+      both.map(async ({ me }) =>
+        call('POST', '/business/claims', me, { kind: 'existing', placeId, proof }),
+      ),
+    );
+    expect(codes.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+  });
+
+  it('is proved by the number of the place, its sign or the licence', async () => {
+    const { me } = await owner();
+    const placeId = await newPlace();
+    const check = async () => (await queued(id)).phoneCheck;
+    expect(
+      (await call('POST', '/business/claims', me, { kind: 'existing', placeId })).statusCode,
+    ).toBe(400);
+    let id = await claim(me, { kind: 'existing', placeId, proof });
+    expect(await check()).toEqual({ number: '021-5550101', place: 'none', signedIn: false });
+    const setPhone = (phone: string) =>
+      h.deps.prisma.place.update({ where: { id: placeId }, data: { phone } });
+    await setPhone('+98 21 555 0101');
+    expect((await check())!.place).toBe('same');
+    await setPhone('021-5550999');
+    expect((await check())!.place).toBe('different');
+    await ok(await call('DELETE', `/business/claims/${id}`, me));
+
+    // the number they signed in with was checked by SMS
+    const { sub } = h.app.jwt.decode<{ sub: string }>(me.authorization!.slice(7))!;
+    const user = await h.deps.prisma.user.findUniqueOrThrow({ where: { id: sub } });
+    const number = user.phoneE164.replace('+98', '0');
+    id = await claim(me, { kind: 'existing', placeId, proof: { kind: 'phone', number } });
+    expect(await check()).toMatchObject({ signedIn: true });
+    await ok(await call('DELETE', `/business/claims/${id}`, me));
+
+    for (const kind of ['sign', 'licence'] as const) {
+      id = await claim(me, { kind: 'existing', placeId, proof: { kind } });
+      expect(await queued(id)).toMatchObject({ proof: kind, phoneCheck: null });
+      expect(refused(await decide(id))).toEqual([409, 'no_evidence_photo']);
+      expect((await addPhoto(me, id, 'evidence')).statusCode).toBe(201);
+      if (kind === 'sign') await ok(await call('DELETE', `/business/claims/${id}`, me));
+      else await ok(await decide(id));
+    }
+  });
+
+  it('the owner gets an SMS after the decision, with the reason of a no', async () => {
+    const { me, id: business } = await owner();
+    const sent = async (what: { claim: string } | { business: string }) => {
+      const jobs = await h.deps.prisma.job.findMany({ where: { kind: DECISION_SMS_JOB } });
+      const mine = jobs.filter((j) => JSON.stringify(j.payload) === JSON.stringify(what));
+      expect(mine.length).toBeGreaterThan(0);
+      const outbox = (h.deps.providers.notification as MockNotificationProvider).outbox;
+      const before = outbox.length;
+      await jobHandlers(h.deps)[DECISION_SMS_JOB]!(what);
+      return outbox.slice(before).map((m) => [m.kind, m.body]);
+    };
+    const id = await claim(me, { kind: 'new', proof, fields: FIELDS });
+    await ok(await decide(id, 'rejected', 'شماره جواب نداد'));
+    expect(await sent({ claim: id })).toEqual([
+      ['sms', `رکاب: درخواستت برای «${FIELDS.name}» رد شد. دلیل: شماره جواب نداد`],
+    ]);
+    const yes = await claim(me, { kind: 'new', proof, fields: FIELDS });
+    await ok(await decide(yes));
+    places.push((await mine(me)).places[0]!.id);
+    expect(await sent({ claim: yes })).toEqual([
+      ['sms', `رکاب: درخواستت برای «${FIELDS.name}» تأیید شد.`],
+    ]);
+    expect((await sent({ business }))[0]![1]).toContain('تأیید شد');
+    // nobody is left to tell
+    expect((await call('DELETE', '/me', me)).statusCode).toBe(204);
+    expect(await sent({ claim: id })).toEqual([]);
   });
 
   it('an edit waits too, only for an own place, and leaves badge and note alone', async () => {
@@ -304,7 +394,9 @@ describe('claims', () => {
       403,
       'not_your_place',
     ]);
-    await ok(await decide(await claim(me, { kind: 'existing', placeId, evidence: EVIDENCE })));
+    await ok(
+      await decide(await claim(me, { kind: 'existing', placeId, proof, evidence: EVIDENCE })),
+    );
     const id = await claim(me, edit);
     expect((await ok<Place>(await call('GET', `/places/${placeId}`))).name).toBe('مکان بی‌صاحب');
     expect((await queued(id)).current).toMatchObject({ name: 'مکان بی‌صاحب' });
@@ -322,18 +414,19 @@ describe('claims', () => {
   it('shows staff what is near a new place, takes back an open request, and knows its limits', async () => {
     const near = await newPlace('همسایه');
     const { me } = await owner();
-    const id = await claim(me, { kind: 'new', evidence: EVIDENCE, fields: FIELDS });
+    const id = await claim(me, { kind: 'new', proof, evidence: EVIDENCE, fields: FIELDS });
     expect((await queued(id)).nearby.map((n) => n.id)).toContain(near);
     const stranger = await owner();
     expect((await call('DELETE', `/business/claims/${id}`, stranger.me)).statusCode).toBe(404);
     await ok(await call('DELETE', `/business/claims/${id}`, me));
     expect((await mine(me)).claims).toEqual([]);
-    for (let i = 0; i < 5; i++)
-      await claim(me, { kind: 'new', evidence: EVIDENCE, fields: FIELDS });
+    for (let i = 0; i < DEFAULT_LIMITS.maxOpenClaims; i++)
+      await claim(me, { kind: 'new', proof, evidence: EVIDENCE, fields: FIELDS });
     expect(
       refused(
         await call('POST', '/business/claims', me, {
           kind: 'new',
+          proof,
           evidence: EVIDENCE,
           fields: FIELDS,
         }),
@@ -341,6 +434,7 @@ describe('claims', () => {
     ).toEqual([409, 'too_many_claims']);
     const bad = {
       kind: 'new',
+      proof,
       evidence: EVIDENCE,
       fields: { ...FIELDS, openingHours: 'هر وقت شد' },
     };
@@ -352,7 +446,9 @@ describe('answers to reviews', () => {
   it('one short answer, public after moderation, and the review stays as it is', async () => {
     const placeId = await newPlace();
     const { me } = await owner();
-    await ok(await decide(await claim(me, { kind: 'existing', placeId, evidence: EVIDENCE })));
+    await ok(
+      await decide(await claim(me, { kind: 'existing', placeId, proof, evidence: EVIDENCE })),
+    );
     const rider = await h.as('rider');
     const write = async (text: string) => {
       const r = await ok<{ id: string }>(
@@ -418,7 +514,9 @@ describe('answers to reviews', () => {
       where: { id: r.id },
       data: { moderation: 'approved' },
     });
-    await ok(await decide(await claim(me, { kind: 'existing', placeId, evidence: EVIDENCE })));
+    await ok(
+      await decide(await claim(me, { kind: 'existing', placeId, proof, evidence: EVIDENCE })),
+    );
     expect(
       (await ok<ReviewList>(await call('GET', `/places/${placeId}/reviews`))).rating,
     ).toBeNull();
@@ -432,8 +530,8 @@ describe('answers to reviews', () => {
 it('deleting the account of the owner closes the business; the place stays', async () => {
   const placeId = await newPlace();
   const { me, id } = await owner();
-  await ok(await decide(await claim(me, { kind: 'existing', placeId, evidence: EVIDENCE })));
-  const open = await claim(me, { kind: 'new', evidence: EVIDENCE, fields: FIELDS });
+  await ok(await decide(await claim(me, { kind: 'existing', placeId, proof, evidence: EVIDENCE })));
+  const open = await claim(me, { kind: 'new', proof, evidence: EVIDENCE, fields: FIELDS });
   await ok(await addPhoto(me, open, 'evidence'));
   const { storageKey } = await h.deps.prisma.placeClaimPhoto.findFirstOrThrow({
     where: { claimId: open },

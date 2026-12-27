@@ -1,5 +1,6 @@
 import {
   CLAIM_KIND_FA,
+  CLAIM_PROOF_FA,
   formatNumberFa,
   MAX_CLAIM_PHOTOS,
   openingHoursFa,
@@ -30,11 +31,17 @@ export default async function ClaimStatePage({ params }: { params: Promise<{ id:
         ['ساعت کار', f.openingHours && openingHoursFa(f.openingHours)?.join('، ')],
       ]
     : [];
+  const missing =
+    c.status === 'pending' && (c.proof === 'sign' || c.proof === 'licence') && !count('evidence')
+      ? CLAIM_PROOF_FA[c.proof]
+      : null;
   return (
     <Page title={c.placeName}>
       <p className="text-lg text-dust" data-testid="claim-status">
-        {CLAIM_KIND_FA[c.kind]}، {CLAIM_STATUS_FA[c.status]}
+        {c.dispute ? 'اعتراض' : CLAIM_KIND_FA[c.kind]}، {CLAIM_STATUS_FA[c.status]}
       </p>
+      {missing && <Note>هنوز {missing} را نفرستاده‌ای. بدون آن درخواست تأیید نمی‌شود.</Note>}
+      {c.status === 'pending' && <p>نتیجه را پیامک هم می‌کنیم.</p>}
       {c.reason && <Note>دلیل: {c.reason}</Note>}
       {c.status === 'approved' && c.placeId && b.places.some((p) => p.id === c.placeId) && (
         <p>

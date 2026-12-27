@@ -3,10 +3,12 @@
 Real routing and place search (Neshan), weather and elevation (Open-Meteo). Background: D-046.
 
 ## (a) Verified in CI (no network)
+
 - `realAdapters.test.ts`: all four adapters pass the same contract suites as the mocks, against stand-ins for the documented formats. Also error codes, bad keys, quotas, short or strange answers, the car fallback, and one recorded real weather answer.
 - `trips.itest.ts`: routes on roads named آزادراه are refused, and an unchecked route says so.
 
 ## (b) Not verified: needs the real services
+
 Mocks stay the default until these pass.
 
 1. [ ] One shot, about ten calls: search, reverse and routing, whether the motorcycle type and alternatives are accepted, what the آزادراه rule drops, and the response times.

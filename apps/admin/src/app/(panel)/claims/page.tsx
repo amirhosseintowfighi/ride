@@ -1,6 +1,7 @@
 import {
   BUSINESS_STATUS_FA,
   CLAIM_KIND_FA,
+  CLAIM_PROOF_FA,
   formatJalaliDate,
   formatNumberFa,
   toPersianDigits,
@@ -34,6 +35,22 @@ export default async function ClaimsPage({ searchParams }: { searchParams: Queue
         <Claim key={`${c.id}-${c.version}`} claim={c} nameOf={nameOf} />
       ))}
     </Queue>
+  );
+}
+
+const PLACE_NUMBER_FA = {
+  same: 'همان شماره‌ای است که برای مکان داریم',
+  different: 'با شماره‌ای که برای مکان داریم فرق دارد',
+  none: 'برای این مکان شماره‌ای نداریم',
+} as const;
+function PhoneCheck({ check }: { check: NonNullable<AdminClaim['phoneCheck']> }) {
+  return (
+    <>
+      ، <bdi dir="ltr">{toPersianDigits(check.number)}</bdi>: {PLACE_NUMBER_FA[check.place]}
+      {check.signedIn
+        ? ' و با همین شماره وارد شده‌اند.'
+        : '. با این شماره وارد نشده‌اند و شماره‌ی مکان را همه می‌بینند، پس زنگ بزن.'}
+    </>
   );
 }
 
@@ -79,6 +96,7 @@ function Claim({
           <span className="font-semibold">{c.placeName}</span>
         )}
         <span>{CLAIM_KIND_FA[c.kind]}</span>
+        {c.dispute && <span className="font-semibold text-red-700">اعتراض</span>}
         <span className="text-zinc-500">{formatJalaliDate(new Date(c.createdAt))}</span>
       </p>
       <p>
@@ -92,7 +110,26 @@ function Claim({
         </Link>
       </p>
       {open && c.heldBy && (
-        <p className="font-semibold text-red-700">این مکان الان به نام «{c.heldBy}» است.</p>
+        <p className="font-semibold text-red-700">
+          این مکان الان به نام «{c.heldBy}» است.
+          {c.dispute && ' اگر تأیید کنی، از آن گرفته می‌شود و نشان سپانسری‌اش دیده نمی‌شود.'}
+        </p>
+      )}
+      {open && c.rivals > 0 && (
+        <p className="font-semibold text-red-700">
+          {formatNumberFa(c.rivals)} درخواست دیگر برای همین مکان باز است. همه را با هم ببین.
+        </p>
+      )}
+      {c.proof && (
+        <p data-testid="proof">
+          <span className="text-zinc-500">مدرک: </span>
+          {CLAIM_PROOF_FA[c.proof]}
+          {c.phoneCheck && <PhoneCheck check={c.phoneCheck} />}
+          {open &&
+            c.proof !== 'phone' &&
+            !c.photos.some((p) => p.purpose === 'evidence') &&
+            '، هنوز نیامده'}
+        </p>
       )}
       <table className="w-full max-w-2xl text-start">
         <thead className="text-zinc-500">

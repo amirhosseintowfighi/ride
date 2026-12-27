@@ -5,16 +5,16 @@ import {
   campaignStatusSchema,
   packageBodySchema,
   packageSchema,
-  sponsorshipCapsSchema,
+  limitsSchema,
 } from '@ride/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { isoDay } from '../../ads/repo';
 import type { AppDeps } from '../../deps';
 import { notFound } from '../../lib/errors';
+import { limitsOf } from '../../lib/limits';
 import { audited } from '../../plugins/audit';
 import { requirePermission } from '../../plugins/auth';
-import { capsOf } from '../../sponsorship/caps';
 import {
   adminCampaigns,
   decideCampaign,
@@ -26,7 +26,7 @@ import {
 const PAGE = 20;
 const idParams = z.object({ id: z.string().uuid() });
 
-/** Packages, caps, and the campaigns businesses have paid for. */
+/** Packages, limits, and the campaigns businesses have paid for. */
 export const adminSponsorshipRoutes =
   ({ prisma, providers: { payment } }: AppDeps): FastifyPluginAsyncZod =>
   async (app) => {
@@ -38,29 +38,29 @@ export const adminSponsorshipRoutes =
       '/admin/sponsorship',
       { schema: { tags: ['admin'], response: { 200: adminSponsorshipSchema } } },
       async () => {
-        const [packages, caps, sum] = await Promise.all([
+        const [packages, limits, sum] = await Promise.all([
           packagesOf(prisma),
-          capsOf(prisma),
+          limitsOf(prisma),
           revenue(prisma),
         ]);
-        return { payment: payment.name, packages, caps, revenue: sum };
+        return { payment: payment.name, packages, limits, revenue: sum };
       },
     );
 
     app.put(
-      '/admin/sponsorship/caps',
+      '/admin/limits',
       {
-        config: audit('sponsorshipCaps.set', 'SponsorshipCaps'),
+        config: audit('limits.set', 'Limits'),
         schema: {
           tags: ['admin'],
-          body: sponsorshipCapsSchema,
-          response: { 200: sponsorshipCapsSchema },
+          body: limitsSchema,
+          response: { 200: limitsSchema },
         },
       },
       async (req) =>
         audited(req, prisma, async (tx) => {
-          const before = await capsOf(tx);
-          await tx.sponsorshipCaps.upsert({
+          const before = await limitsOf(tx);
+          await tx.limits.upsert({
             where: { id: 1 },
             create: { id: 1, ...req.body },
             update: req.body,

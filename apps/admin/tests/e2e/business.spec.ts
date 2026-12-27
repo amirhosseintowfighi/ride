@@ -21,6 +21,7 @@ test('staff check a business, its new place and its answer to a review', async (
   await send('PUT', '/business', owner, { name: BUSINESS, contactPhone: '021-5550103' });
   const { id } = await send('POST', '/business/claims', owner, {
     kind: 'new',
+    proof: { kind: 'licence' },
     evidence: 'جواز کسب به نام خودم است.',
     fields: { categoryKey: 'repair', name: PLACE, ...at, openingHours: 'Sa-Th 08:00-20:00' },
   });
@@ -35,6 +36,7 @@ test('staff check a business, its new place and its answer to a review', async (
   await page.getByRole('link', { name: 'درخواست‌های مکان' }).click();
   await lastPage(page, claim);
   await expect(claim).toContainText('جواز کسب به نام خودم است.');
+  await expect(claim.getByTestId('proof')).toHaveText('مدرک: عکس پروانه‌ی کسب');
   await expect
     .poll(() =>
       claim.getByAltText('مدرک').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth),

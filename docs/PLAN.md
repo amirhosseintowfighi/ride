@@ -51,18 +51,18 @@ Why `geo` and `models` are separate from `shared`: they're pure computation that
 
 ### 2.2 Provider interfaces (all in `apps/api/src/providers/*`, mobile has `TileProvider`/`VoiceProvider` locally)
 
-| Interface | Real impl (v1) | Mock | Notes |
-|---|---|---|---|
-| `TileProvider` | Protomaps PMTiles basemap, self-hosted static files (S3-compatible) | small bundled PMTiles of Tehran–Chalus area | Offline packs are **predefined province packs** with an exact byte size, not an estimate (D-004) |
-| `GeocodingProvider` | **Neshan** search + reverse | in-memory index over seed places | Map.ir as alternative adapter later |
-| `RoutingProvider` | **Neshan** direction API | deterministic router over a seed road graph | Interface takes `profile`, `avoid[]`, `alternatives`, so it can host a Valhalla adapter later |
-| `ElevationProvider` | Open-Meteo Elevation API (Copernicus DEM ~90 m) | synthetic profile from seed DEM samples | Neshan doesn't provide elevation **[verify M3]** |
-| `RoadAttributesProvider` | PostGIS table imported from OSM Iran extract (`highway`, `surface`, `tracktype`) | seed table | Needed because the routing APIs don't expose surface/curvature (D-006) |
-| `WeatherProvider` | Open-Meteo forecast (hourly temp, precip, precip-prob, wind, gusts, visibility) | fixture-driven, including bad-weather scenarios | **Licensing: free tier is non-commercial** (see Risks R4) |
-| `NotificationProvider` | SMS: Kavenegar (OTP via template) · Push: stub | logs OTP to console + `GET /dev/otp` (dev only) | |
-| `AdsProvider` | none yet; a network after a privacy review | sample ads that say so | Asked by the server with the slot name only (D-056) |
-| `StorageProvider` | S3-compatible (ArvanCloud Object Storage or any S3) | local disk / MinIO | photos, PMTiles packs, GPX |
-| `VoiceProvider` (mobile) | pre-recorded Persian clip set + phrase concatenation; OS TTS fallback | text-only banner + beep | Persian TTS isn't reliably available on devices (R3) |
+| Interface                | Real impl (v1)                                                                   | Mock                                            | Notes                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `TileProvider`           | Protomaps PMTiles basemap, self-hosted static files (S3-compatible)              | small bundled PMTiles of Tehran–Chalus area     | Offline packs are **predefined province packs** with an exact byte size, not an estimate (D-004) |
+| `GeocodingProvider`      | **Neshan** search + reverse                                                      | in-memory index over seed places                | Map.ir as alternative adapter later                                                              |
+| `RoutingProvider`        | **Neshan** direction API                                                         | deterministic router over a seed road graph     | Interface takes `profile`, `avoid[]`, `alternatives`, so it can host a Valhalla adapter later    |
+| `ElevationProvider`      | Open-Meteo Elevation API (Copernicus DEM ~90 m)                                  | synthetic profile from seed DEM samples         | Neshan doesn't provide elevation **[verify M3]**                                                 |
+| `RoadAttributesProvider` | PostGIS table imported from OSM Iran extract (`highway`, `surface`, `tracktype`) | seed table                                      | Needed because the routing APIs don't expose surface/curvature (D-006)                           |
+| `WeatherProvider`        | Open-Meteo forecast (hourly temp, precip, precip-prob, wind, gusts, visibility)  | fixture-driven, including bad-weather scenarios | **Licensing: free tier is non-commercial** (see Risks R4)                                        |
+| `NotificationProvider`   | SMS: Kavenegar (OTP via template) · Push: stub                                   | logs OTP to console + `GET /dev/otp` (dev only) |                                                                                                  |
+| `AdsProvider`            | none yet; a network after a privacy review                                       | sample ads that say so                          | Asked by the server with the slot name only (D-056)                                              |
+| `StorageProvider`        | S3-compatible (ArvanCloud Object Storage or any S3)                              | local disk / MinIO                              | photos, PMTiles packs, GPX                                                                       |
+| `VoiceProvider` (mobile) | pre-recorded Persian clip set + phrase concatenation; OS TTS fallback            | text-only banner + beep                         | Persian TTS isn't reliably available on devices (R3)                                             |
 
 Why Neshan over Map.ir: as far as I know Neshan publishes direction (with alternatives), search and reverse-geocoding web APIs with a free developer tier, and it supports a motorcycle vehicle type (confirmed, D-046). Map.ir is a reasonable second adapter. Final choice goes in D-002 after I read both APIs' current docs.
 
@@ -70,35 +70,35 @@ Why Neshan over Map.ir: as far as I know Neshan publishes direction (with altern
 
 ## 3. Data model (Prisma; PostGIS columns via `Unsupported("geometry(...)")` + raw SQL helpers)
 
-| Entity | Key fields |
-|---|---|
-| `User` | id, phoneE164 (unique, +989…), displayName, weightKg, role (`rider`/`moderator`/`editor`/`superadmin`), status (`active`/`suspended`/`banned`), emergencyContacts (json, also cached on device), createdAt |
-| `OtpChallenge` | phone, codeHash, expiresAt, attempts, ip — rate-limited |
-| `MotorcycleModel` | make, model, yearFrom/To, category, tankL, reserveFraction (default 0.15), massKg, cdA, crrAsphalt, crrUnpaved, etaEngine, etaDrivetrain, auxPowerW, idleLph, **paramSource** (`manufacturer`/`estimate`), notes |
-| `UserMotorcycle` | userId, modelId, nickname, odometerKm, overrides (json), luggageKg, calibrationFactor, calibrationN, calibrationSpread |
-| `FuelLog` | userMotorcycleId, liters, odometerKm, fullTank, at, predictedLiters (stored for calibration audit) |
-| `Ride` | id (client UUID), userId, userMotorcycleId, plannedTripId?, startedAt, endedAt, distanceM, elapsedS, movingS, avgKph, maxKph, elevGainM, fuelEstL, fuelEstLowL, fuelEstHighL, geom (LineString, simplified), visibility, shareSlug |
-| `RideTrackPoint` | rideId, seq, t, lat, lon, alt, accuracy, speed, heading — partitioned by month, or kept as compressed polyline blob if volume demands it (decided in M5) |
-| `Route` (curated) | slug, title, summary, geom (LineString), tags[], status (`draft`/`published`/`archived`), difficultyAuto, difficultyBreakdown (json), difficultyOverride (1–10)?, season, source, createdBy |
-| `RoutePhoto` | routeId, storageKey, caption, order, moderation |
-| `RouteReview` | routeId, userId, stars 1–5, text, photoKey?, moderation (`pending`/`approved`/`rejected`) |
-| `PlaceCategory` | key (`attraction`/`fuel`/`repair`/`rest`/`restaurant`/`hotel`/`hospital`/`camp`), nameFa, icon |
-| `Place` | categoryId, name, nameFa, point (Point), phone, openingHours (OSM syntax), priceRange, verified, **testedNote** (internal), source, osmId?, verifiedAt |
-| `PlacePhoto` | placeId, storageKey, uploadedBy, moderation |
-| `PlaceReview` | placeId, userId, stars, text, photoKey?, moderation — needed for "rate a place"; `RouteReview` alone can't cover it |
-| `FuelStation` | placeId (1:1 extension), fuelTypes[] (`regular`/`super`/`cng`/`diesel`), fuelTypesVerifiedAt? — fuel types stay **unknown** unless verified |
-| `HazardReport` | type (`gravel`/`oil`/`construction`/`animals`/`checkpoint`/`closure`), point, heading?, audioKey?, reporterId, createdAt, confirms, denies, moderation, expiresAt |
-| `HazardVote` | hazardId, userId, vote (+1/−1) — unique per user |
-| `PlannedTrip` | userId, userMotorcycleId, waypoints (json), options (json), planSnapshot (json), shareSlug, createdAt |
-| `WeatherSnapshot` | plannedTripId?, fetchedAt, provider, samples (json: point, eta, values) |
-| `AdPlacement`, `Ad` | slot on/off; advertiser, title, body?, url, slots[], startsOn, endsOn |
-| `SponsorshipPackage` | name, placement, days, price in toman, for sale or not |
-| `SponsorshipCampaign` | place, business, copy of the package, label, startsOn, endsOn, status, reason, region |
-| `SponsorshipPayment` | campaign, provider, amount, status, receipt |
-| `BusinessDailyStat` | place, day, views, opens, calls, directions; no rider |
-| `AdCount` | day, slot, ref, views, clicks (no rider) |
-| `AuditLog` | actorId, action, entityType, entityId, before (json), after (json), at, ip |
-| `OfflinePack` | regionKey, nameFa, bbox, version, bytes, sha256, storageKey, builtAt |
+| Entity                | Key fields                                                                                                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `User`                | id, phoneE164 (unique, +989…), displayName, weightKg, role (`rider`/`moderator`/`editor`/`superadmin`), status (`active`/`suspended`/`banned`), emergencyContacts (json, also cached on device), createdAt                         |
+| `OtpChallenge`        | phone, codeHash, expiresAt, attempts, ip — rate-limited                                                                                                                                                                            |
+| `MotorcycleModel`     | make, model, yearFrom/To, category, tankL, reserveFraction (default 0.15), massKg, cdA, crrAsphalt, crrUnpaved, etaEngine, etaDrivetrain, auxPowerW, idleLph, **paramSource** (`manufacturer`/`estimate`), notes                   |
+| `UserMotorcycle`      | userId, modelId, nickname, odometerKm, overrides (json), luggageKg, calibrationFactor, calibrationN, calibrationSpread                                                                                                             |
+| `FuelLog`             | userMotorcycleId, liters, odometerKm, fullTank, at, predictedLiters (stored for calibration audit)                                                                                                                                 |
+| `Ride`                | id (client UUID), userId, userMotorcycleId, plannedTripId?, startedAt, endedAt, distanceM, elapsedS, movingS, avgKph, maxKph, elevGainM, fuelEstL, fuelEstLowL, fuelEstHighL, geom (LineString, simplified), visibility, shareSlug |
+| `RideTrackPoint`      | rideId, seq, t, lat, lon, alt, accuracy, speed, heading — partitioned by month, or kept as compressed polyline blob if volume demands it (decided in M5)                                                                           |
+| `Route` (curated)     | slug, title, summary, geom (LineString), tags[], status (`draft`/`published`/`archived`), difficultyAuto, difficultyBreakdown (json), difficultyOverride (1–10)?, season, source, createdBy                                        |
+| `RoutePhoto`          | routeId, storageKey, caption, order, moderation                                                                                                                                                                                    |
+| `RouteReview`         | routeId, userId, stars 1–5, text, photoKey?, moderation (`pending`/`approved`/`rejected`)                                                                                                                                          |
+| `PlaceCategory`       | key (`attraction`/`fuel`/`repair`/`rest`/`restaurant`/`hotel`/`hospital`/`camp`), nameFa, icon                                                                                                                                     |
+| `Place`               | categoryId, name, nameFa, point (Point), phone, openingHours (OSM syntax), priceRange, verified, **testedNote** (internal), source, osmId?, verifiedAt                                                                             |
+| `PlacePhoto`          | placeId, storageKey, uploadedBy, moderation                                                                                                                                                                                        |
+| `PlaceReview`         | placeId, userId, stars, text, photoKey?, moderation — needed for "rate a place"; `RouteReview` alone can't cover it                                                                                                                |
+| `FuelStation`         | placeId (1:1 extension), fuelTypes[] (`regular`/`super`/`cng`/`diesel`), fuelTypesVerifiedAt? — fuel types stay **unknown** unless verified                                                                                        |
+| `HazardReport`        | type (`gravel`/`oil`/`construction`/`animals`/`checkpoint`/`closure`), point, heading?, audioKey?, reporterId, createdAt, confirms, denies, moderation, expiresAt                                                                  |
+| `HazardVote`          | hazardId, userId, vote (+1/−1) — unique per user                                                                                                                                                                                   |
+| `PlannedTrip`         | userId, userMotorcycleId, waypoints (json), options (json), planSnapshot (json), shareSlug, createdAt                                                                                                                              |
+| `WeatherSnapshot`     | plannedTripId?, fetchedAt, provider, samples (json: point, eta, values)                                                                                                                                                            |
+| `AdPlacement`, `Ad`   | slot on/off; advertiser, title, body?, url, slots[], startsOn, endsOn                                                                                                                                                              |
+| `SponsorshipPackage`  | name, placement, days, price in toman, for sale or not                                                                                                                                                                             |
+| `SponsorshipCampaign` | place, business, copy of the package, label, startsOn, endsOn, status, reason, region                                                                                                                                              |
+| `SponsorshipPayment`  | campaign, provider, amount, status, receipt                                                                                                                                                                                        |
+| `BusinessDailyStat`   | place, day, views, opens, calls, directions; no rider                                                                                                                                                                              |
+| `AdCount`             | day, slot, ref, views, clicks (no rider)                                                                                                                                                                                           |
+| `AuditLog`            | actorId, action, entityType, entityId, before (json), after (json), at, ip                                                                                                                                                         |
+| `OfflinePack`         | regionKey, nameFa, bbox, version, bytes, sha256, storageKey, builtAt                                                                                                                                                               |
 
 Every user-generated table gets a `moderation` state. Public queries filter on `approved`. Hazards are the exception: they show as `pending` immediately, because safety needs speed, and moderators can remove them. Recorded as D-008.
 
@@ -106,7 +106,7 @@ Every user-generated table gets a `moderation` state. Public queries filter on `
 
 ## 4. Fuel model (`packages/models/fuel`)
 
-Per route segment *i* (resampled to ~50 m), with speed `v` (m/s), head-wind component `w` (m/s, positive into the rider), grade θ, acceleration `a`:
+Per route segment _i_ (resampled to ~50 m), with speed `v` (m/s), head-wind component `w` (m/s, positive into the rider), grade θ, acceleration `a`:
 
 ```
 ρ      = p(h) / (287.05 · T),   p(h) = 101325 · (1 − 2.25577e-5·h)^5.25588
@@ -135,41 +135,43 @@ Eight normalised sub-scores in [0,1], each from a documented piecewise-linear cu
 score = 1 + 9 · clamp( Σ wᵢ·sᵢ  +  0.15·max(sᵢ) , 0, 1 )      → rounded to 0.5
 ```
 
-The max term stops one brutal feature from averaging away. The weights are an **explicit heuristic**, stored in config, and admin-tunable later. The output includes the breakdown, so the admin can see *why* a route scored 7. The admin `difficultyOverride` always wins. The UI shows «رسمی: ۷ · خودکار: ۶٫۵».
+The max term stops one brutal feature from averaging away. The weights are an **explicit heuristic**, stored in config, and admin-tunable later. The output includes the breakdown, so the admin can see _why_ a route scored 7. The admin `difficultyOverride` always wins. The UI shows «رسمی: ۷ · خودکار: ۶٫۵».
 
 ## 6. Weather along route & ride score
 
-- Samples every 10 km or every 15 min of ETA, whichever is denser, capped at 60 points. Each point gets the hourly forecast at *its* ETA, batched into multi-coordinate requests **[verify Open-Meteo multi-location support, M3]**. Cached in Redis by 0.1° cell and hour.
+- Samples every 10 km or every 15 min of ETA, whichever is denser, capped at 60 points. Each point gets the hourly forecast at _its_ ETA, batched into multi-coordinate requests **[verify Open-Meteo multi-location support, M3]**. Cached in Redis by 0.1° cell and hour.
 - Thresholds live in `packages/models/weather` (documented, unit-tested). Example alerts: gusts ≥ 50 km/h, precip-prob ≥ 60 %, temp ≤ 3 °C (ice risk on passes), visibility < 1 km. The worst three segments are highlighted on the map and elevation chart.
 - **Daily ride score (0–100)** for the rider's location or a chosen trip: a rule-based penalty sum with each reason shown, e.g. «باد شدید بعدازظهر». It isn't an ML black box.
 - The weather snapshot is stored with the trip pack and shows its age. It's never presented as current when stale.
 
 ## 7. Offline strategy
 
-| Capability | Offline in v1? |
-|---|---|
-| Basemap in downloaded province packs | ✅ |
-| Search places/settlements in downloaded packs | ✅ SQLite FTS5 with Persian normalisation (ي→ی، ك→ک، ZWNJ, diacritics, digits) |
-| View saved trips, trip packs, POIs, fuel plan | ✅ |
-| Turn-by-turn along a pre-planned route | ✅ maneuvers + voice clips are in the pack |
-| Off-route handling | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
-| Ride recording, SOS | ✅ on the phone only (D-048); rides are not uploaded. Riders who agree send day, distance and time (D-055) |
-| Fuel log | ✅ waits on the phone, sent when online |
-| Hazard report | ✅ queued in outbox (M6) |
-| Weather | snapshot only, age shown |
-| Signed-in session | ✅ **v1 requirement** (D-029): with a stored refresh token, an offline launch opens offline mode, never sign-in. It reconciles when the API answers. See `docs/OFFLINE-SESSION.md` |
+| Capability                                    | Offline in v1?                                                                                                                                                                                                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Basemap in downloaded province packs          | ✅                                                                                                                                                                                                                                                               |
+| Search places/settlements in downloaded packs | ✅ SQLite FTS5 with Persian normalisation (ي→ی، ك→ک، ZWNJ, diacritics, digits)                                                                                                                                                                                   |
+| View saved trips, trip packs, POIs, fuel plan | ✅                                                                                                                                                                                                                                                               |
+| Turn-by-turn along a pre-planned route        | ✅ maneuvers + voice clips are in the pack                                                                                                                                                                                                                       |
+| Off-route handling                            | ✅ "return to route" guidance to the nearest route point. ❌ No new route offline in v1 (approved). The app says so explicitly («مسیر تازه آفلاین ممکن نیست») and queues the leg in `PlannedTrip.pendingLegs`; the leg is planned automatically once back online |
+| Ride recording, SOS                           | ✅ on the phone only (D-048); rides are not uploaded. Riders who agree send day, distance and time (D-055)                                                                                                                                                       |
+| Fuel log                                      | ✅ waits on the phone, sent when online                                                                                                                                                                                                                          |
+| Hazard report                                 | ✅ queued in outbox (M6)                                                                                                                                                                                                                                         |
+| Weather                                       | snapshot only, age shown                                                                                                                                                                                                                                         |
+| Signed-in session                             | ✅ **v1 requirement** (D-029): with a stored refresh token, an offline launch opens offline mode, never sign-in. It reconciles when the API answers. See `docs/OFFLINE-SESSION.md`                                                                               |
 
 ---
 
 ## 8. Milestones & acceptance criteria
 
 Each milestone ends with `pnpm lint && pnpm typecheck && pnpm test` green, a commit and a 5-line summary. From M1 on, every milestone is split into:
+
 - **(a) container-verifiable work** that ends green in CI;
 - **(b) a short device checklist** with expected results in `docs/manual-tests/Mx.md`.
 
 Acceptance criteria that only a device can show (RTL rendering, GPS, background, SMS, TTS) are never claimed as met until the owner reports the checklist results.
 
 ### M0 — Foundations & spikes
+
 - Monorepo (pnpm 10, Turborepo, Node 22 LTS ≥ 22.12), shared lint/TS config, Vitest wired in all packages (Jest for mobile, D-017). **Status: done, see M0 summary in DECISIONS.md.**
 - `infra/docker-compose.yml`: PostGIS, Redis, MinIO. `.env.example` with every variable documented.
 - Prisma schema for the full domain + first migration. API boots with `/health` and an OpenAPI page.
@@ -180,6 +182,7 @@ Acceptance criteria that only a device can show (RTL rendering, GPS, background,
 - **Accept:** clean clone → `pnpm i && pnpm dev` runs api + admin against Docker; CI-equivalent script green; spike results documented.
 
 ### M1 — Auth, profile, garage, admin skeleton
+
 - Phone OTP (Iranian numbers, Persian/Latin digit input, rate limits, hashed codes, mock SMS), JWT access + rotating refresh.
 - Mobile shell: RTL, Vazirmatn font, Persian digits, Jalali dates, theme for daylight, onboarding, profile (weight, emergency contacts).
 - Motorcycle catalog (seed ≥5 models) and garage: add/edit bike, luggage, tank override.
@@ -188,6 +191,7 @@ Acceptance criteria that only a device can show (RTL rendering, GPS, background,
 - **Accept:** sign up on Android emulator with mock OTP; add an R1250GS to the garage; admin editor edits catalog defaults and the audit log shows before/after; RBAC tests prove a moderator can't edit the catalog.
 
 ### M2 — Map, POIs, offline packs, offline search
+
 - **Split (owner decision):**
   - **M2a** (server, admin, data; container-verifiable): **(a) done in CI**; (b) is in `docs/manual-tests/M2a.md`.
   - **M2b** (map screen, POI layer and filters, on-device pack download/resume/delete with storage display, FTS5 search on the device) **built; screens pass on an Android emulator (D-042), not yet on a phone.** The list for a phone is in `docs/manual-tests/M2b.md`.
@@ -198,7 +202,9 @@ Acceptance criteria that only a device can show (RTL rendering, GPS, background,
 - **Accept:** in airplane mode on the emulator, the downloaded Gilan pack renders and «ماسوله» is found by search (also with Arabic ي/ك spellings); admin can mark a place verified only with a tested note.
 
 ### M3 — Trip planning: route, elevation, difficulty, fuel, weather
+
 Split by the owner: **M3a** mock-only (models, planner API, app screens, saved trips, share link) and **M3b** real adapters (Neshan routing + geocoding, Open-Meteo weather + elevation).
+
 - A→B + waypoints; ADV options: prefer curvy, allow/avoid unpaved, avoid highways (motorways always excluded, see Q4). Alternatives are re-ranked by curvature/unpaved score from `RoadAttributesProvider`.
 - Elevation profile chart, distance, ETA (from our speed profile, not the provider's car ETA), difficulty with breakdown.
 - Fuel planner: current fuel input (big slider in eighths of a tank, no typing), P10–P90 consumption, reserve warning, "~X km more", fuel stops with detour and ETA, uncalibrated badge.
@@ -207,13 +213,17 @@ Split by the owner: **M3a** mock-only (models, planner API, app screens, saved t
 - **Accept:** with mocks, planning Tehran→Chalus→Ramsar returns route + elevation + difficulty + fuel plan + weather. The fuel model test suite is green. A trip pack opens in airplane mode. A scenario where no fuel plan is feasible is reported honestly.
 
 ### M4 — Turn-by-turn navigation
+
 Split (owner, 2026-12-23): **M4a** is everything below on the mock routing, with text and text-to-speech only. **M4b** is rerouting through the real Neshan API, once a key exists.
+
 - Maneuver list from the provider, mapped to Persian phrases; clip-based voice engine (distance buckets «۵۰۰ متر دیگر، به راست بپیچید»); full-screen glanceable nav UI; screen-on; mute button.
 - Off-route detection (distance > 40 m for > 5 s, with heading check). Online reroute via provider; offline, "return to route" guidance plus the honest message «مسیریابی جدید آفلاین در دسترس نیست».
 - **Accept:** simulated GPS replay (fixture track) on the emulator triggers the correct prompts in order and a reroute. Unit tests cover the maneuver/distance announcement scheduler. A manual on-road checklist is provided.
 
 ### M5 — Ride recording, fuel calibration, safety
+
 Split (owner, 2026-12-24): **M5a** is everything a container and the emulator can check: stats engine, auto-stop, saved ride, GPX, picture card, fill-ups and calibration, SOS screen, recording service with a replayed track. **M5b** is only for a phone and stays a checklist: GPS with the screen off, crash detection with its 30 s countdown, handing over to the SMS app, and the battery-killer guide.
+
 - Background tracking (Android foreground service notification), pause/resume, auto-stop after >3 min stationary, live stats (distance, elapsed, moving, avg/max, elevation gain with hysteresis, estimated fuel).
 - Saved ride: map + elevation chart, GPX export (file share), shareable summary image card.
 - Fill-up logging → calibration factor; uncalibrated/calibrated display.
@@ -223,7 +233,9 @@ Split (owner, 2026-12-24): **M5a** is everything a container and the emulator ca
 **After M5** the v1 surface is complete except M4b (real Neshan routing), the live verifications, and M6, which is still the last v1 milestone (owner, 2026-12-24): curated routes, reviews, hazards, moderation and analytics. The two sections below are its two halves; the second was called M7 before.
 
 ### M6 — first half: curated routes & reviews
+
 Built as **M6a** (D-054). What needs a phone or a native reader is in `docs/manual-tests/M6.md`.
+
 - Admin route editor (MapLibre GL JS + draw tool): draw or import GPX, photos, tags, auto difficulty + override, draft/published. Seed ≥10 routes.
 - Mobile: curated route list/detail with photos, difficulty (official + auto), reviews, "ride this route" → trip planner.
 - Reviews (1–5, text, optional photo) on routes and places, pending moderation, visible after approval.
@@ -231,30 +243,40 @@ Built as **M6a** (D-054). What needs a phone or a native reader is in `docs/manu
 - **Accept:** Playwright E2E covers publishing a route with photos, marking a place verified, and approving/rejecting a review. On the emulator, a rider rates a place and sees the rating appear only after approval.
 
 ### M6 — second half (was M7): hazards, user moderation, analytics, v1 sign-off
+
 Built as **M6b** (D-055). The walkthrough and the review of §10 are in `docs/manual-tests/M6.md`.
+
 - Hazards: big-icon picker + optional recorded voice note, map display, decay per type, confirm/deny by riders nearby. The checkpoint type stays behind a flag, off and not shipped.
 - Hazard moderation, suspend/ban users, audit log viewer.
 - Dashboard + analytics (DAU, rides, km, popular routes).
 - **Accept:** the full v1 Definition of Done walkthrough passes on emulator + admin with mocks; all suites green; the pre-launch blocker list (§10) is reviewed.
 
 ### M7: free app, ads and sponsored places
+
 Owner's decision of 2026-12-26: no subscription. Built as **M7** (D-056); the list for a phone is in `docs/manual-tests/M7.md`, the data the app handles in `docs/DATA-SAFETY.md`.
+
 - Subscription, payment and the premium screen removed; every route is open; the editorial badge is `verified`.
 - Labelled text ads on five static pages; sponsored places with label and dates; admin pages, counts and analytics.
 - **Accept:** on the emulator an ad is labelled and counted on a route page, there is none on the map, ride, SOS and hazard screens, and a sponsored place is marked online and offline. Playwright covers selling, counting and removing both.
 
 ### M8: account deletion
+
 Built as **M8** (D-057), asked for by Google Play. The list for a phone is in `docs/manual-tests/M8.md`.
+
 - `DELETE /me`, a page in the app, and the web page `/account/delete` for who has no app.
 - **Accept:** after deleting, no table holds the rider's id, number or name except the scrubbed audit log, the files are gone, and the emulator ends at sign-in with only the maps left.
 
 ### M9: web panels (W1–W5)
+
 Built as **M9** (D-058), one branch and one PR per slice. Mocks until the Neshan key arrives; what needs it is marked unverified.
+
 - **W1, public web:** `apps/web`, map, search, places, curated routes, shared trips, SEO, labelled ads and sponsors.
 - **W2, planner and riders:** trip planner without an account, sign-in by SMS, saved trips and sharing, the same slugs as the phone.
 - **W3, businesses:** account, claim or add a place with evidence, answers to reviews; the queues in the admin.
 - **W4, sponsorship:** packages, campaigns, test payment, daily numbers, review and caps in the admin.
 - **W5:** documents, a full Playwright pass, the verification checklist (`docs/manual-tests/README.md`, tour in `W5.md`).
+- **W6, launch rules:** packages, all limits in the admin, proof of ownership, disputes, SMS after a decision (D-062).
+- **W7, real payment:** Zarinpal adapter, refunds and credit, terms page. Real money stays off in production until it is tested live.
 
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 
@@ -264,21 +286,21 @@ Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/larg
 
 Approving this list now means I won't need to ask milestone by milestone. Anything else I'll ask about first.
 
-| Package | Why |
-|---|---|
-| `@maplibre/maplibre-react-native`, `maplibre-gl`, `pmtiles` | named stack (listed for completeness) |
-| `jalaali-js` | Jalali conversion; Hermes `Intl` persian-calendar support is unreliable **[verify M0]** |
-| `@turf/*` (selected modules only) | boring, well-maintained geo ops (buffer/corridor, nearest point) |
-| `@fastify/jwt`, `@fastify/rate-limit`, `@fastify/multipart`, `@fastify/cors`, `fastify-type-provider-zod`, `@fastify/swagger` | API plumbing |
-| `argon2` or Node `crypto.scrypt` (prefer built-in) | OTP hashing |
-| `expo-speech`, `expo-sms`, `expo-sensors`, `expo-file-system`, `expo-sharing`, `expo-keep-awake`, `expo-audio` (replaces `expo-av`, D-047) | voice, SOS, crash detection, GPX, keep-awake, hazard voice clip |
-| `react-native-svg` | elevation chart and summary card (hand-rolled, no chart lib) |
-| `react-native-view-shot` | render summary card to image |
-| `terra-draw` (+ maplibre adapter) | admin route geometry editor |
-| `recharts` | admin analytics charts |
-| `sharp` | photo thumbnails in API job |
-| `@aws-sdk/client-s3` | `StorageProvider` real impl (S3-compatible) |
-| Vazirmatn font (OFL) | Persian UI font |
+| Package                                                                                                                                    | Why                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `@maplibre/maplibre-react-native`, `maplibre-gl`, `pmtiles`                                                                                | named stack (listed for completeness)                                                   |
+| `jalaali-js`                                                                                                                               | Jalali conversion; Hermes `Intl` persian-calendar support is unreliable **[verify M0]** |
+| `@turf/*` (selected modules only)                                                                                                          | boring, well-maintained geo ops (buffer/corridor, nearest point)                        |
+| `@fastify/jwt`, `@fastify/rate-limit`, `@fastify/multipart`, `@fastify/cors`, `fastify-type-provider-zod`, `@fastify/swagger`              | API plumbing                                                                            |
+| `argon2` or Node `crypto.scrypt` (prefer built-in)                                                                                         | OTP hashing                                                                             |
+| `expo-speech`, `expo-sms`, `expo-sensors`, `expo-file-system`, `expo-sharing`, `expo-keep-awake`, `expo-audio` (replaces `expo-av`, D-047) | voice, SOS, crash detection, GPX, keep-awake, hazard voice clip                         |
+| `react-native-svg`                                                                                                                         | elevation chart and summary card (hand-rolled, no chart lib)                            |
+| `react-native-view-shot`                                                                                                                   | render summary card to image                                                            |
+| `terra-draw` (+ maplibre adapter)                                                                                                          | admin route geometry editor                                                             |
+| `recharts`                                                                                                                                 | admin analytics charts                                                                  |
+| `sharp`                                                                                                                                    | photo thumbnails in API job                                                             |
+| `@aws-sdk/client-s3`                                                                                                                       | `StorageProvider` real impl (S3-compatible)                                             |
+| Vazirmatn font (OFL)                                                                                                                       | Persian UI font                                                                         |
 
 Tooling (not runtime): `osmium`/`osm2pgsql` and `pmtiles` CLI for data prep scripts. These are documented and optional, since they're only needed to rebuild data, not to run the app.
 
@@ -286,20 +308,20 @@ Tooling (not runtime): `osmium`/`osm2pgsql` and `pmtiles` CLI for data prep scri
 
 ## 10. Risks
 
-| # | Risk | Impact | Mitigation |
-|---|---|---|---|
-| R1 | **Offline routing**: no provider gives on-device routing; Valhalla is out of scope | Requirement 6 only partly met | v1: offline nav along cached routes + return-to-route; interface ready for Valhalla. Decision needed (Q2) |
-| R2 | Routing APIs don't expose curvy/unpaved preferences | ADV profile could be fake | Re-rank provider alternatives with our OSM road attributes; when there's only one alternative, say "preference couldn't be applied" instead of pretending |
-| R3 | Persian TTS isn't on iOS and is inconsistent on Android | Voice guidance is a hard requirement | Pre-recorded clip set recorded by a native speaker: v1 starts with ~40–50 phrases + separate number words, full set later. TTS only as fallback |
-| R4 | Open-Meteo free API is licensed for **non-commercial** use | Legal issue at launch | **PRE-LAUNCH BLOCKER** (approved): free tier in dev only; buy the commercial plan or self-host Open-Meteo before launch. It sits behind an interface either way |
-| R5 | Sanctions / geo-blocking: Expo EAS, Google FCM, Apple services, npm mirrors may be restricted from Iran; internet shutdowns | Builds, push and deploys break | Local Android builds (`expo run:android` / `eas build --local`), no hard dependency on EAS/FCM; offline-first covers shutdowns; host choice (Q3) |
-| R6 | Background GPS killed by OEM battery managers (Xiaomi, Samsung, Huawei) | Lost ride data | Foreground service, in-app battery-optimisation guide, gap detection in track; manual device checklist |
-| R7 | SMS can't be sent silently on iOS; Android `SEND_SMS` is Play-restricted | "SOS sends SMS" needs one tap | Prefilled composer, one big tap; documented in disclaimer (D-010) |
-| R8 | MapLibre Native PMTiles support / Persian label shaping in RN wrapper | Map offline story | M0 spike with two fallbacks (MBTiles, OfflineManager) |
-| R9 | Seed data realism vs "never fabricate" | Trust | OSM-derived POIs with attribution; curated routes along real, well-known roads with `source: seed` badge; geometry generated from real road data, never hand-drawn guesses |
-| R10 | Checkpoint (ایست بازرسی) hazard reporting may be legally/politically sensitive | Store/legal risk | Build behind a feature flag defaulting **off** until you confirm (D-011) |
-| R11 | Fuel model parameters are estimates | Over-confident UI | Range display, P90 planning, explicit «تخمین مهندسی» and «کالیبره نشده» labels |
-| R12 | 10-minute Windows setup includes a native Android build | Mobile first build is slower (Android SDK download) | 10 min target covers api+admin+seed; mobile gets a separate "first build ~20–30 min" section, honestly stated |
+| #   | Risk                                                                                                                        | Impact                                              | Mitigation                                                                                                                                                                 |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | **Offline routing**: no provider gives on-device routing; Valhalla is out of scope                                          | Requirement 6 only partly met                       | v1: offline nav along cached routes + return-to-route; interface ready for Valhalla. Decision needed (Q2)                                                                  |
+| R2  | Routing APIs don't expose curvy/unpaved preferences                                                                         | ADV profile could be fake                           | Re-rank provider alternatives with our OSM road attributes; when there's only one alternative, say "preference couldn't be applied" instead of pretending                  |
+| R3  | Persian TTS isn't on iOS and is inconsistent on Android                                                                     | Voice guidance is a hard requirement                | Pre-recorded clip set recorded by a native speaker: v1 starts with ~40–50 phrases + separate number words, full set later. TTS only as fallback                            |
+| R4  | Open-Meteo free API is licensed for **non-commercial** use                                                                  | Legal issue at launch                               | **PRE-LAUNCH BLOCKER** (approved): free tier in dev only; buy the commercial plan or self-host Open-Meteo before launch. It sits behind an interface either way            |
+| R5  | Sanctions / geo-blocking: Expo EAS, Google FCM, Apple services, npm mirrors may be restricted from Iran; internet shutdowns | Builds, push and deploys break                      | Local Android builds (`expo run:android` / `eas build --local`), no hard dependency on EAS/FCM; offline-first covers shutdowns; host choice (Q3)                           |
+| R6  | Background GPS killed by OEM battery managers (Xiaomi, Samsung, Huawei)                                                     | Lost ride data                                      | Foreground service, in-app battery-optimisation guide, gap detection in track; manual device checklist                                                                     |
+| R7  | SMS can't be sent silently on iOS; Android `SEND_SMS` is Play-restricted                                                    | "SOS sends SMS" needs one tap                       | Prefilled composer, one big tap; documented in disclaimer (D-010)                                                                                                          |
+| R8  | MapLibre Native PMTiles support / Persian label shaping in RN wrapper                                                       | Map offline story                                   | M0 spike with two fallbacks (MBTiles, OfflineManager)                                                                                                                      |
+| R9  | Seed data realism vs "never fabricate"                                                                                      | Trust                                               | OSM-derived POIs with attribution; curated routes along real, well-known roads with `source: seed` badge; geometry generated from real road data, never hand-drawn guesses |
+| R10 | Checkpoint (ایست بازرسی) hazard reporting may be legally/politically sensitive                                              | Store/legal risk                                    | Build behind a feature flag defaulting **off** until you confirm (D-011)                                                                                                   |
+| R11 | Fuel model parameters are estimates                                                                                         | Over-confident UI                                   | Range display, P90 planning, explicit «تخمین مهندسی» and «کالیبره نشده» labels                                                                                             |
+| R12 | 10-minute Windows setup includes a native Android build                                                                     | Mobile first build is slower (Android SDK download) | 10 min target covers api+admin+seed; mobile gets a separate "first build ~20–30 min" section, honestly stated                                                              |
 
 ---
 
@@ -319,6 +341,7 @@ Tooling (not runtime): `osmium`/`osm2pgsql` and `pmtiles` CLI for data prep scri
 - **D-012** No fuel prices anywhere in v1. Fuel types at stations stay "unknown" unless an admin verifies them.
 
 ### Rider vocabulary (UI glossary, enforced in i18n review)
+
 باک (tank) · ذخیره (reserve) · زین (saddle) · خاکی (dirt/unpaved) · آسفالت · پیچ · گردنه (pass) · آفرود · کمربندی (ring road) · جایگاه سوخت / پمپ‌بنزین · بار (luggage) · ترک‌نشین (pillion).
 
 ---

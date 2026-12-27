@@ -45,16 +45,36 @@ const shownFieldsSchema = z.object({
   openingHours: z.string().nullable(),
 });
 
-const evidence = z.string().trim().min(10).max(1000);
+export const claimProofSchema = z.enum(['phone', 'sign', 'licence']);
+export type ClaimProof = z.infer<typeof claimProofSchema>;
+export const CLAIM_PROOF_FA: Record<ClaimProof, string> = {
+  phone: 'شماره‌ی تلفن مکان',
+  sign: 'عکس تابلوی سردر',
+  licence: 'عکس پروانه‌ی کسب',
+};
+/** How we know that the place is theirs. The two photos are sent afterwards. */
+const proof = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('phone'), number: placePhoneSchema }),
+  z.object({ kind: z.literal('sign') }),
+  z.object({ kind: z.literal('licence') }),
+]);
+/** whatever else staff should know */
+const evidence = z.string().trim().max(1000).default('');
 export const claimBodySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('existing'), placeId: z.string().uuid(), evidence }),
-  z.object({ kind: z.literal('new'), fields: claimFieldsSchema, evidence }),
+  z.object({
+    kind: z.literal('existing'),
+    placeId: z.string().uuid(),
+    proof,
+    evidence,
+    /** somebody else has the place, or has asked for it: staff decide between the two */
+    dispute: z.boolean().default(false),
+  }),
+  z.object({ kind: z.literal('new'), fields: claimFieldsSchema, proof, evidence }),
   z.object({
     kind: z.literal('edit'),
     placeId: z.string().uuid(),
     fields: claimFieldsSchema,
-    /** they own it already */
-    evidence: z.string().trim().max(1000).default(''),
+    evidence,
   }),
 ]);
 export type ClaimBody = z.input<typeof claimBodySchema>;
@@ -69,7 +89,6 @@ export const CLAIM_KIND_FA: Record<z.infer<typeof claimKindSchema>, string> = {
 export const claimPhotoPurposeSchema = z.enum(['evidence', 'place']);
 export type ClaimPhotoPurpose = z.infer<typeof claimPhotoPurposeSchema>;
 export const MAX_CLAIM_PHOTOS = 6;
-export const MAX_OPEN_CLAIMS = 5;
 
 const claimBase = {
   id: z.string().uuid(),
@@ -77,6 +96,9 @@ const claimBase = {
   placeId: z.string().uuid().nullable(),
   placeName: z.string(),
   fields: shownFieldsSchema.nullable(),
+  /** null: a change to an own place, or from before we asked for it */
+  proof: claimProofSchema.nullable(),
+  dispute: z.boolean(),
   evidence: z.string(),
   status: moderationSchema,
   reason: z.string().nullable(),
@@ -147,6 +169,18 @@ export const adminClaimSchema = z.object({
   current: shownFieldsSchema.nullable(),
   /** somebody else manages it already */
   heldBy: z.string().nullable(),
+  /** other open requests for the same place */
+  rivals: z.number().int(),
+  /** for proof = phone */
+  phoneCheck: z
+    .object({
+      number: z.string(),
+      /** compared with the number we have for the place, which everybody can read */
+      place: z.enum(['same', 'different', 'none']),
+      /** they signed in with it, so it is theirs */
+      signedIn: z.boolean(),
+    })
+    .nullable(),
   /** for a new place: what we already have within 200 m */
   nearby: z.array(z.object({ id: z.string().uuid(), name: z.string(), distanceM: z.number() })),
 });
