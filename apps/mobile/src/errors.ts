@@ -21,6 +21,8 @@ export function errorFa(e: unknown): string {
         return 'این حساب مسدود است.';
       case 'account_suspended':
         return 'این حساب موقتاً معلق است.';
+      case 'staff_account':
+        return 'این حساب مدیر است. اول باید مدیر کل نقشت را بردارد.';
       case 'garage_full':
         return 'گاراژ پر است (حداکثر ۱۰ موتور).';
       case 'only_motorway_routes':

@@ -14,6 +14,7 @@ import type { AppDeps } from './deps';
 import { AppError } from './lib/errors';
 import { authPlugin } from './plugins/auth';
 import { MockNotificationProvider } from './providers/notification';
+import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
 import { adsRoutes } from './routes/ads';
 import { authRoutes } from './routes/auth';
@@ -103,6 +104,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(healthRoutes(deps));
   await app.register(authRoutes(auth));
   await app.register(meRoutes(deps));
+  await app.register(accountRoutes(deps, auth));
   await app.register(garageRoutes(deps));
   await app.register(fuelLogRoutes(deps));
   await app.register(catalogRoutes(deps));

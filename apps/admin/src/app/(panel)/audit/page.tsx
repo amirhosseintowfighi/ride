@@ -6,6 +6,7 @@ import { apiForRender, isSuperadmin } from '@/lib/session';
 
 const AREAS: Record<string, string> = {
   user: 'کاربر',
+  account: 'حساب به خواست خود کاربر',
   hazard: 'خطر',
   review: 'نظر',
   place: 'مکان',
@@ -14,11 +15,16 @@ const AREAS: Record<string, string> = {
   route: 'مسیر',
   routePhoto: 'عکس مسیر',
   motorcycleModel: 'موتورسیکلت',
+  ad: 'تبلیغ',
+  adSlot: 'جای تبلیغ',
+  sponsorship: 'سپانسری',
 };
 const VERBS: Record<string, string> = {
   create: 'ساخت',
   update: 'تغییر',
   delete: 'حذف',
+  set: 'تنظیم',
+  remove: 'حذف',
   status: 'تغییر وضعیت',
   setRole: 'تغییر نقش',
   moderate: 'بررسی',

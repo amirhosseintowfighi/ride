@@ -59,9 +59,9 @@ export function Field({
   );
 }
 
-export function ErrorText({ children }: { children: ReactNode }) {
+export function ErrorText({ children, testID }: { children: ReactNode; testID?: string }) {
   return children ? (
-    <Text style={styles.error} accessibilityRole="alert">
+    <Text style={styles.error} accessibilityRole="alert" testID={testID}>
       {children}
     </Text>
   ) : null;

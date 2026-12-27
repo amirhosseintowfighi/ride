@@ -240,6 +240,11 @@ Owner's decision of 2026-12-26: no subscription. Built as **M7** (D-056); the li
 - Labelled text ads on five static pages; sponsored places with label and dates; admin pages, counts and analytics.
 - **Accept:** on the emulator an ad is labelled and counted on a route page, there is none on the map, ride, SOS and hazard screens, and a sponsored place is marked online and offline. Playwright covers selling, counting and removing both.
 
+### M8: account deletion
+Built as **M8** (D-057), asked for by Google Play. The list for a phone is in `docs/manual-tests/M8.md`.
+- `DELETE /me`, a page in the app, and the web page `/account/delete` for who has no app.
+- **Accept:** after deleting, no table holds the rider's id, number or name except the scrubbed audit log, the files are gone, and the emulator ends at sign-in with only the maps left.
+
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 
 ---

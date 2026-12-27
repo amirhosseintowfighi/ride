@@ -5,9 +5,13 @@ api=http://localhost:4000
 staff_phone=09120000003
 (cd ../api && npx tsx --env-file=../../.env scripts/set-role.ts "$staff_phone" superadmin) || fail "no staff account"
 post() { curl -sf -H 'content-type: application/json' "$@"; }
-post "$api/auth/otp/request" -d "{\"phone\":\"+98${staff_phone:1}\"}" >/dev/null || fail "staff OTP"
-code="$(grep -oE "OTP for \+98${staff_phone:1}: [0-9]{6}" "$out/api.txt" | tail -1 | grep -oE '[0-9]{6}$')"
-staff="authorization: Bearer $(post "$api/auth/otp/verify" -d "{\"phone\":\"+98${staff_phone:1}\",\"code\":\"$code\"}" | jq -r .accessToken)"
+staff_in() { # its token lasts 15 minutes, a whole run a little longer
+  post "$api/auth/otp/request" -d "{\"phone\":\"+98${staff_phone:1}\"}" >/dev/null || fail "staff OTP"
+  local code
+  code="$(grep -oE "OTP for \+98${staff_phone:1}: [0-9]{6}" "$out/api.txt" | tail -1 | grep -oE '[0-9]{6}$')"
+  staff="authorization: Bearer $(post "$api/auth/otp/verify" -d "{\"phone\":\"+98${staff_phone:1}\",\"code\":\"$code\"}" | jq -r .accessToken)"
+}
+staff_in
 route="$(curl -sf "$api/routes" | jq -r '.[] | select(.slug == "fuman-masuleh").id')"
 [[ -n $route ]] || fail "the seeded routes are missing"
 # a drawn test picture, not a photo of the road

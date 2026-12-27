@@ -11,6 +11,8 @@ export interface ShareTarget {
   text(name: string, content: string, mimeType: string): Promise<void>;
   /** a picture of what `view` shows */
   picture(view: RefObject<ViewElement | null>): Promise<void>;
+  /** copies made for sharing, and recorded voice notes */
+  clear(): void;
 }
 
 export const shareTarget: ShareTarget = {
@@ -35,5 +37,10 @@ export const shareTarget: ShareTarget = {
     picture.copySync(file); // not a move: it may come from another volume
     picture.delete();
     await Sharing.shareAsync(file.uri, { mimeType: 'image/png' });
+  },
+  clear() {
+    // expo-audio keeps every recording in «Audio» (Android) or «ExpoAudio» (iOS)
+    for (const f of Paths.cache.list())
+      if (f.name.startsWith('rekab-') || ['Audio', 'ExpoAudio'].includes(f.name)) f.delete();
   },
 };

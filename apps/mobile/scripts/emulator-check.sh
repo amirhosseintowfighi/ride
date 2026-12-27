@@ -93,6 +93,7 @@ adb shell cmd connectivity airplane-mode disable
 . scripts/emulator-hazards.sh
 . scripts/emulator-ads.sh
 . scripts/emulator-screens.sh
+. scripts/emulator-delete.sh
 no_faults
 adb logcat -d >"$out/logcat.txt"
 log "all checks passed"

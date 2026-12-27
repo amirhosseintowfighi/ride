@@ -375,6 +375,15 @@ Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-
 - **Sponsored places** have a text and dates and carry «سپانسری» in the results and on the card. **Their place in the results does not change.** The phone keeps the list, so the mark is there offline too and ends on its last day. It fetches the whole list, because asking for an area would tell where the rider is. A hospital can't be sponsored.
 - **Counts are totals per day.** There is no rider in that table. The same rider counts once a minute; staff don't count. A view needs half of the ad on the screen. The numbers are approximate: fine for a report, not proof for an invoice.
 
+**D-057: Deleting an account (M8)** (2026-12-27)
+- **At once and for good**, no waiting period: in the app (profile, «حذف حساب») and on the web page `/account/delete` of the API, with a code by SMS. The page is for who has removed the app and for a blocked account, which can't sign in. Google Play asks for such an address.
+- **Everything goes:** the rows of the rider, photos and voice notes, shared links, active hazards. Files go through a job, so a storage that doesn't answer is tried again. A test searches every table for the rider's id, number and name, so a new table can't be forgotten.
+- **What stays:** the audit log keeps that a decision was made and by whom, without the rider's text, position, name or number. Unsaved plans expire from the cache within a day.
+- **A suspended or banned account** loses its data too, but number, status and reason stay. Otherwise deleting would be the way around a ban.
+- **Staff can't delete themselves** while they have a role: the audit log would lose who did what. Someone takes the role away first (`user:role`).
+- **On the phone** the recorded rides go too, like at sign-out; the page says so and points to GPX first. Downloaded maps stay. A second phone is signed out, but its recorded rides stay on it.
+- **No answer to the deletion:** the app asks whether the session still exists. It wipes the phone only if the server says it doesn't.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
@@ -386,7 +395,8 @@ Don't ship any of these by accident:
 - [ ] An ad network is chosen and has passed the privacy review in `docs/DATA-SAFETY.md`, or `ADS_PROVIDER=none` (only ads sold directly). The boot guard refuses `mock`.
 - [ ] The store entry says that the app contains ads, and its data form matches `docs/DATA-SAFETY.md`.
 - [ ] A privacy policy that names position, contacts for SOS, the microphone, the optional ride totals and the ads.
-- [ ] A rider can delete their account and data. **Not built yet**; Google Play asks for it.
+- [x] A rider can delete their account and data (D-057).
+- [ ] The address of the deletion page (`https://<API>/account/delete`) is in the store's data form and in the privacy policy, and opens from outside.
 - [ ] The emergency numbers 115 and 112 are confirmed (D-051).
 - [ ] Persian voice recordings are in the app, or it says «فقط نوشته» on phones without a Persian voice (PLAN R3).
 - [ ] Crash detection has passed `docs/manual-tests/M5.md` (e), or its switch is removed.

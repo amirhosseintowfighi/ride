@@ -68,7 +68,7 @@ export async function saveReview(
 }
 
 export async function setReviewPhoto(db: Db, kind: ReviewKind, id: string, key: string | null) {
-  await db.$executeRaw`
+  return db.$executeRaw`
     UPDATE ${TABLE[kind].review} SET "photoKey" = ${key}, moderation = 'pending', "rejectReason" = NULL,
       "moderatedAt" = NULL, "moderatedBy" = NULL, "updatedAt" = clock_timestamp()
     WHERE id = ${id}::uuid`;

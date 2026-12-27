@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { jobHandlers } from './jobs/handlers';
 import { claim, drain, enqueue, finish, MAX_ATTEMPTS } from './jobs/queue';
+import { PHOTO_THUMBNAILS_JOB } from './places/photos';
 import { harness } from './test/harness';
 
 let h: Awaited<ReturnType<typeof harness>>;
@@ -233,7 +234,11 @@ describe('photos', () => {
     expect(stored.includes(Buffer.from('TestCam'))).toBe(false);
 
     // thumbnails: queued in the same transaction as the row
-    expect(await drain(h.deps.prisma, jobHandlers(h.deps))).toBeGreaterThanOrEqual(1);
+    // only this kind: account.itest.ts waits for its own jobs, with its own storage
+    const thumbnails = {
+      [PHOTO_THUMBNAILS_JOB]: jobHandlers(h.deps)[PHOTO_THUMBNAILS_JOB]!,
+    };
+    expect(await drain(h.deps.prisma, thumbnails)).toBeGreaterThanOrEqual(1);
     const done = await h.deps.prisma.placePhoto.findUniqueOrThrow({ where: { id: photo.id } });
     const thumb = await sharp((await h.deps.providers.storage.get(done.thumbKey!))!).metadata();
     expect([thumb.format, Math.max(thumb.width, thumb.height)]).toEqual(['webp', 320]);

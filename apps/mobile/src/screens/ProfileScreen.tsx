@@ -148,6 +148,14 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
         onPress={busy ? () => {} : save}
         testID="profile-save"
       />
+      {!onboarding && (
+        <BigButton
+          variant="secondary"
+          label="حذف حساب"
+          onPress={() => router.push('/delete-account')}
+          testID="open-delete-account"
+        />
+      )}
     </Screen>
   );
 }

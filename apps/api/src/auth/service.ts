@@ -94,7 +94,8 @@ export class AuthService {
     return { expiresInS: this.d.otpTtlS, resendAfterS: OTP_LIMITS.requestPerPhoneCooldown.windowS };
   }
 
-  async verifyOtp(phoneE164: string, code: string, ip: string): Promise<TokenPair> {
+  /** Proof that somebody holds the phone; a code works once. Says nothing about an account. */
+  async checkCode(phoneE164: string, code: string, ip: string): Promise<void> {
     await this.limit(`otp:verify:ip:${ip}`, OTP_LIMITS.verifyPerIpHour);
     const { prisma } = this.d;
     const now = this.now();
@@ -123,8 +124,11 @@ export class AuthService {
       data: { consumed: true },
     });
     if (consumed.count === 0) throw new AppError(400, 'code_expired');
+  }
 
-    const user = await prisma.user.upsert({
+  async verifyOtp(phoneE164: string, code: string, ip: string): Promise<TokenPair> {
+    await this.checkCode(phoneE164, code, ip);
+    const user = await this.d.prisma.user.upsert({
       where: { phoneE164 },
       update: {},
       create: { phoneE164 },

@@ -125,12 +125,14 @@ describe('OTP sign-in', () => {
     const first = await app.inject({
       method: 'POST',
       url: '/auth/otp/verify',
+      remoteAddress: newIp(),
       payload: { phone, code },
     });
     expect(first.statusCode).toBe(200);
     const again = await app.inject({
       method: 'POST',
       url: '/auth/otp/verify',
+      remoteAddress: newIp(),
       payload: { phone, code },
     });
     expect(again.json().error).toBe('code_expired');
@@ -145,6 +147,7 @@ describe('OTP sign-in', () => {
       const r = await app.inject({
         method: 'POST',
         url: '/auth/otp/verify',
+        remoteAddress: newIp(),
         payload: { phone, code: wrong },
       });
       expect(r.json().error).toBe('invalid_code');
@@ -152,6 +155,7 @@ describe('OTP sign-in', () => {
     const r = await app.inject({
       method: 'POST',
       url: '/auth/otp/verify',
+      remoteAddress: newIp(),
       payload: { phone, code },
     });
     expect(r.json().error).toBe('too_many_attempts');
