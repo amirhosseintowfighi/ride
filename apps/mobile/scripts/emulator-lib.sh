@@ -106,12 +106,16 @@ colour_px() {
   convert "$out/$1.png" -alpha off -resize 540x -crop "$2" +repage -fuzz 8% -fill white +opaque "$3" \
     -fill black -opaque "$3" -colorspace Gray -negate -threshold 50% -format '%[fx:int(mean*w*h)]' info:
 }
-# layout <what> [dp]: fails on text past the side padding (24 dp by default) or over other text
+# layout <what> [dp] [testID]: fails on text past the side padding (24 dp by default) or over other text
 layout() {
-  local found density
+  local found density ui
   density="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
-  found="$(dump | python3 scripts/layout-check.py 1080 $((${2:-24} * density / 160)))" ||
+  ui="$(dump)"
+  found="$(python3 scripts/layout-check.py 1080 $((${2:-24} * density / 160)) ${3:-} <<<"$ui")" || {
     soft layout FAIL "$1: $found"
+    grep -oE '(<node|</node>|text="[^"]+"|resource-id="[^"]+"|bounds="[^"]+")' <<<"$ui" | tr '\n' ' '
+    echo
+  }
 }
 # right_of <testID> <testID>: the first one is further right, as RTL wants
 right_of() {

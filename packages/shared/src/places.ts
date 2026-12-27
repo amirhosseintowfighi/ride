@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sponsoredMarkSchema } from './ads';
 import { toLatinDigits } from './digits';
 import { dataSourceSchema, IRAN_BBOX } from './geo';
 
@@ -42,17 +43,17 @@ const placeFields = {
   /** OSM opening_hours syntax, e.g. "Mo-Su 07:00-22:00"; stored verbatim */
   openingHours: z.string().trim().min(1).max(200).nullable(),
   priceRange: z.number().int().min(1).max(4).nullable(),
-  premium: z.boolean(),
+  /** we were there: the «تست‌شده» badge. Editorial, never for sale (ads and sponsors: `ads.ts`) */
   verified: z.boolean(),
-  /** INTERNAL: never sent to riders. Required when premium is true. */
+  /** INTERNAL: never sent to riders. Required when verified is true. */
   testedNote: z.string().trim().min(1).max(2000).nullable(),
   /** fuel category only; only what an admin verified (D-012). Empty = unknown. Never prices. */
   fuelTypes: z.array(fuelTypeSchema).max(4),
 };
 
-const premiumNeedsNote = (p: { premium?: boolean; testedNote?: string | null }) =>
-  !p.premium || !!p.testedNote?.trim();
-const premiumNoteIssue = { path: ['testedNote'], message: 'premium_requires_tested_note' };
+const verifiedNeedsNote = (p: { verified?: boolean; testedNote?: string | null }) =>
+  !p.verified || !!p.testedNote?.trim();
+const verifiedNoteIssue = { path: ['testedNote'], message: 'verified_requires_tested_note' };
 
 export const createPlaceBodySchema = z
   .object({
@@ -62,18 +63,17 @@ export const createPlaceBodySchema = z
     phone: placeFields.phone.default(null),
     openingHours: placeFields.openingHours.default(null),
     priceRange: placeFields.priceRange.default(null),
-    premium: placeFields.premium.default(false),
     verified: placeFields.verified.default(false),
     testedNote: placeFields.testedNote.default(null),
     fuelTypes: placeFields.fuelTypes.default([]),
   })
-  .refine(premiumNeedsNote, premiumNoteIssue);
+  .refine(verifiedNeedsNote, verifiedNoteIssue);
 export type CreatePlaceBody = z.infer<typeof createPlaceBodySchema>;
 
-/** The premium/testedNote rule is re-checked on the merged row on the server (and by a DB CHECK). */
+/** The verified/testedNote rule is re-checked on the merged row on the server (and by a DB CHECK). */
 export const updatePlaceBodySchema = z.object(placeFields).partial();
 export type UpdatePlaceBody = z.infer<typeof updatePlaceBodySchema>;
-export { premiumNeedsNote };
+export { verifiedNeedsNote };
 
 export const placePhotoPublicSchema = z.object({
   id: z.string().uuid(),
@@ -96,7 +96,6 @@ const placeBase = {
   phone: z.string().nullable(),
   openingHours: z.string().nullable(),
   priceRange: z.number().int().nullable(),
-  premium: z.boolean(),
   verified: z.boolean(),
   /** `seed` / `osm` rows are shown with a badge in the apps */
   source: dataSourceSchema,
@@ -110,6 +109,8 @@ export const placeSchema = z.object({
   ...placeBase,
   photos: z.array(placePhotoPublicSchema),
   rating: ratingSchema,
+  /** paid; always shown with its marker, and never a reason to rank higher */
+  sponsored: sponsoredMarkSchema.nullable(),
 });
 export type Place = z.infer<typeof placeSchema>;
 

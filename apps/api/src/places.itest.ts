@@ -83,13 +83,13 @@ describe('places', () => {
   it('editor creates a place; riders see it by bbox without the internal tested note', async () => {
     const p = await newPlace({
       phone: '۰۱۳ ۴۴۷۵ ۷۰۰۰',
-      premium: true,
+      verified: true,
       testedNote: 'ما خودمان آنجا بنزین زدیم؛ تمیز و سریع',
       fuelTypes: ['regular', 'super'],
     });
     expect(p).toMatchObject({
       phone: '013 4475 7000',
-      premium: true,
+      verified: true,
       source: 'admin',
       fuelTypes: ['regular', 'super'],
     });
@@ -99,7 +99,7 @@ describe('places', () => {
     const list = await h.app.inject({ url: `/places?bbox=48.9,37.1,49.1,37.2&category=fuel` });
     expect(list.statusCode).toBe(200);
     const mine = list.json().find((x: { id: string }) => x.id === p.id);
-    expect(mine).toMatchObject({ name: p.name, premium: true });
+    expect(mine).toMatchObject({ name: p.name, verified: true });
     expect(mine).not.toHaveProperty('testedNote');
     expect(JSON.stringify(list.json())).not.toContain('بنزین زدیم');
 
@@ -109,12 +109,12 @@ describe('places', () => {
     expect(audit?.after).toMatchObject({ testedNote: expect.any(String) });
   });
 
-  it('premium requires a tested note: on create, on update, and in the database', async () => {
+  it('verified requires a tested note: on create, on update, and in the database', async () => {
     const bad = await h.app.inject({
       method: 'POST',
       url: '/admin/places',
       headers: editor,
-      payload: { categoryKey: 'fuel', name: 'x', ...AT, premium: true },
+      payload: { categoryKey: 'fuel', name: 'x', ...AT, verified: true },
     });
     expect(bad.statusCode).toBe(400);
     const p = await newPlace();
@@ -122,12 +122,12 @@ describe('places', () => {
       method: 'PATCH',
       url: `/admin/places/${p.id}`,
       headers: editor,
-      payload: { premium: true },
+      payload: { verified: true },
     });
-    expect(patch.json()).toMatchObject({ error: 'premium_requires_tested_note' });
+    expect(patch.json()).toMatchObject({ error: 'verified_requires_tested_note' });
     await expect(
-      h.deps.prisma.place.update({ where: { id: p.id }, data: { premium: true } }),
-    ).rejects.toThrow(/Place_premium_needs_note_check/);
+      h.deps.prisma.place.update({ where: { id: p.id }, data: { verified: true } }),
+    ).rejects.toThrow(/Place_verified_needs_note_check/);
   });
 
   it('editing an OSM-imported place claims it (source admin) but keeps the osmId', async () => {

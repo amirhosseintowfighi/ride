@@ -104,10 +104,7 @@ export default async function PlacesPage({
                 <td className="p-2">
                   <span className="rounded bg-zinc-100 px-2 py-0.5">{SOURCE_FA[p.source]}</span>
                 </td>
-                <td className="p-2">
-                  {p.verified ? 'تأییدشده' : 'تأییدنشده'}
-                  {p.premium && ' · ویژه'}
-                </td>
+                <td className="p-2">{p.verified ? 'تأییدشده' : 'تأییدنشده'}</td>
                 <td className="p-2">{toPersianDigits(String(p.photos.length))}</td>
               </tr>
             ))}

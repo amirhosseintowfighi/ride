@@ -6,7 +6,7 @@ report. None of it is claimed here.
 
 ## (a) Verified in CI (container)
 - S3 storage contract against versitygw: put, get, stream, Range, stat, delete (`s3.itest.ts`).
-- Places API: CRUD, bbox query, RBAC, audit rows, premium needs a tested note (Zod, API, DB CHECK), the tested note is never public, and an edited OSM row becomes `admin` (`places.itest.ts`).
+- Places API: CRUD, bbox query, RBAC, audit rows, verified needs a tested note (Zod, API, DB CHECK), the tested note is never public, and an edited OSM row becomes `admin` (`places.itest.ts`).
 - Photos:
   - EXIF/GPS stripped (checked on the stored bytes).
   - 415 for non-images and 413 over 10 MB.
@@ -25,7 +25,7 @@ report. None of it is claimed here.
   - editor creates and edits a place (Persian digits), uploads a photo;
   - the moderator's reject needs a reason, approve makes the photo public, and the thumbnail appears;
   - the moderator is read-only on places, and the editor deletes the place;
-  - premium is blocked without a tested note and the form keeps the input;
+  - verified is blocked without a tested note and the form keeps the input;
   - category add/delete, and a category in use can't be deleted.
 
 ## (b) Manual checks (not verifiable in the container)

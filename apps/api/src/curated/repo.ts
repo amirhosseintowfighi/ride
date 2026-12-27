@@ -27,7 +27,6 @@ function summary(r: Row, rating: CuratedRouteSummary['rating']): CuratedRouteSum
     summary: r.summary,
     tags: r.tags as CuratedRouteSummary['tags'],
     seasons: r.seasons as CuratedRouteSummary['seasons'],
-    premium: r.premium,
     source: r.source,
     distanceM: r.distanceM,
     elevGainM: r.elevGainM,
@@ -76,7 +75,6 @@ export async function fullRoute(
     minAltitudeM: r.minAltitudeM,
     difficultyBreakdown: (r.difficultyBreakdown ?? []) as CuratedRoute['difficultyBreakdown'],
     line,
-    locked: false,
     photos: r.photos.map((p) => ({
       id: p.id,
       caption: p.caption,

@@ -13,6 +13,7 @@ const LINKS = [
   ['/catalog', 'کاتالوگ موتورسیکلت'],
   ['/places', 'مکان‌ها'],
   ['/routes', 'مسیرها'],
+  ['/ads', 'تبلیغ‌ها'],
   ['/moderation', 'بررسی عکس‌ها'],
   ['/moderation/reviews', 'بررسی نظرها'],
   ['/moderation/hazards', 'خطرها'],

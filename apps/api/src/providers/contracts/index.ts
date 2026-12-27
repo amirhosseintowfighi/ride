@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import type { ElevationProvider } from '../elevation';
 import type { GeocodingProvider } from '../geocoding';
 import type { NotificationProvider } from '../notification';
-import type { PaymentProvider } from '../payment';
+import { AD_SLOTS, adSchema } from '@ride/shared';
+import type { AdsProvider } from '../ads';
 import type { RoadAttributesProvider } from '../roadAttributes';
 import type { RouteRequest, RoutingProvider } from '../routing';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -150,21 +151,16 @@ export function notificationContract(make: () => NotificationProvider) {
   });
 }
 
-export function paymentContract(make: () => PaymentProvider) {
-  describe(`PaymentProvider contract: ${make().name}`, () => {
-    it('creates a checkout whose ref can be verified', async () => {
-      const p = make();
-      const c = await p.createCheckout({
-        userId: 'u',
-        plan: 'pro',
-        amountRial: 10_000_000,
-        callbackUrl: 'http://localhost/cb',
-      });
-      expect(c.providerRef).toBeTruthy();
-      expect(() => new URL(c.redirectUrl)).not.toThrow();
-      const v = await p.verify(c.providerRef, 10_000_000);
-      expect(v.providerRef).toBe(c.providerRef);
-      expect(['paid', 'failed']).toContain(v.status);
+export function adsContract(make: () => AdsProvider) {
+  describe(`AdsProvider contract: ${make().name}`, () => {
+    it('answers every slot with a text ad behind an https link, or with nothing', async () => {
+      for (const slot of AD_SLOTS) {
+        const ad = await make().fill(slot);
+        if (ad) adSchema.parse({ id: 'x', ...ad });
+      }
+    });
+    it('is asked with the slot and nothing else', () => {
+      expect(make().fill.length).toBeLessThanOrEqual(1);
     });
   });
 }

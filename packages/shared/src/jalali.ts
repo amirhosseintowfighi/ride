@@ -1,5 +1,5 @@
-import { toJalaali } from 'jalaali-js';
-import { toPersianDigits } from './digits';
+import { isValidJalaaliDate, toGregorian, toJalaali } from 'jalaali-js';
+import { toLatinDigits, toPersianDigits } from './digits';
 
 /**
  * Iran has used a fixed UTC+03:30 offset since DST was abolished in 2022.
@@ -79,3 +79,24 @@ export function formatTehranTime(date: Date): string {
   const p = toTehranJalali(date);
   return toPersianDigits(`${pad2(p.hour)}:${pad2(p.minute)}`);
 }
+
+/** The day it is in Tehran, as an ISO day («2026-12-26»). */
+export const tehranDay = (date: Date | number): string =>
+  new Date(Number(date) + IRAN_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
+
+/**
+ * «۱۴۰۵/۱۰/۰۵» (any digits) → «2026-12-26»; null when it isn't a day of these
+ * two centuries (a Gregorian date typed by habit is refused, not read as the year 2026).
+ */
+export function parseJalaliDay(text: string): string | null {
+  const m = /^(1[34]\d\d)[/-](\d{1,2})[/-](\d{1,2})$/.exec(toLatinDigits(text).trim());
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (!isValidJalaaliDate(y, mo, d)) return null;
+  const { gy, gm, gd } = toGregorian(y, mo, d);
+  return `${gy}-${pad2(gm)}-${pad2(gd)}`;
+}
+
+/** «2026-12-26» → «۱۴۰۵/۱۰/۰۵» */
+export const jalaliDayNumeric = (isoDay: string): string =>
+  formatJalaliNumeric(new Date(`${isoDay}T08:00:00Z`));

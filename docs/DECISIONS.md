@@ -353,7 +353,7 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **Place ids are derived from the OSM id**, so a place in a downloaded pack is the same place on any server.
 - **Found on the way: a ride ended while paused was deleted.** So was one ended right after going on, before the next GPS fix. The end time came from a fix that the pause had cleared, and a ride without an end counted as «no movement». On `main` since M5a, fixed in M6a with tests.
 
-**D-055: Hazards, user moderation, premium stub and analytics (M6b)** (2026-12-24)
+**D-055: Hazards, user moderation, premium stub and analytics (M6b)** (2026-12-24; its premium part is superseded by D-056)
 - **How long a report stays** (engineering guesses, to be tuned with real reports): animals 2 h, oil 12 h, closure 24 h, gravel 72 h, construction 168 h. «هنوز هست» starts the time again. One «دیگر نیست» halves what is left; two of them, if they outnumber the confirmations, end the report.
 - **Voting needs to be near**: within 1 km of the hazard, by the phone's own position. Nobody votes on their own report.
 - **A second report of the same kind within 100 m** counts as a confirmation, so one stone fall is not ten dots.
@@ -364,6 +364,17 @@ So today **no real region has road attributes**. Where under 80 % of a route has
 - **Analytics count, they don't follow.** Active days per user, and the start of a curated route. Rides and kilometres come only from riders who said yes in «سفرهای ثبت‌شده»: day, distance and moving time of a ride, no position and no line. It is **off until they agree**; switching it off deletes what was sent. Days are Tehran days. Staff are not counted. So the ride numbers are a lower bound, and the admin page says so.
 - **Premium is a stub.** Only the line of a premium route is locked; its description, photos and reviews are open, and safety features are never behind it. The test purchase says that no money moves. **The price is not decided** (`PREMIUM_MONTHLY_RIAL=0`), and with a real payment provider nothing is sold until it is. Premium places stay marked, not locked.
 
+**D-056: The app is free; ads and sponsored places instead of premium (M7)** (owner, 2026-12-26)
+Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-022 and D-055.
+- **No subscription.** Every route is open. The subscription and checkout tables, the payment provider and the premium screen are gone. Nothing of value was in them: the purchase was a stub.
+- **`verified` is editorial and not for sale.** The old `premium` mark on places was folded into it. It always needs an internal note about our own visit (form, API and a database check). Rows that were verified without one got a note that says exactly that. Verified places may be listed first, sponsored ones never are.
+- **Five ad slots, in code, not in a setting:** a route, the page of a place, a recorded ride, saved trips, and the list of recorded rides (the app has no other journal). There is no slot for the map, navigation, recording, hazards, SOS or the crash countdown, so nobody can switch one on there. While a ride is being recorded no page shows an ad.
+- **Text only**, labelled «تبلیغ», with the name of who pays, last on the page and away from the buttons. No picture, video, pop-up or script. A tap opens the browser.
+- **No ad library in the app.** The phone asks our API, and the API asks the network with the name of the slot and nothing else: no rider, position, address or device. Android's advertising id is blocked in `app.json`. A network that can't work this way needs a new decision.
+- **`ADS_PROVIDER=mock|none`.** `mock` shows sample ads that say so, and is refused in production; `none` leaves only ads sold directly. Direct ads go before the network. Tapsell, Adivery or Yektanet comes after the privacy review in `docs/DATA-SAFETY.md`.
+- **Sponsored places** have a text and dates and carry «سپانسری» in the results and on the card. **Their place in the results does not change.** The phone keeps the list, so the mark is there offline too and ends on its last day. It fetches the whole list, because asking for an area would tell where the rider is. A hospital can't be sponsored.
+- **Counts are totals per day.** There is no rider in that table. The same rider counts once a minute; staff don't count. A view needs half of the ad on the screen. The numbers are approximate: fine for a report, not proof for an invoice.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
@@ -372,8 +383,10 @@ Don't ship any of these by accident:
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
 - [ ] A real routing key (Neshan, M4b): until then routes are mock lines and say so. Its terms allow what the app does.
-- [ ] A real payment provider and a price, or premium stays unsold (D-055).
-- [ ] A privacy policy that names position, contacts for SOS, the microphone and the optional ride totals.
+- [ ] An ad network is chosen and has passed the privacy review in `docs/DATA-SAFETY.md`, or `ADS_PROVIDER=none` (only ads sold directly). The boot guard refuses `mock`.
+- [ ] The store entry says that the app contains ads, and its data form matches `docs/DATA-SAFETY.md`.
+- [ ] A privacy policy that names position, contacts for SOS, the microphone, the optional ride totals and the ads.
+- [ ] A rider can delete their account and data. **Not built yet**; Google Play asks for it.
 - [ ] The emergency numbers 115 and 112 are confirmed (D-051).
 - [ ] Persian voice recordings are in the app, or it says «فقط نوشته» on phones without a Persian voice (PLAN R3).
 - [ ] Crash detection has passed `docs/manual-tests/M5.md` (e), or its switch is removed.

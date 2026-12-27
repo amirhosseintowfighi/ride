@@ -5,6 +5,7 @@ import type {
   Place,
   UpdatePlaceBody,
 } from '@ride/shared';
+import { liveSponsors } from '../ads/repo';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import { ratings } from '../reviews/repo';
 
@@ -73,7 +74,6 @@ function base(r: Row, c: { lat: number; lon: number }) {
     phone: r.phone,
     openingHours: r.openingHours,
     priceRange: r.priceRange,
-    premium: r.premium,
     verified: r.verified,
     source: r.source,
     osmId: r.osmId,
@@ -95,11 +95,13 @@ async function load(db: Db, where: Prisma.PlaceWhereInput, ids?: string[]) {
 
 /** Rider view: approved photos only; the tested note is NEVER included. */
 export async function publicPlaces(db: Db, ids: string[]): Promise<Place[]> {
-  const rated = await ratings(db, 'places', ids);
+  const [rated, sponsored] = await Promise.all([ratings(db, 'places', ids), liveSponsors(db, ids)]);
+  const marks = new Map(sponsored.map(({ placeId, ...mark }) => [placeId, mark]));
   return (await load(db, { id: { in: ids } }, ids)).map(({ r, c }) => ({
     ...base(r, c),
     photos: r.photos.filter((p) => p.moderation === 'approved').map(publicPhoto),
     rating: rated.get(r.id) ?? null,
+    sponsored: marks.get(r.id) ?? null,
   }));
 }
 
@@ -124,6 +126,7 @@ export async function adminPlaces(db: Db, ids: string[]): Promise<AdminPlace[]> 
   }));
 }
 
+/** Sponsors are not in the order: what is paid for is the marker, not the rank (D-056). */
 export async function idsInBbox(
   db: Db,
   bbox: [number, number, number, number],
@@ -136,11 +139,11 @@ export async function idsInBbox(
         SELECT id::text AS id FROM "Place"
         WHERE point && ST_MakeEnvelope(${minLon}, ${minLat}, ${maxLon}, ${maxLat}, 4326)
           AND "categoryKey" = ANY(${categories}::text[])
-        ORDER BY premium DESC, verified DESC, name LIMIT ${limit}`
+        ORDER BY verified DESC, name LIMIT ${limit}`
     : await db.$queryRaw<{ id: string }[]>`
         SELECT id::text AS id FROM "Place"
         WHERE point && ST_MakeEnvelope(${minLon}, ${minLat}, ${maxLon}, ${maxLat}, 4326)
-        ORDER BY premium DESC, verified DESC, name LIMIT ${limit}`;
+        ORDER BY verified DESC, name LIMIT ${limit}`;
   return rows.map((r) => r.id);
 }
 

@@ -2,6 +2,7 @@ import { formatJalaliDate } from '@ride/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps } from '../AppContext';
 import { kmExactFa } from '../rides/format';
 import { flushTotals } from '../rides/totals';
@@ -36,6 +37,7 @@ export function RidesScreen() {
       </Text>
       {rides.length > 0 && <Totals />}
       <BigButton label="ثبت سفر" onPress={() => router.push('/ride')} testID="new-ride" />
+      <AdSlot slot="journal" />
     </Screen>
   );
 }

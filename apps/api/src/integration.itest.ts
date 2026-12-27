@@ -46,8 +46,10 @@ describe('integration: database + redis', () => {
     >`SELECT ST_Y(point) AS lat FROM "Place" WHERE id = ${id}::uuid`;
     expect(rows[0]!.lat).toBeCloseTo(35.6892, 4);
 
-    // premium without a tested note must be rejected by the DB itself
-    await expect(prisma.place.update({ where: { id }, data: { premium: true } })).rejects.toThrow();
+    // verified without a tested note must be rejected by the DB itself
+    await expect(
+      prisma.place.update({ where: { id }, data: { verified: true } }),
+    ).rejects.toThrow();
 
     await prisma.$executeRaw`DELETE FROM "Place" WHERE id = ${id}::uuid`;
     await prisma.placeCategory.delete({ where: { key: 'it-test' } });

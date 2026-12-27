@@ -16,7 +16,6 @@ export interface IndexPlace {
   lon: number;
   phone: string | null;
   openingHours: string | null;
-  premium: boolean;
   verified: boolean;
   fuelTypes: string[];
 }
@@ -33,7 +32,7 @@ export interface IndexSettlement {
 }
 
 /**
- * The on-device search/POI file shipped in every pack (`index.sqlite`). Layout v2:
+ * The on-device search/POI file shipped in every pack (`index.sqlite`). Layout v3:
  *   meta(key, value)                      schema_version, region, built_at, osm_data_at, attribution
  *   places(id, category, name, …)         public fields only (no tested note, no photos)
  *   categories(key, name_fa, icon, ord)   names for the filters, so they work offline
@@ -62,7 +61,7 @@ export async function writeIndexDb(
       CREATE TABLE places (
         id TEXT PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL, name_en TEXT,
         lat REAL NOT NULL, lon REAL NOT NULL, phone TEXT, opening_hours TEXT,
-        premium INTEGER NOT NULL, verified INTEGER NOT NULL, fuel_types TEXT NOT NULL
+        verified INTEGER NOT NULL, fuel_types TEXT NOT NULL
       );
       CREATE INDEX places_category ON places (category);
       CREATE TABLE categories (
@@ -83,7 +82,7 @@ export async function writeIndexDb(
     meta.run('osm_data_at', data.osmDataAt?.toISOString() ?? null);
     meta.run('attribution', data.attribution);
 
-    const place = db.prepare('INSERT INTO places VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+    const place = db.prepare('INSERT INTO places VALUES (?,?,?,?,?,?,?,?,?,?)');
     const category = db.prepare('INSERT INTO categories VALUES (?,?,?,?)');
     const settlement = db.prepare('INSERT INTO settlements VALUES (?,?,?,?,?,?,?,?)');
     const search = db.prepare('INSERT INTO search (text, kind, ref) VALUES (?, ?, ?)');
@@ -102,7 +101,6 @@ export async function writeIndexDb(
         p.lon,
         p.phone,
         p.openingHours,
-        p.premium ? 1 : 0,
         p.verified ? 1 : 0,
         JSON.stringify(p.fuelTypes),
       );

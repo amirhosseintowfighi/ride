@@ -49,7 +49,6 @@ const summaryFields = {
   summary: z.string().nullable(),
   tags: z.array(routeTagSchema),
   seasons: z.array(seasonSchema),
-  premium: z.boolean(),
   source: dataSourceSchema,
   distanceM: z.number().nullable(),
   /** heights are null when no real height data was available */
@@ -68,8 +67,6 @@ export const curatedRouteSchema = z.object({
   ...summaryFields,
   minAltitudeM: z.number().nullable(),
   difficultyBreakdown: z.array(factor),
-  /** a premium route for someone without premium: `line` is empty then */
-  locked: z.boolean(),
   line: z.array(z.tuple([z.number(), z.number()])),
   photos: z.array(placePhotoPublicSchema),
 });
@@ -92,7 +89,6 @@ export const updateRouteBodySchema = z
     summary: z.string().trim().min(1).max(600).nullable(),
     tags: z.array(routeTagSchema).max(7),
     seasons: z.array(seasonSchema).max(4),
-    premium: z.boolean(),
     difficultyOverride: z.number().min(1).max(10).multipleOf(0.5).nullable(),
     line: routeLineSchema,
   })

@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
@@ -85,14 +86,13 @@ function Detail({ route: r }: { route: CuratedRoute }) {
       {r.summary && <Text style={type.body}>{r.summary}</Text>}
       <Text style={[type.body, styles.muted]}>
         {[
-          r.premium ? 'ویژه' : '',
           r.tags.map((x) => ROUTE_TAGS_FA[x]).join('، '),
           r.seasons.length ? `بهترین فصل: ${r.seasons.map((x) => SEASONS_FA[x]).join('، ')}` : '',
         ]
           .filter(Boolean)
           .join(' · ')}
       </Text>
-      {!r.locked && <RouteMap lines={lines} />}
+      <RouteMap lines={lines} />
       <Row>
         <Fact
           label="مسافت"
@@ -130,25 +130,10 @@ function Detail({ route: r }: { route: CuratedRoute }) {
           وضع جاده را پیش از رفتن بپرس.
         </Text>
       )}
-      {r.locked ? (
-        <>
-          <Text style={styles.note} testID="route-locked">
-            این مسیر ویژه است. خط مسیر و بردن آن به برنامه‌ریز اشتراک می‌خواهد.
-          </Text>
-          <BigButton
-            label="دیدن اشتراک"
-            onPress={() => router.push('/premium')}
-            testID="open-premium"
-          />
-        </>
-      ) : (
-        <>
-          <BigButton label="این مسیر را برو" onPress={ride} testID="ride-route" />
-          <Text style={[type.body, styles.muted]}>
-            برنامه‌ریز از نقطه‌های همین مسیر رد می‌شود، ولی بین آن‌ها ممکن است راه کمی فرق کند.
-          </Text>
-        </>
-      )}
+      <BigButton label="این مسیر را برو" onPress={ride} testID="ride-route" />
+      <Text style={[type.body, styles.muted]}>
+        برنامه‌ریز از نقطه‌های همین مسیر رد می‌شود، ولی بین آن‌ها ممکن است راه کمی فرق کند.
+      </Text>
       <Text style={type.title} testID="route-rating">
         {ratingFa(r.rating)}
       </Text>
@@ -163,6 +148,7 @@ function Detail({ route: r }: { route: CuratedRoute }) {
         }
         testID="open-reviews"
       />
+      <AdSlot slot="route_detail" />
     </Screen>
   );
 }

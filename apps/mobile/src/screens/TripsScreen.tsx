@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps, useApi } from '../AppContext';
 import { useSession } from '../session/session';
 import { colors, touch, type } from '../theme';
@@ -47,6 +48,7 @@ export function TripsScreen() {
         </Text>
       )}
       <BigButton label="برنامه‌ریزی سفر" onPress={() => router.push('/plan')} testID="new-trip" />
+      <AdSlot slot="trips_list" />
     </Screen>
   );
 }

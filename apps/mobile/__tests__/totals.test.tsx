@@ -4,7 +4,6 @@ import { ApiError } from '../src/api/client';
 import { flushTotals, memoryTotals } from '../src/rides/totals';
 import { fakeApi, ONBOARDED, renderApp } from '../test/helpers';
 import { memoryRides } from '../test/rides';
-import { fakeRoute, ROUTE_ID } from '../test/routes';
 
 const online = { status: 'online' as const, me: ONBOARDED };
 const get = (id: string) => screen.getByTestId(id);
@@ -55,45 +54,5 @@ describe('ride totals', () => {
     expect(screen.queryByTestId('totals-question')).toBeNull();
     await fireEvent.press(get('totals-off'));
     await waitFor(() => expect(api.forgetRideTotals).toHaveBeenCalled());
-  });
-});
-
-describe('premium', () => {
-  const none = { active: false, until: null };
-  const offer = { plan: 'monthly', amountRial: 0, test: true };
-  const locked = () => fakeRoute({ premium: true, locked: true, line: [] });
-
-  it('a locked route shows itself, but leads to the offer instead of the planner', async () => {
-    const r = await renderApp(fakeApi({ curatedRoute: jest.fn(async () => locked()) }), {
-      ...online,
-      url: `/routes/${ROUTE_ID}`,
-    });
-    expect(await screen.findByTestId('route-locked')).toBeTruthy();
-    expect(screen.queryByTestId('ride-route')).toBeNull();
-    await fireEvent.press(get('open-premium'));
-    await waitFor(() => expect(r.getPathname()).toBe('/premium'));
-  });
-
-  it('the test purchase says that no money moves, and opens the premium', async () => {
-    const until = '2027-01-20T10:00:00.000Z';
-    const api = fakeApi({
-      subscription: jest.fn(async () => ({ ...none, offer })),
-      premiumOfferSeen: jest.fn(async () => {}),
-      checkout: jest.fn(async () => ({ ref: 'stub_1', redirectUrl: 'ride://x' })),
-      verifyCheckout: jest.fn(async () => ({ active: true, until, offer })),
-    });
-    await renderApp(api, { ...online, url: '/premium' });
-    expect(await screen.findByTestId('premium-test')).toHaveTextContent(/پولی کم نمی‌شود/);
-    await waitFor(() => expect(api.premiumOfferSeen).toHaveBeenCalledTimes(1));
-    await fireEvent.press(get('premium-buy'));
-    expect(await screen.findByTestId('premium-until')).toHaveTextContent(/۳۰ دی ۱۴۰۵/);
-    expect(api.verifyCheckout).toHaveBeenCalledWith('stub_1');
-  });
-
-  it('with nothing for sale it says so', async () => {
-    const api = fakeApi({ subscription: jest.fn(async () => ({ ...none, offer: null })) });
-    await renderApp(api, { ...online, url: '/premium' });
-    expect(await screen.findByTestId('premium-none')).toBeTruthy();
-    expect(screen.queryByTestId('premium-buy')).toBeNull();
   });
 });

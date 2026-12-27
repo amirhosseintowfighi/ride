@@ -11,7 +11,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   roadAttributes: 'نوع جاده',
   weather: 'هواشناسی',
   notification: 'پیامک و اعلان',
-  payment: 'پرداخت',
+  ads: 'شبکه‌ی تبلیغ',
   storage: 'ذخیره‌ی فایل',
 };
 

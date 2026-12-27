@@ -60,7 +60,7 @@ Why `geo` and `models` are separate from `shared`: they're pure computation that
 | `RoadAttributesProvider` | PostGIS table imported from OSM Iran extract (`highway`, `surface`, `tracktype`) | seed table | Needed because the routing APIs don't expose surface/curvature (D-006) |
 | `WeatherProvider` | Open-Meteo forecast (hourly temp, precip, precip-prob, wind, gusts, visibility) | fixture-driven, including bad-weather scenarios | **Licensing: free tier is non-commercial** (see Risks R4) |
 | `NotificationProvider` | SMS: Kavenegar (OTP via template) · Push: stub | logs OTP to console + `GET /dev/otp` (dev only) | |
-| `PaymentProvider` | stub (Zarinpal adapter interface only) | always-succeeds / always-fails modes | out of scope to go live |
+| `AdsProvider` | none yet; a network after a privacy review | sample ads that say so | Asked by the server with the slot name only (D-056) |
 | `StorageProvider` | S3-compatible (ArvanCloud Object Storage or any S3) | local disk / MinIO | photos, PMTiles packs, GPX |
 | `VoiceProvider` (mobile) | pre-recorded Persian clip set + phrase concatenation; OS TTS fallback | text-only banner + beep | Persian TTS isn't reliably available on devices (R3) |
 
@@ -79,11 +79,11 @@ Why Neshan over Map.ir: as far as I know Neshan publishes direction (with altern
 | `FuelLog` | userMotorcycleId, liters, odometerKm, fullTank, at, predictedLiters (stored for calibration audit) |
 | `Ride` | id (client UUID), userId, userMotorcycleId, plannedTripId?, startedAt, endedAt, distanceM, elapsedS, movingS, avgKph, maxKph, elevGainM, fuelEstL, fuelEstLowL, fuelEstHighL, geom (LineString, simplified), visibility, shareSlug |
 | `RideTrackPoint` | rideId, seq, t, lat, lon, alt, accuracy, speed, heading — partitioned by month, or kept as compressed polyline blob if volume demands it (decided in M5) |
-| `Route` (curated) | slug, title, summary, geom (LineString), tags[], status (`draft`/`published`/`archived`), premium, difficultyAuto, difficultyBreakdown (json), difficultyOverride (1–10)?, season, source, createdBy |
+| `Route` (curated) | slug, title, summary, geom (LineString), tags[], status (`draft`/`published`/`archived`), difficultyAuto, difficultyBreakdown (json), difficultyOverride (1–10)?, season, source, createdBy |
 | `RoutePhoto` | routeId, storageKey, caption, order, moderation |
 | `RouteReview` | routeId, userId, stars 1–5, text, photoKey?, moderation (`pending`/`approved`/`rejected`) |
 | `PlaceCategory` | key (`attraction`/`fuel`/`repair`/`rest`/`restaurant`/`hotel`/`hospital`/`camp`), nameFa, icon |
-| `Place` | categoryId, name, nameFa, point (Point), phone, openingHours (OSM syntax), priceRange, premium, verified, **testedNote** (internal), source, osmId?, verifiedAt |
+| `Place` | categoryId, name, nameFa, point (Point), phone, openingHours (OSM syntax), priceRange, verified, **testedNote** (internal), source, osmId?, verifiedAt |
 | `PlacePhoto` | placeId, storageKey, uploadedBy, moderation |
 | `PlaceReview` | placeId, userId, stars, text, photoKey?, moderation — needed for "rate a place"; `RouteReview` alone can't cover it |
 | `FuelStation` | placeId (1:1 extension), fuelTypes[] (`regular`/`super`/`cng`/`diesel`), fuelTypesVerifiedAt? — fuel types stay **unknown** unless verified |
@@ -91,7 +91,9 @@ Why Neshan over Map.ir: as far as I know Neshan publishes direction (with altern
 | `HazardVote` | hazardId, userId, vote (+1/−1) — unique per user |
 | `PlannedTrip` | userId, userMotorcycleId, waypoints (json), options (json), planSnapshot (json), shareSlug, createdAt |
 | `WeatherSnapshot` | plannedTripId?, fetchedAt, provider, samples (json: point, eta, values) |
-| `Subscription` | userId, plan, status, provider, providerRef, periodStart/End |
+| `AdPlacement`, `Ad` | slot on/off; advertiser, title, body?, url, slots[], startsOn, endsOn |
+| `SponsoredPlace` | placeId, label, startsOn, endsOn |
+| `AdCount` | day, slot, ref, views, clicks (no rider) |
 | `AuditLog` | actorId, action, entityType, entityId, before (json), after (json), at, ip |
 | `OfflinePack` | regionKey, nameFa, bbox, version, bytes, sha256, storageKey, builtAt |
 
@@ -186,11 +188,11 @@ Acceptance criteria that only a device can show (RTL rendering, GPS, background,
 - **Split (owner decision):**
   - **M2a** (server, admin, data; container-verifiable): **(a) done in CI**; (b) is in `docs/manual-tests/M2a.md`.
   - **M2b** (map screen, POI layer and filters, on-device pack download/resume/delete with storage display, FTS5 search on the device) **built; screens pass on an Android emulator (D-042), not yet on a phone.** The list for a phone is in `docs/manual-tests/M2b.md`.
-- Map screen: location, heading, speed, follow mode, large controls. POI layer with category filters, premium/verified badges, seed badge.
-- Admin POI CRUD: categories, photos (upload → thumbnails job), opening hours, phone, price range, premium/verified + internal tested note (required when premium is set).
+- Map screen: location, heading, speed, follow mode, large controls. POI layer with category filters, verified badge, seed badge.
+- Admin POI CRUD: categories, photos (upload → thumbnails job), opening hours, phone, price range, verified + internal tested note (required).
 - Offline packs: server catalog of province packs with exact sizes; mobile download/resume/delete with storage shown; POI + settlement index per pack into SQLite FTS.
 - Seed: ≥50 POIs. Fuel stations, hospitals and settlements come from OSM (ODbL attribution). As built: 85 real OSM places via the Protomaps basemap (D-037). There are no curated `source: seed` attractions yet.
-- **Accept:** in airplane mode on the emulator, the downloaded Gilan pack renders and «ماسوله» is found by search (also with Arabic ي/ك spellings); admin can mark a place premium only with a tested note.
+- **Accept:** in airplane mode on the emulator, the downloaded Gilan pack renders and «ماسوله» is found by search (also with Arabic ي/ك spellings); admin can mark a place verified only with a tested note.
 
 ### M3 — Trip planning: route, elevation, difficulty, fuel, weather
 Split by the owner: **M3a** mock-only (models, planner API, app screens, saved trips, share link) and **M3b** real adapters (Neshan routing + geocoding, Open-Meteo weather + elevation).
@@ -219,18 +221,24 @@ Split (owner, 2026-12-24): **M5a** is everything a container and the emulator ca
 
 ### M6 — first half: curated routes & reviews
 Built as **M6a** (D-054). What needs a phone or a native reader is in `docs/manual-tests/M6.md`.
-- Admin route editor (MapLibre GL JS + draw tool): draw or import GPX, photos, tags, auto difficulty + override, premium, draft/published. Seed ≥10 routes.
+- Admin route editor (MapLibre GL JS + draw tool): draw or import GPX, photos, tags, auto difficulty + override, draft/published. Seed ≥10 routes.
 - Mobile: curated route list/detail with photos, difficulty (official + auto), reviews, "ride this route" → trip planner.
 - Reviews (1–5, text, optional photo) on routes and places, pending moderation, visible after approval.
 - Moderation queue for reviews and photos (approve/reject, audited).
-- **Accept:** Playwright E2E covers publishing a route with photos, marking a place premium, and approving/rejecting a review. On the emulator, a rider rates a place and sees the rating appear only after approval.
+- **Accept:** Playwright E2E covers publishing a route with photos, marking a place verified, and approving/rejecting a review. On the emulator, a rider rates a place and sees the rating appear only after approval.
 
 ### M6 — second half (was M7): hazards, user moderation, analytics, v1 sign-off
 Built as **M6b** (D-055). The walkthrough and the review of §10 are in `docs/manual-tests/M6.md`.
 - Hazards: big-icon picker + optional recorded voice note, map display, decay per type, confirm/deny by riders nearby. The checkpoint type stays behind a flag, off and not shipped.
 - Hazard moderation, suspend/ban users, audit log viewer.
-- Dashboard + analytics (DAU, rides, km, popular routes, subscription funnel from stub provider); premium gating via stub subscription.
+- Dashboard + analytics (DAU, rides, km, popular routes).
 - **Accept:** the full v1 Definition of Done walkthrough passes on emulator + admin with mocks; all suites green; the pre-launch blocker list (§10) is reviewed.
+
+### M7: free app, ads and sponsored places
+Owner's decision of 2026-12-26: no subscription. Built as **M7** (D-056); the list for a phone is in `docs/manual-tests/M7.md`, the data the app handles in `docs/DATA-SAFETY.md`.
+- Subscription, payment and the premium screen removed; every route is open; the editorial badge is `verified`.
+- Labelled text ads on five static pages; sponsored places with label and dates; admin pages, counts and analytics.
+- **Accept:** on the emulator an ad is labelled and counted on a route page, there is none on the map, ride, SOS and hazard screens, and a sponsored place is marked online and offline. Playwright covers selling, counting and removing both.
 
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 

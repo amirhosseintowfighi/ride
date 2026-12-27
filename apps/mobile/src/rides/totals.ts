@@ -1,5 +1,5 @@
 import type { SavedRide } from '@ride/ride';
-import { IRAN_UTC_OFFSET_MINUTES } from '@ride/shared';
+import { tehranDay } from '@ride/shared';
 import { File, Paths } from 'expo-file-system';
 import { z } from 'zod';
 import type { Api } from '../api/endpoints';
@@ -42,9 +42,6 @@ export function createTotalsDisk(): TotalsDisk {
     },
   };
 }
-
-const tehranDay = (t: number) =>
-  new Date(t + IRAN_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
 
 /** Day, distance and moving time of each ride, from riders who said yes. Never a position. */
 export const flushTotals = (disk: TotalsDisk, rides: readonly SavedRide[], api: Sender) =>

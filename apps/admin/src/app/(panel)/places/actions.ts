@@ -44,7 +44,6 @@ function readPlace(form: FormData) {
     phone: text(form.get('phone')),
     openingHours: text(form.get('openingHours')),
     priceRange: num(form.get('priceRange')),
-    premium: form.get('premium') === 'on',
     verified: form.get('verified') === 'on',
     testedNote: text(form.get('testedNote')),
     fuelTypes: form.getAll('fuelTypes').map(String),
@@ -61,8 +60,8 @@ function zodErrors(issues: { path: PropertyKey[]; message: string }[]): FormStat
   for (const i of issues) {
     const k = String(i.path[0] ?? '_');
     fieldErrors[k] ??=
-      i.message === 'premium_requires_tested_note'
-        ? placeErrorFa('premium_requires_tested_note')
+      i.message === 'verified_requires_tested_note'
+        ? placeErrorFa('verified_requires_tested_note')
         : 'مقدار نامعتبر';
   }
   return { error: 'چند فیلد نامعتبر است.', fieldErrors };
@@ -94,9 +93,9 @@ export async function updatePlaceAction(
   const parsed = updatePlaceBodySchema.safeParse(values);
   if (!parsed.success) return { ...zodErrors(parsed.error.issues), values };
   // same rule as on create, checked here for a clear field error (the API re-checks the merged row)
-  if (parsed.data.premium && !parsed.data.testedNote)
+  if (parsed.data.verified && !parsed.data.testedNote)
     return {
-      ...zodErrors([{ path: ['testedNote'], message: 'premium_requires_tested_note' }]),
+      ...zodErrors([{ path: ['testedNote'], message: 'verified_requires_tested_note' }]),
       values,
     };
   try {

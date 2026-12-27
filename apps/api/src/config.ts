@@ -26,13 +26,11 @@ const baseSchema = z.object({
   ROAD_ATTRIBUTES_PROVIDER: z.enum(['mock', 'postgis-osm']).default('mock'),
   WEATHER_PROVIDER: z.enum(['mock', 'open-meteo']).default('mock'),
   NOTIFICATION_PROVIDER: z.enum(['mock', 'kavenegar']).default('mock'),
-  PAYMENT_PROVIDER: z.enum(['mock', 'zarinpal']).default('mock'),
+  /** none = only the ads sold directly in the admin; a real network comes after a privacy check */
+  ADS_PROVIDER: z.enum(['mock', 'none']).default('mock'),
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
 
   MOCK_WEATHER_SCENARIO: z.enum(['fair', 'windy', 'storm']).default('fair'),
-  MOCK_PAYMENT_MODE: z.enum(['succeed', 'fail']).default('succeed'),
-  /** monthly price in rial; 0 = the owner has not set one, so nothing real can be sold */
-  PREMIUM_MONTHLY_RIAL: z.coerce.number().int().min(0).max(2_000_000_000).default(0),
   LOCAL_STORAGE_DIR: z.string().default('storage'),
 
   NESHAN_API_KEY: z.string().default(''),
@@ -88,7 +86,6 @@ type Env = z.infer<typeof baseSchema>;
 /**
  * Production boot guard (D-022). In production the API refuses to start with:
  * - any mock provider: mocks either expose secrets (OTP codes) or return fabricated data.
- *   Only exception: PAYMENT_PROVIDER=mock with MOCK_PAYMENT_MODE=fail ("payments disabled", v1).
  * - the development secrets shipped in .env.example.
  */
 export function productionViolations(env: Env): { path: string[]; message: string }[] {
@@ -101,16 +98,11 @@ export function productionViolations(env: Env): { path: string[]; message: strin
     'ROAD_ATTRIBUTES_PROVIDER',
     'WEATHER_PROVIDER',
     'NOTIFICATION_PROVIDER',
+    'ADS_PROVIDER',
   ] as const;
   for (const key of mockable) {
     if (env[key] === 'mock')
       out.push({ path: [key], message: 'mock providers are not allowed in production' });
-  }
-  if (env.PAYMENT_PROVIDER === 'mock' && env.MOCK_PAYMENT_MODE !== 'fail') {
-    out.push({
-      path: ['MOCK_PAYMENT_MODE'],
-      message: 'stub payments must be "fail" (disabled) in production',
-    });
   }
   if (env.STORAGE_PROVIDER === 's3' && /dev_only|change_me/i.test(env.S3_SECRET_ACCESS_KEY)) {
     out.push({ path: ['S3_SECRET_ACCESS_KEY'], message: 'development secret used in production' });

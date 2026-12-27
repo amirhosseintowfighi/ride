@@ -21,7 +21,10 @@
     },
     "android": {
       "package": "app.rekab.ride",
-      "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION"],
+      "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "com.google.android.gms.permission.AD_ID"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

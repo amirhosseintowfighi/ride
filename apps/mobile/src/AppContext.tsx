@@ -2,6 +2,7 @@ import type { Me, UserMotorcycle } from '@ride/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createContext, useContext, type ReactNode } from 'react';
 import { ApiClient } from './api/client';
+import { createSponsorsDisk, type SponsorsDisk } from './ads/sponsors';
 import { createApi, type Api } from './api/endpoints';
 import { secureTokenStore } from './auth/secureTokenStore';
 import { createHazardDisk, type HazardDisk } from './hazards/outbox';
@@ -62,6 +63,8 @@ export interface AppDeps {
   hazards: HazardDisk;
   voiceNotes: VoiceNotes;
   totals: TotalsDisk;
+  /** the places that are sponsored now, so they are marked offline too */
+  sponsors: SponsorsDisk;
   share: ShareTarget;
   sms: SmsComposer;
   notice: SafetyNotice;
@@ -127,6 +130,7 @@ export function getAppDeps(): AppDeps {
     hazards: createHazardDisk(),
     voiceNotes,
     totals: createTotalsDisk(),
+    sponsors: createSponsorsDisk(),
     share: shareTarget,
     sms: smsComposer,
     notice: createSafetyNotice(),

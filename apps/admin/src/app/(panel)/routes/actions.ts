@@ -68,7 +68,6 @@ export async function updateRouteAction(
     summary: text(form.get('summary')),
     tags: form.getAll('tags').map(String),
     seasons: form.getAll('seasons').map(String),
-    premium: form.get('premium') === 'on',
     difficultyOverride: form.get('difficultyOverride')
       ? Number(form.get('difficultyOverride'))
       : null,

@@ -91,6 +91,7 @@ adb shell cmd connectivity airplane-mode disable
 . scripts/emulator-signin.sh
 . scripts/emulator-routes.sh
 . scripts/emulator-hazards.sh
+. scripts/emulator-ads.sh
 . scripts/emulator-screens.sh
 no_faults
 adb logcat -d >"$out/logcat.txt"

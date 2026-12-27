@@ -24,7 +24,7 @@ test('a moderator removes one hazard and keeps another', async ({ page }) => {
   await card(gravel).getByRole('button', { name: 'تأیید' }).click();
   await expect(card(gravel)).toHaveCount(0);
   const live = await page.request.get(
-    `${API_URL}/hazards?bbox=${at.lon - 0.1},${at.lat - 0.1},${at.lon + 0.1},${at.lat + 0.1}`,
+    `${API_URL}/hazards?bbox=${at.lon - 0.002},${at.lat - 0.002},${at.lon + 0.002},${at.lat + 0.002}`,
     { headers: rider },
   );
   expect(((await live.json()) as { id: string }[]).map((h) => h.id)).toEqual([gravel]);
@@ -69,7 +69,7 @@ test('the numbers of the last days', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'آمار' })).toBeVisible();
   await expect(page.getByTestId('chart')).toHaveCount(4);
   await expect(page.getByTestId('chart').first().locator('svg').first()).toBeVisible();
-  await expect(page.getByText('پرداخت آزمایشی')).toBeVisible();
+  await expect(page.getByTestId('ads-journal')).toContainText('سفرهای ثبت‌شده');
   await page.getByRole('link', { name: '۷ روز' }).click();
   await page.getByText('جدول عددها').click();
   await expect(page.getByTestId('day-row')).toHaveCount(7);

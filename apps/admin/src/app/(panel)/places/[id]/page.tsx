@@ -1,17 +1,20 @@
-import type { AdminPlace, Me, PlaceCategory } from '@ride/shared';
+import type { AdminPlace, AdsOverview, Me, PlaceCategory } from '@ride/shared';
+import { EMERGENCY_CATEGORIES } from '@ride/shared';
 import { notFound } from 'next/navigation';
-import { ApiError, apiForRender, canWritePlaces } from '@/lib/session';
+import { ApiError, apiForRender, canWriteAds, canWritePlaces } from '@/lib/session';
 import { deletePlaceAction, updatePlaceAction, uploadPhotoAction } from '../actions';
 import { SOURCE_FA } from '../fields';
+import { SponsorPanel } from '../../ads/SponsorPanel';
 import { PhotoPanel } from '../PhotoPanel';
 import { PlaceForm } from '../PlaceForm';
 
 export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const here = `/places/${id}`;
-  const [me, categories] = await Promise.all([
+  const [me, categories, ads] = await Promise.all([
     apiForRender<Me>('/me', here),
     apiForRender<PlaceCategory[]>('/place-categories', here),
+    apiForRender<AdsOverview>('/admin/ads', here),
   ]);
   let place: AdminPlace;
   try {
@@ -57,6 +60,13 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
         deleteAction={deletePlaceAction.bind(null, id)}
         readOnly={!canWrite}
       />
+      {!EMERGENCY_CATEGORIES.includes(place.categoryKey) && (
+        <SponsorPanel
+          placeId={id}
+          now={ads.places.find((p) => p.placeId === id) ?? null}
+          canWrite={canWriteAds(me)}
+        />
+      )}
       <PhotoPanel
         photos={place.photos}
         upload={uploadPhotoAction.bind(null, id)}

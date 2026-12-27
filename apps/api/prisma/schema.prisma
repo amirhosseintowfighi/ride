@@ -70,14 +70,6 @@ enum FuelType {
   diesel
 }
 
-enum SubscriptionStatus {
-  trialing
-  active
-  past_due
-  canceled
-  expired
-}
-
 enum Visibility {
   private
   link
@@ -107,15 +99,12 @@ model User {
   hazards       HazardReport[]
   hazardVotes   HazardVote[]
   plannedTrips  PlannedTrip[]
-  subscriptions Subscription[]
   auditLogs     AuditLog[]
   refreshTokens RefreshToken[]
   routesCreated Route[]
   days          UserDay[]
   rideTotals    RideTotal[]
   routeStarts   RouteStart[]
-  offers        PremiumOffer[]
-  checkouts     Checkout[]
 }
 
 model OtpChallenge {
@@ -289,7 +278,6 @@ model Route {
   distanceM           Float?
   tags                String[]
   status              RouteStatus                                @default(draft)
-  premium             Boolean                                    @default(false)
   elevGainM           Float?
   minAltitudeM        Float?
   maxAltitudeM        Float?
@@ -376,9 +364,8 @@ model Place {
   /// OSM opening_hours syntax, e.g. "Mo-Su 07:00-22:00"
   openingHours String?
   priceRange   Int? // 1–4
-  premium      Boolean                               @default(false)
   verified     Boolean                               @default(false)
-  /// INTERNAL — never exposed to riders. Required when premium = true (enforced in API).
+  /// INTERNAL — never exposed to riders. Required when verified = true (API and CHECK).
   testedNote   String?
   source       DataSource
   osmId        String?                               @unique // e.g. "node/123456"
@@ -390,6 +377,7 @@ model Place {
   photos      PlacePhoto[]
   reviews     PlaceReview[]
   fuelStation FuelStation?
+  sponsored   SponsoredPlace?
 
   @@index([categoryKey])
   @@index([point], type: Gist)
@@ -522,43 +510,6 @@ model WeatherSnapshot {
   @@index([plannedTripId])
 }
 
-// ───────────────────────────── subscriptions ─────────────────────────────
-
-model Subscription {
-  id          String             @id @default(uuid()) @db.Uuid
-  userId      String             @db.Uuid
-  plan        String
-  status      SubscriptionStatus
-  provider    String // "stub" | "zarinpal" (later)
-  providerRef String?
-  periodStart DateTime
-  periodEnd   DateTime
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, status])
-}
-
-enum CheckoutStatus {
-  open
-  paid
-  failed
-}
-
-model Checkout {
-  ref        String         @id
-  userId     String         @db.Uuid
-  plan       String
-  provider   String
-  amountRial Int
-  status     CheckoutStatus @default(open)
-  createdAt  DateTime       @default(now())
-  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-}
-
 // ───────────────────────────── analytics (days are Tehran days) ─────────────────────────────
 
 model UserDay {
@@ -594,12 +545,48 @@ model RouteStart {
   @@index([day])
 }
 
-model PremiumOffer {
-  userId String   @db.Uuid
-  day    DateTime @db.Date
-  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+// ───────────────────────────── ads (D-056) ─────────────────────────────
 
-  @@id([userId, day])
+/// a slot of the app, on or off; the list of slots lives in packages/shared/src/ads.ts
+model AdPlacement {
+  slot    String  @id
+  enabled Boolean @default(true)
+}
+
+/// an ad sold directly: text and a link
+model Ad {
+  id         String   @id @default(uuid()) @db.Uuid
+  advertiser String
+  title      String
+  body       String?
+  url        String
+  slots      String[]
+  startsOn   DateTime @db.Date
+  endsOn     DateTime @db.Date
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SponsoredPlace {
+  placeId   String   @id @db.Uuid
+  label     String
+  startsOn  DateTime @db.Date
+  endsOn    DateTime @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+}
+
+/// Totals per Tehran day. There is no rider in it, on purpose.
+model AdCount {
+  day    DateTime @db.Date
+  slot   String // an ad slot, or "places" for sponsored places
+  ref    String // Ad.id, SponsoredPlace.placeId or "network:<provider>"
+  views  Int      @default(0)
+  clicks Int      @default(0)
+
+  @@id([day, slot, ref])
+  @@index([ref])
 }
 
 // ───────────────────────────── admin ─────────────────────────────

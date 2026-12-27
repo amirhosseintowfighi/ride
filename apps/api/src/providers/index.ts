@@ -1,5 +1,6 @@
 import type { AppConfig } from '../config';
 import type { PrismaClient } from '../generated/prisma/client';
+import { MockAdsProvider, NoAdsProvider, type AdsProvider } from './ads';
 import {
   MockElevationProvider,
   OpenMeteoElevationProvider,
@@ -15,7 +16,6 @@ import {
   MockNotificationProvider,
   type NotificationProvider,
 } from './notification';
-import { MockPaymentProvider, ZarinpalPaymentProvider, type PaymentProvider } from './payment';
 import {
   MockRoadAttributesProvider,
   PostgisOsmRoadAttributesProvider,
@@ -35,7 +35,7 @@ export interface Providers {
   roadAttributes: RoadAttributesProvider;
   weather: WeatherProvider;
   notification: NotificationProvider;
-  payment: PaymentProvider;
+  ads: AdsProvider;
   storage: StorageProvider;
 }
 
@@ -89,10 +89,7 @@ export function createProviders(
             config.KAVENEGAR_API_KEY,
             config.KAVENEGAR_OTP_TEMPLATE,
           ),
-    payment:
-      config.PAYMENT_PROVIDER === 'mock'
-        ? new MockPaymentProvider(config.MOCK_PAYMENT_MODE)
-        : new ZarinpalPaymentProvider(),
+    ads: config.ADS_PROVIDER === 'mock' ? new MockAdsProvider() : new NoAdsProvider(),
   };
 }
 

@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { requirePermission } from '../../plugins/auth';
 import { registerAuditMiddleware } from '../../plugins/audit';
 import type { AppDeps } from '../../deps';
+import { adminAdsRoutes } from './ads';
 import { adminCatalogRoutes } from './catalog';
 import { adminCommunityRoutes } from './community';
 import { adminCuratedRoutes } from './curated';
@@ -18,4 +19,5 @@ export const adminRoutes =
     await app.register(adminPlaceRoutes(deps));
     await app.register(adminCuratedRoutes(deps));
     await app.register(adminCommunityRoutes(deps));
+    await app.register(adminAdsRoutes(deps));
   };

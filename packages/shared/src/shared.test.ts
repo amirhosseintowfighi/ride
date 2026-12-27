@@ -8,6 +8,9 @@ import {
   formatNumberFa,
   planCreditsFa,
   formatTehranTime,
+  jalaliDayNumeric,
+  parseJalaliDay,
+  tehranDay,
   iranMobileSchema,
   isInIranBbox,
   normalizeFa,
@@ -112,6 +115,14 @@ describe('Jalali (Tehran time, fixed +03:30)', () => {
     const d = new Date('2026-12-20T10:35:00Z');
     expect(formatJalaliDate(d)).toBe('۲۹ آذر ۱۴۰۵');
     expect(formatTehranTime(d)).toBe('۱۴:۰۵');
+  });
+  it('reads a typed day back, and refuses one that is not in the calendar', () => {
+    expect(parseJalaliDay('۱۴۰۵/۹/۲۹')).toBe('2026-12-20');
+    expect(parseJalaliDay(' 1405-12-29 ')).toBe('2027-03-20');
+    expect(parseJalaliDay('۱۴۰۵/۱۲/۳۰')).toBeNull(); // not a leap year
+    expect(parseJalaliDay('2026-12-20')).toBeNull();
+    expect(jalaliDayNumeric('2026-12-20')).toBe('۱۴۰۵/۰۹/۲۹');
+    expect(tehranDay(new Date('2026-12-20T20:30:00Z'))).toBe('2026-12-21');
   });
 });
 

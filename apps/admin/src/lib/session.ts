@@ -109,6 +109,7 @@ export const canWriteCatalog = (me: Pick<Me, 'role'>) =>
   me.role === 'editor' || me.role === 'superadmin';
 export const canWritePlaces = canWriteCatalog;
 export const canWriteRoutes = canWriteCatalog;
+export const canWriteAds = canWriteCatalog;
 export const canModerate = (me: Pick<Me, 'role'>) =>
   me.role === 'moderator' || me.role === 'superadmin';
 /** accounts and the audit log */

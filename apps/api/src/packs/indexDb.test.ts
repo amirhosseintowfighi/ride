@@ -34,7 +34,6 @@ await writeIndexDb(path, {
       lon: 51.0,
       phone: null,
       openingHours: null,
-      premium: false,
       verified: false,
       fuelTypes: ['regular'],
     },
@@ -101,10 +100,19 @@ describe('pack index.sqlite', () => {
         lon: 51.0,
         phone: null,
         openingHours: null,
-        premium: false,
         verified: false,
         fuelTypes: ['regular'],
       },
+    ]);
+  });
+
+  it('a map from before the last layout still opens, one from a newer app does not', async () => {
+    const readable = (v: string) => packIndexReadable(async () => [{ value: v }]);
+    expect(await Promise.all(['1', '2', '3', '4'].map(readable))).toEqual([
+      false,
+      true,
+      true,
+      false,
     ]);
   });
 
@@ -120,6 +128,7 @@ describe('pack index.sqlite', () => {
       (c) => c.name,
     );
     expect(cols).not.toContain('tested_note');
+    expect(cols).not.toContain('premium');
     expect(db.prepare('SELECT fuel_types FROM places').get()).toEqual({
       fuel_types: '["regular"]',
     });

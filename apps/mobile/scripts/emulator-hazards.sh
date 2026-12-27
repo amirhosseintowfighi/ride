@@ -1,4 +1,4 @@
-# Hazards and premium on the emulator with the real API; the staff account plays the second rider.
+# Hazards on the emulator with the real API; the staff account plays the second rider.
 # Sourced by emulator-check.sh after emulator-routes.sh ($api, $staff, $route, post).
 adb shell pm grant "$pkg" android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant "$pkg" android.permission.ACCESS_FINE_LOCATION
@@ -85,24 +85,6 @@ wait_for 90 'the kept report in the API' known gravel && late=ok || late=FAIL
 soft hazard-offline "$late" "sent by itself when the API was back"
 gps_off
 
-# premium: the line of the route is locked until the (test) purchase
-curl -sf -X PATCH -H "$staff" -H 'content-type: application/json' "$api/admin/routes/$route" -d '{"premium":true}' >/dev/null || fail "route not made premium"
-adb shell am force-stop "$pkg"
-launch
-wait_for 240 'home' home_shown || fail "no home screen"
-open_url "rekab://routes/$route"
-tap open-premium
-wait_for 60 'the offer' on_screen premium-test || fail "no offer"
-sleep 2
-layout "premium offer"
-shot h7-premium
-tap premium-buy
-wait_for 60 'premium' on_screen premium-until || fail "the test purchase does not open premium"
-shot h8-premium-active
-adb shell input keyevent BACK
-tap ride-route
-wait_for 30 'the premium route in the planner' on_screen route-points || fail "still locked after the purchase"
-result premium ok "locked, offered, bought for test, open"
 adb shell am force-stop "$pkg"
 launch
 wait_for 240 'home' home_shown || fail "no home screen"

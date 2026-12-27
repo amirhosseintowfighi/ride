@@ -18,11 +18,9 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `ROAD_ATTRIBUTES_PROVIDER` | `mock` | api | `mock` (every road unknown) \| `postgis-osm` (needs no key; set in `.env.example`). It only knows regions whose roads were imported with `data/osm/import.sh`; elsewhere it answers "unknown" |
 | `WEATHER_PROVIDER` | `mock` | api | `mock` \| `open-meteo`. **Free tier: non-commercial only (pre-launch blocker)** |
 | `NOTIFICATION_PROVIDER` | `mock` | api | `mock` \| `kavenegar` (M1) — `kavenegar` requires `KAVENEGAR_API_KEY` |
-| `PAYMENT_PROVIDER` | `mock` | api | `mock` \| `zarinpal` (post-v1) |
+| `ADS_PROVIDER` | `mock` | api | `mock` (sample ads that say so; refused in production) \| `none` (only ads sold directly). A real network comes after the privacy review (D-056) |
 | `STORAGE_PROVIDER` | `local` | api | `local` \| `s3` (versitygw in dev, ArvanCloud in production; run `pnpm --filter @ride/api storage:init` once) |
 | `MOCK_WEATHER_SCENARIO` | `fair` | api | `fair` \| `windy` \| `storm` — demo the weather alert UI |
-| `MOCK_PAYMENT_MODE` | `succeed` | api | `succeed` \| `fail`. `fail` also means «nothing is for sale»: the app then offers no premium |
-| `PREMIUM_MONTHLY_RIAL` | `0` | api | Price of a month of premium. `0` = not decided; a real payment provider then sells nothing |
 | `LOCAL_STORAGE_DIR` | `storage` | api | relative to `apps/api` |
 | `NESHAN_API_KEY` | empty | api, `providers:check` | **secret**, env only. The manual workflow "Providers check (live)" reads the repository secret of the same name; no other CI job uses it |
 | `KAVENEGAR_API_KEY` / `KAVENEGAR_OTP_TEMPLATE` | empty | api | secret / template name |

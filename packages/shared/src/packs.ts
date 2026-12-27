@@ -53,7 +53,9 @@ export const packCatalogSchema = z.object({
 export type PackCatalog = z.infer<typeof packCatalogSchema>;
 
 /** Version of the index.sqlite layout; bump when columns change so old app builds can refuse. */
-export const PACK_INDEX_SCHEMA_VERSION = 2;
+export const PACK_INDEX_SCHEMA_VERSION = 3;
+/** v3 only dropped a column (`premium`), so a map downloaded before it still opens */
+export const READABLE_PACK_INDEX_VERSIONS = [2, 3];
 
 /**
  * Turn what a rider typed into an FTS5 MATCH expression for the pack index: the same

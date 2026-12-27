@@ -1,13 +1,20 @@
 """Reads a uiautomator dump and prints layout faults: text past the side padding, or text on text.
-usage: layout-check.py <screen width px> <side padding px>  < dump.xml
+usage: layout-check.py <screen width px> <side padding px> [testID]  < dump.xml
+With a testID only what is inside that element counts: a panel hides the page behind it, the dump doesn't.
 A Text that runs off the screen is reported cut at the edge, so it always crosses the padding."""
 import html
 import re
 import sys
+from xml.etree import ElementTree
 
 width, pad = int(sys.argv[1]), int(sys.argv[2])
+dump = sys.stdin.read()
+if len(sys.argv) > 3:
+    root = ElementTree.fromstring(dump[dump.index("<hierarchy") : dump.index("</hierarchy>") + 12])
+    panel = next((n for n in root.iter("node") if n.get("resource-id") == sys.argv[3]), None)
+    dump = "" if panel is None else ElementTree.tostring(panel, encoding="unicode")
 boxes = []
-for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+for node in re.findall(r"<node [^>]*>", dump):
     text = re.search(r' text="([^"]+)"', node)
     box = re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', node)
     if text and box:

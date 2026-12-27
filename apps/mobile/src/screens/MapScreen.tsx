@@ -18,9 +18,11 @@ import {
   type PlaceCategory,
 } from '@ride/shared';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useStore } from 'zustand';
+import { SponsoredMark } from '../ads/SponsoredMark';
+import { useSponsors } from '../ads/sponsors';
 import { getAppDeps, usePacks } from '../AppContext';
 import { HazardCard, HazardLayer, useHazards } from '../hazards/MapHazards';
 import { firstFix } from '../nav/firstFix';
@@ -127,7 +129,7 @@ function PackMap({
           type: 'Feature' as const,
           id: p.id,
           geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
-          properties: { id: p.id, name: p.name, category: p.category, premium: p.premium },
+          properties: { id: p.id, name: p.name, category: p.category, verified: p.verified },
         })),
     }),
     [index, hidden],
@@ -208,7 +210,7 @@ function PackMap({
                 '#B91C1C',
                 '#1D4ED8',
               ],
-              'circle-stroke-color': ['case', ['get', 'premium'], '#F59E0B', '#FFFFFF'],
+              'circle-stroke-color': ['case', ['get', 'verified'], '#F59E0B', '#FFFFFF'],
               'circle-stroke-width': 2,
             }}
           />
@@ -368,12 +370,19 @@ function PlaceCard({
   const router = useRouter();
   const place = hit.kind === 'place' ? hit.place : null;
   const phone = place?.phone;
+  const { labelOf, seen } = useSponsors();
+  const sponsored = place && labelOf(place.id);
+  const paidId = sponsored ? place.id : null;
+  const opened = useEffectEvent((id: string) => seen('click', [id]));
+  useEffect(() => {
+    if (paidId) opened(paidId);
+  }, [paidId]);
   return (
     <View style={styles.card} testID="place-card">
       <Text style={type.title}>{hit.name}</Text>
+      {sponsored && <SponsoredMark label={sponsored} />}
       <Text style={[type.body, styles.muted]}>
         {kindFa(hit, index?.categories)}
-        {place?.premium ? ' · پیشنهاد ویژه' : ''}
         {place ? (place.verified ? ' · تأییدشده' : ' · تأییدنشده') : ''}
       </Text>
       {place?.category === 'fuel' && (

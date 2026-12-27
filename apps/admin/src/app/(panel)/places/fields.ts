@@ -26,8 +26,8 @@ export function placeErrorFa(code: string): string {
   switch (code) {
     case 'insufficient_role':
       return 'نقش شما اجازه‌ی این کار را ندارد.';
-    case 'premium_requires_tested_note':
-      return 'برای «پیشنهاد ویژه» یادداشت تجربه‌ی خودمان لازم است.';
+    case 'verified_requires_tested_note':
+      return 'برای نشان «تأییدشده» یادداشت تجربه‌ی خودمان لازم است.';
     case 'lat_lon_together':
       return 'عرض و طول جغرافیایی را با هم تغییر بده.';
     case 'category_in_use':

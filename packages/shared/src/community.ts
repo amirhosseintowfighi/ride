@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adTotalsSchema } from './ads';
 import { moderationSchema } from './places';
 
 /** Riders pick by icon; the label is what they read under it. */
@@ -126,25 +127,6 @@ export const auditEntrySchema = z.object({
 });
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
 
-// ───────── subscription ─────────
-
-export const subscriptionSchema = z.object({
-  active: z.boolean(),
-  until: z.string().nullable(),
-  /** null: nothing can be bought here (no price is set, or no payment provider works) */
-  offer: z
-    .object({
-      plan: z.literal('monthly'),
-      amountRial: z.number().int(),
-      /** a test provider: no money moves */
-      test: z.boolean(),
-    })
-    .nullable(),
-});
-export type Subscription = z.infer<typeof subscriptionSchema>;
-export const checkoutSchema = z.object({ ref: z.string(), redirectUrl: z.string() });
-export type Checkout = z.infer<typeof checkoutSchema>;
-
 // ───────── ride totals and analytics ─────────
 
 /** What a rider who agreed sends per ride. No position, no title, no speed. */
@@ -170,12 +152,7 @@ export const analyticsSchema = z.object({
   /** riders whose rides are in `rides` and `km` */
   sharingRiders: z.number().int(),
   routes: z.array(z.object({ id: z.string(), title: z.string(), starts: z.number().int() })),
-  funnel: z.object({
-    offered: z.number().int(),
-    checkout: z.number().int(),
-    paid: z.number().int(),
-    test: z.boolean(),
-  }),
+  ads: adTotalsSchema,
   waiting: z.object({ photos: z.number(), reviews: z.number(), hazards: z.number() }),
 });
 export type Analytics = z.infer<typeof analyticsSchema>;
