@@ -93,12 +93,7 @@ export function PlaceSearch<T extends SearchHit>({
   // It covers the map: VoiceOver must not find the buttons behind it (iOS only). On Android
   // `collapsable` keeps the children inside this view, where scripts/layout-check.py looks for them.
   return (
-    <View
-      style={styles.search}
-      testID="search-panel"
-      accessibilityViewIsModal
-      collapsable={false}
-    >
+    <View style={styles.search} testID="search-panel" accessibilityViewIsModal collapsable={false}>
       <TextInput
         autoFocus
         value={query}
