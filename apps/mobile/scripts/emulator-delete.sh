@@ -21,7 +21,7 @@ shot d2-asked
 tap delete-account-now
 wait_for 60 'the end' on_screen 'حسابت پاک شد' || fail "no word that the account is gone"
 shot d3-deleted
-adb shell input keyevent BACK
+tap android:id/button1 # the button of Android's own dialog
 wait_for 60 'sign-in' on_screen phone-input || fail "not at sign-in"
 soft delete-server "$([[ $(rider | jq .total) == 0 ]] && echo ok || echo FAIL)" "had [hazards, reviews] $mine, accounts now: $(rider | jq .total)"
 reviews="$(curl -sf "$api/places/$place/reviews" | jq '.items | length')"

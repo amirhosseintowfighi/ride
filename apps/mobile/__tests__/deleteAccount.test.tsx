@@ -72,7 +72,7 @@ describe('deleting the account', () => {
     expect(clear).toHaveBeenCalled();
     expect(saved).toEqual({ me: null, bikes: null });
     expect(queryClient.getQueryData(['me'])).toBeUndefined();
-    expect(alert).toHaveBeenCalledWith('حسابت پاک شد', expect.any(String));
+    expect(alert).toHaveBeenCalledWith('حسابت پاک شد', expect.any(String), [{ text: 'باشه' }]);
   });
 
   it('keeps everything on the phone when the server refuses', async () => {

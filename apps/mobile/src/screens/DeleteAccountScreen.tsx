@@ -38,7 +38,7 @@ export function DeleteAccountScreen() {
       }
     }
     await forgetRider(getAppDeps());
-    Alert.alert('حسابت پاک شد', 'از این گوشی و از سرور ما.');
+    Alert.alert('حسابت پاک شد', 'از این گوشی و از سرور ما.', [{ text: 'باشه' }]);
   };
 
   const buttons = () => {
