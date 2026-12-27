@@ -112,3 +112,20 @@ export const ratingLd = (r: Rating) =>
   r && {
     aggregateRating: { '@type': 'AggregateRating', ratingValue: r.avg, reviewCount: r.count },
   };
+
+export const button = {
+  main: 'flex min-h-14 w-full items-center justify-center rounded-lg bg-go px-6 text-lg font-bold text-white disabled:bg-edge disabled:text-dust',
+  other:
+    'flex min-h-14 w-full items-center justify-center rounded-lg border-2 border-sign px-6 text-lg font-bold text-sign',
+  quiet: 'min-h-12 px-2 font-medium text-go underline',
+};
+export const input =
+  'min-h-14 w-full rounded-lg border-2 border-edge bg-white px-4 text-lg text-asphalt placeholder:text-dust';
+
+export function Problem({ children }: { children: ReactNode }) {
+  return children ? (
+    <p role="alert" className="font-bold text-red-700">
+      {children}
+    </p>
+  ) : null;
+}

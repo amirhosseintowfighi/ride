@@ -2,6 +2,7 @@ import 'server-only';
 import type {
   CuratedRoute,
   CuratedRouteSummary,
+  MotorcycleModel,
   OfflinePack,
   Overview,
   Place,
@@ -49,6 +50,7 @@ export const getReviews = cache((kind: ReviewKind, id: string) =>
 export const getSharedTrip = cache(async (slug: string) =>
   SLUG.test(slug) ? read<SharedTrip>(`/shared/trips/${slug}`, 0) : null,
 );
+export const getModels = cache(() => must<MotorcycleModel[]>('/motorcycle-models'));
 export const getSitemap = () => must<SitemapEntries>('/sitemap');
 
 /** The country at low zoom first, then the packs that are drawn over it. */

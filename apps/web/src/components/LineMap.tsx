@@ -1,19 +1,22 @@
 'use client';
-import { boundsOf, createMap, lineFeature, type Basemap } from '@ride/webmap';
+import type { LatLon } from '@ride/shared';
+import { boundsOf, createMap, lineFeature, numberPoints, type Basemap } from '@ride/webmap';
 import { useEffect, useRef } from 'react';
 
 /** A road on our own map. Two fingers move the map, one finger goes on scrolling the page. */
 export default function LineMap({
   line,
   basemaps,
+  points = [],
 }: {
   line: [number, number][];
   basemaps: Basemap[];
+  points?: readonly LatLon[];
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const start = useRef({ line, basemaps });
+  const start = useRef({ line, basemaps, points });
   useEffect(() => {
-    const { line, basemaps } = start.current;
+    const { line, basemaps, points } = start.current;
     const el = box.current!;
     const map = createMap(
       el,
@@ -32,6 +35,7 @@ export default function LineMap({
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': color, 'line-width': width },
           });
+        numberPoints(m, points);
         el.dataset.ready = 'true';
       },
     );

@@ -1,7 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { tehranDay, type AdsOverview, type Place } from '@ride/shared';
-import { expect, request, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL, SITE_URL } from '../../playwright.config';
+import { ok, signIn, watch } from './helpers';
 
 const today = tehranDay(Date.now());
 const word = `آزمون${String(Date.now()).replace(/\d/g, (d) => 'ابپتجچدرزس'[Number(d)]!)}`;
@@ -9,24 +10,6 @@ let staff: APIRequestContext;
 /** `paid` is sponsored and comes last by name; `free` is not */
 const id = { paid: '', free: '' };
 let trip = '';
-
-async function signIn(phone: string): Promise<APIRequestContext> {
-  const open = await request.newContext({ baseURL: API_URL });
-  const e164 = `+98${phone.slice(1)}`;
-  await open.post('/auth/otp/request', { data: { phone: e164 } });
-  const { code } = await (await open.get(`/dev/otp?phone=${encodeURIComponent(e164)}`)).json();
-  const r = await open.post('/auth/otp/verify', { data: { phone: e164, code } });
-  const { accessToken } = await r.json();
-  await open.dispose();
-  return request.newContext({
-    baseURL: API_URL,
-    extraHTTPHeaders: { authorization: `Bearer ${accessToken}` },
-  });
-}
-async function ok<T = null>(r: Awaited<ReturnType<APIRequestContext['get']>>): Promise<T> {
-  expect(r.ok(), `${r.url()} ${r.status()} ${r.ok() ? '' : await r.text()}`).toBe(true);
-  return (r.status() === 204 ? null : await r.json()) as T;
-}
 
 test.beforeAll(async () => {
   staff = await signIn(process.env.E2E_EDITOR_PHONE!);
@@ -72,16 +55,6 @@ test.afterAll(async () => {
   await staff.dispose();
 });
 
-/** anything the page asks of somebody else, or that the browser refused */
-function watch(page: Page) {
-  const bad: string[] = [];
-  page.on('request', (r) => {
-    if (!r.url().startsWith(SITE_URL) && !/^(data|blob):/.test(r.url())) bad.push(r.url());
-  });
-  page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
-  page.on('pageerror', (e) => bad.push(String(e)));
-  return bad;
-}
 const views = async (event: 'views' | 'clicks') => {
   const { places } = await ok<AdsOverview>(await staff.get('/admin/ads'));
   return places.find((p) => p.placeId === id.paid)![event];

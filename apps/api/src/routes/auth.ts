@@ -23,7 +23,8 @@ export const authRoutes =
           response: { 202: otpRequestResponseSchema, 429: apiErrorSchema },
         },
       },
-      async (req, reply) => reply.code(202).send(await auth.requestOtp(req.body.phone, req.ip)),
+      async (req, reply) =>
+        reply.code(202).send(await auth.requestOtp(req.body.phone, req.visitorIp)),
     );
 
     app.post(
@@ -41,7 +42,7 @@ export const authRoutes =
           },
         },
       },
-      async (req) => auth.verifyOtp(req.body.phone, req.body.code, req.ip),
+      async (req) => auth.verifyOtp(req.body.phone, req.body.code, req.visitorIp),
     );
 
     app.post(

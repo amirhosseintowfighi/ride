@@ -7,12 +7,14 @@ import {
   SEASONS_FA,
 } from '@ride/shared';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AdSlot } from '@/components/AdSlot';
 import LineMap from '@/components/LineMap';
 import { Photos } from '@/components/Photos';
 import { Reviews } from '@/components/Reviews';
 import {
+  button,
   DifficultyFactors,
   difficultyOf,
   Facts,
@@ -95,6 +97,11 @@ export default async function RoutePage({ params }: Props) {
           ],
         ]}
       />
+      {r.line.length > 1 && (
+        <Link href={`/plan?route=${r.slug}`} className={button.main}>
+          برنامه‌ریزی این مسیر
+        </Link>
+      )}
       <section aria-labelledby="difficulty" className="space-y-3">
         <h2 id="difficulty" className="text-xl font-bold">
           سختی از کجا می‌آید

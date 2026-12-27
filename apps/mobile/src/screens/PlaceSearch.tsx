@@ -1,17 +1,10 @@
-import type { PackHit, PlaceCategory } from '@ride/shared';
+import { SETTLEMENT_FA, type PackHit, type PlaceCategory } from '@ride/shared';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SponsoredMark } from '../ads/SponsoredMark';
 import { useSponsors } from '../ads/sponsors';
 import { colors, touch, type } from '../theme';
 import { BigButton } from '../ui';
-
-const SETTLEMENT_FA = {
-  city: 'شهر',
-  town: 'شهر',
-  village: 'روستا',
-  hamlet: 'آبادی',
-} as const;
 
 export type SearchHit =
   | PackHit

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { toPersianDigits } from './digits';
 import { dataSourceSchema, IRAN_BBOX } from './geo';
 import { moderationSchema, placePhotoPublicSchema, ratingSchema } from './places';
 
@@ -183,4 +184,18 @@ export function routeWaypoints(
     picked.add(i === n - 1 ? line.length - 1 : j);
   }
   return [...picked].map((i) => ({ lon: line[i]![0], lat: line[i]![1] }));
+}
+
+/** The same with names, as the points of a new trip. */
+export function routePoints(line: readonly (readonly [number, number])[]) {
+  const points = routeWaypoints(line);
+  return points.map((p, i) => ({
+    ...p,
+    name:
+      i === 0
+        ? 'شروع مسیر'
+        : i === points.length - 1
+          ? 'پایان مسیر'
+          : `نقطه‌ی ${toPersianDigits(i + 1)}`,
+  }));
 }

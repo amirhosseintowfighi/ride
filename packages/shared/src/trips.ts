@@ -16,8 +16,9 @@ export const planTripBodySchema = z.object({
   /** start, stops, end */
   waypoints: z.array(latLonSchema).min(2).max(MAX_WAYPOINTS),
   options: tripOptionsSchema.prefault({}),
-  /** null = no fuel plan */
+  /** a bike of the rider's garage, or `modelId` from the catalogue; neither = no fuel plan */
   bikeId: z.string().uuid().nullable().default(null),
+  modelId: z.string().uuid().nullable().default(null),
   /** litres in the tank at the start; null = full */
   startFuelL: z.number().min(0).max(60).nullable().default(null),
   passengerKg: z.number().min(0).max(200).default(0),
@@ -182,7 +183,8 @@ export const tripPlanSchema = z.object({
   }),
   fuel: z
     .object({
-      bikeId: z.string(),
+      /** null = planned with a catalogue model */
+      bikeId: z.string().nullable(),
       tankL: z.number(),
       reserveL: z.number(),
       startL: z.number(),

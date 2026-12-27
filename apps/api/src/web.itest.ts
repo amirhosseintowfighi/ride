@@ -275,3 +275,79 @@ describe('ads for visitors without an account', () => {
     expect(bad.statusCode).toBe(401);
   });
 });
+
+describe('planning without an account', () => {
+  const way = {
+    waypoints: [
+      { lat: 35.6892, lon: 51.389 },
+      { lat: 36.655, lon: 51.4204 },
+    ],
+  };
+  const post = (url: string, payload: object, headers: Record<string, string> = {}, who = ip()) =>
+    h.app.inject({ method: 'POST', url, payload, headers, remoteAddress: who });
+  const model = async () => (await h.deps.prisma.motorcycleModel.findFirstOrThrow()).id;
+
+  it('plans, with a fuel plan for a motorcycle from the catalogue', async () => {
+    const plain = await post('/trips/plan', way);
+    expect(plain.statusCode, plain.body.slice(0, 200)).toBe(200);
+    expect(plain.json().fuel).toBeNull();
+    const { fuel } = (await post('/trips/plan', { ...way, modelId: await model() })).json();
+    expect(fuel).toMatchObject({ bikeId: null, calibrated: false });
+    expect(fuel.lowL).toBeLessThan(fuel.highL);
+    expect((await post('/trips/plan', { ...way, modelId: randomUUID() })).statusCode).toBe(404);
+    // the bikes in garages belong to somebody
+    expect((await post('/trips/plan', { ...way, bikeId: randomUUID() })).statusCode).toBe(401);
+  });
+
+  it('is limited per visitor', async () => {
+    const who = ip();
+    const codes: number[] = [];
+    for (let i = 0; i < 11; i++) codes.push((await post('/trips/plan', way, {}, who)).statusCode);
+    expect(codes.filter((c) => c === 200)).toHaveLength(10);
+    expect(codes.at(-1)).toBe(429);
+    expect((await post('/trips/plan', way)).statusCode).toBe(200);
+  });
+
+  it('keeps the plan for whoever signs in to save it, and shares it', async () => {
+    const { planId } = (await post('/trips/plan', { ...way, modelId: await model() })).json();
+    const put = (headers: Record<string, string>) =>
+      h.app.inject({
+        method: 'PUT',
+        url: `/trips/${planId}`,
+        payload: { planId, title: 'از تهران' },
+        headers,
+      });
+    expect((await put({})).statusCode).toBe(401);
+    const rider = await h.as('rider');
+    const saved = await put(rider);
+    expect(saved.statusCode, saved.body.slice(0, 200)).toBe(200);
+    const { slug } = (await post(`/trips/${planId}/share`, {}, rider)).json();
+    expect((await get(`/shared/trips/${slug}`)).json()).toMatchObject({ title: 'از تهران' });
+  });
+
+  it('finds places by name in the geocoder, with a limit', async () => {
+    const who = ip();
+    const url = `/geocode?q=${encodeURIComponent('رامسر')}`;
+    const codes: number[] = [];
+    for (let i = 0; i < 31; i++) codes.push((await get(url, {}, who)).statusCode);
+    expect(codes[0]).toBe(200);
+    expect(codes.at(-1)).toBe(429);
+  });
+});
+
+it('sign-in codes are limited per visitor, not per web server', async () => {
+  const [server, visitor] = [ip(), ip()];
+  const ask = (who: string) =>
+    h.app.inject({
+      method: 'POST',
+      url: '/auth/otp/request',
+      payload: { phone: `+98999${String(randomInt(0, 1e7)).padStart(7, '0')}` },
+      headers: { 'x-web-key': KEY, 'x-visitor-ip': who },
+      remoteAddress: server,
+    });
+  const codes: number[] = [];
+  for (let i = 0; i < 21; i++) codes.push((await ask(visitor)).statusCode);
+  expect(codes.filter((c) => c === 202)).toHaveLength(20);
+  expect(codes.at(-1)).toBe(429);
+  expect((await ask(ip())).statusCode).toBe(202);
+});

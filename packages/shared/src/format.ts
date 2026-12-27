@@ -1,6 +1,6 @@
 import { formatDecimalFa, formatNumberFa, toPersianDigits } from './digits';
 import type { Rating } from './places';
-import type { PlanWarning } from './trips';
+import type { PlanWarning, TripPlan } from './trips';
 
 export const kmFa = (m: number) => `${formatNumberFa(Math.round(m / 1000))} کیلومتر`;
 
@@ -96,3 +96,86 @@ export const WARNING_FA: Record<PlanWarning, string> = {
     'معلوم نیست این مسیر از آزادراه می‌گذرد یا نه. تابلوها را ببین و وارد آزادراه نشو.',
   surface_unknown: 'آسفالت یا خاکی بودن همه‌ی این مسیر را نمی‌دانیم.',
 };
+
+/** While riding: «۳۴۰ متر», «۲٫۴ کیلومتر», «۱۰۷ کیلومتر» */
+export function nearFa(m: number): string {
+  if (m < 995) return `${formatNumberFa(Math.round(m / 10) * 10)} متر`;
+  return m < 9950 ? `${formatDecimalFa(m / 1000)} کیلومتر` : kmFa(m);
+}
+
+export function eighthsFa(eighths: number): string {
+  if (eighths >= 8) return 'پر';
+  if (eighths <= 0) return 'خالی';
+  return `${formatNumberFa(eighths)} از ${formatNumberFa(8)}`;
+}
+
+export function agoFa(iso: string, now = Date.now()): string {
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return 'همین الان';
+  if (min < 60) return `${formatNumberFa(min)} دقیقه پیش`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `${formatNumberFa(h)} ساعت پیش`;
+  return `${formatNumberFa(Math.floor(h / 24))} روز پیش`;
+}
+
+export const peopleFa = (n: number) => `${formatNumberFa(n)} نفر`;
+
+type Alert = NonNullable<TripPlan['weather']>['alerts'][number];
+const n = (v: number) => formatNumberFa(Math.round(v));
+export const ALERT_FA: Record<Alert['kind'], (worst: number) => string> = {
+  gust: (v) => `باد تند تا ${n(v)} کیلومتر در ساعت`,
+  rain: (v) => `احتمال بارش تا ${n(v)}٪`,
+  ice: (v) => `سرما تا ${n(v)} درجه، خطر یخ`,
+  heat: (v) => `گرما تا ${n(v)} درجه`,
+  fog: (v) => `دید کم تا ${n(v)} متر`,
+};
+
+/** «ترجیح اعمال نشد», with where it would work; null when the preference was applied or not asked */
+export function preferenceNoteFa(plan: TripPlan): string | null {
+  if (plan.preference === 'yes' || plan.preference === 'not_needed') return null;
+  const { regions } = plan.roads;
+  const where = regions.length
+    ? `داده‌ی جاده فقط برای این‌ها داریم: ${regions.map((r) => r.nameFa).join('، ')}.`
+    : 'هنوز برای هیچ استانی داده‌ی جاده نداریم.';
+  return plan.preference === 'partly'
+    ? `ترجیح اعمال نشد، جز جاده‌ی پیچ‌دار. ${where}`
+    : `ترجیح اعمال نشد. ${where}`;
+}
+
+/** What the API's error codes mean, in the app and on the web. */
+export const ERRORS_FA: Record<string, string> = {
+  network: 'اینترنت در دسترس نیست. دوباره امتحان کن.',
+  rate_limited: 'درخواست زیاد بود. کمی صبر کن و دوباره امتحان کن.',
+  depart_in_past: 'زمان حرکت گذشته است. زمان دیگری انتخاب کن.',
+  invalid_code: 'کد درست نیست.',
+  code_expired: 'کد منقضی شده. کد تازه بگیر.',
+  too_many_attempts: 'تلاش‌ها زیاد شد. کد تازه بگیر.',
+  account_banned: 'این حساب مسدود است.',
+  account_suspended: 'این حساب موقتاً معلق است.',
+  staff_account: 'این حساب مدیر است. اول باید مدیر کل نقشت را بردارد.',
+  garage_full: 'گاراژ پر است (حداکثر ۱۰ موتور).',
+  only_motorway_routes:
+    'همه‌ی مسیرهای پیداشده از آزادراه می‌گذرد و موتور اجازه‌ی ورود ندارد. یک نقطه‌ی میانی اضافه کن.',
+  routing_unavailable: 'سرویس مسیریابی جواب نداد. کمی بعد دوباره امتحان کن.',
+  no_route: 'بین این نقطه‌ها راهی پیدا نشد.',
+  route_too_short: 'این نقطه‌ها خیلی نزدیک هم هستند.',
+  outside_iran: 'فعلاً فقط داخل ایران مسیر می‌سازیم.',
+  plan_expired: 'این مسیر قدیمی شده. دوباره بسازش، بعد ذخیره کن.',
+  too_many_trips: 'سفرهای ذخیره‌شده زیاد شده. یکی را حذف کن.',
+  photo_too_large: 'عکس خیلی بزرگ است (حداکثر ۱۰ مگابایت).',
+  unsupported_image: 'این عکس باز نشد. JPEG یا PNG انتخاب کن.',
+  too_far: 'رأی فقط وقتی حساب می‌شود که نزدیک همان خطر باشی (تا یک کیلومتر).',
+  own_hazard: 'این گزارش خودت است.',
+  hazard_gone: 'این خطر دیگر روی نقشه نیست.',
+  not_found: 'پیدا نشد. شاید برداشته شده باشد.',
+  validation_error: 'یکی از مقادیر نامعتبر است.',
+};
+export const errorCodeFa = (code: string | undefined) =>
+  ERRORS_FA[code ?? ''] ?? 'مشکلی پیش آمد. دوباره امتحان کن.';
+
+export const SETTLEMENT_FA = {
+  city: 'شهر',
+  town: 'شهر',
+  village: 'روستا',
+  hamlet: 'آبادی',
+} as const;

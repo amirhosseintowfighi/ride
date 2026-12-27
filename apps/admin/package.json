@@ -13,6 +13,7 @@
     "test:e2e": "playwright test --config playwright.e2e.config.ts --trace off"
   },
   "dependencies": {
+    "@ride/bff": "workspace:*",
     "@ride/geo": "workspace:*",
     "@ride/shared": "workspace:*",
     "@ride/webmap": "workspace:*",

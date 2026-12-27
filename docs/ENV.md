@@ -46,6 +46,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | Variable | Default | Notes |
 |---|---|---|
 | `API_URL` | `http://localhost:4000` | the API, reached by the server only |
+| `API_PUBLIC_URL` | `API_URL` | the API as a browser reaches it, for the link to `/account/delete`. Set it when `API_URL` is an internal address |
 | `SITE_URL` | `http://localhost:3001` | public address: canonical links, sitemap, previews. Without `https://` the site tells search engines to stay out |
 | `WEB_API_KEY` | empty | as above |
 | `WEB_PROXY_HOPS` | `1` | how many proxies of ours stand in front and add to `x-forwarded-for`. Too high lets visitors invent their address; the web must not be reachable around the proxy |
