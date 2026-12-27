@@ -12,7 +12,7 @@ import {
   type SponsorshipPackage,
 } from '@ride/shared';
 import { isoDay } from '../ads/repo';
-import type { Prisma} from '../generated/prisma/client';
+import type { Prisma } from '../generated/prisma/client';
 import { type PrismaClient } from '../generated/prisma/client';
 import { TODAY } from '../lib/day';
 import { AppError, conflict } from '../lib/errors';
