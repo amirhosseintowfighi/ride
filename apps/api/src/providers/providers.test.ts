@@ -138,6 +138,7 @@ describe('provider registry', () => {
       weather: 'mock',
       notification: 'mock',
       ads: 'mock',
+      payment: 'mock',
     });
   });
 

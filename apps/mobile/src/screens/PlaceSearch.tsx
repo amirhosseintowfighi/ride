@@ -1,5 +1,5 @@
 import { SETTLEMENT_FA, type PackHit, type PlaceCategory } from '@ride/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SponsoredMark } from '../ads/SponsoredMark';
 import { useSponsors } from '../ads/sponsors';
@@ -46,13 +46,14 @@ export function PlaceSearch<T extends SearchHit>({
   const [query, setQuery] = useState(initialQuery);
   const [result, setResult] = useState<Result<T> | null>(null);
   const latest = useRef(initialQuery);
-  const { labelOf, seen } = useSponsors();
+  const { labelsIn, seen } = useSponsors();
+  const labels = useMemo(() => labelsIn((result?.hits ?? []).map((h) => h.id)), [labelsIn, result]);
   const reported = useRef(new Set<string>());
   // FlatList wants the same function for as long as it lives
   const onShown = useRef((_ids: string[]) => {});
   useEffect(() => {
     onShown.current = (ids) => {
-      const paid = ids.filter((id) => labelOf(id) && !reported.current.has(id));
+      const paid = ids.filter((id) => labels.has(id) && !reported.current.has(id));
       paid.forEach((id) => reported.current.add(id));
       if (paid.length) seen('view', paid);
     };
@@ -127,7 +128,7 @@ export function PlaceSearch<T extends SearchHit>({
             {kindFa(item, categories) && (
               <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
             )}
-            {labelOf(item.id) && <SponsoredMark label={labelOf(item.id)!} />}
+            {labels.has(item.id) && <SponsoredMark label={labels.get(item.id)!} />}
           </Pressable>
         )}
       />

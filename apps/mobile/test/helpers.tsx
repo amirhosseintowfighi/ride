@@ -98,6 +98,7 @@ export function fakeApi(over: Fns = {}): Api {
     adEvent: jest.fn(async () => {}),
     sponsoredPlaces: jest.fn(async () => []),
     sponsoredEvent: jest.fn(async () => {}),
+    placeCalled: jest.fn(async () => {}),
     startRoute: jest.fn(async () => {}),
     putRideTotals: jest.fn(async () => {}),
     forgetRideTotals: jest.fn(async () => {}),

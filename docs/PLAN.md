@@ -92,7 +92,10 @@ Why Neshan over Map.ir: as far as I know Neshan publishes direction (with altern
 | `PlannedTrip` | userId, userMotorcycleId, waypoints (json), options (json), planSnapshot (json), shareSlug, createdAt |
 | `WeatherSnapshot` | plannedTripId?, fetchedAt, provider, samples (json: point, eta, values) |
 | `AdPlacement`, `Ad` | slot on/off; advertiser, title, body?, url, slots[], startsOn, endsOn |
-| `SponsoredPlace` | placeId, label, startsOn, endsOn |
+| `SponsorshipPackage` | name, placement, days, price in toman, for sale or not |
+| `SponsorshipCampaign` | place, business, copy of the package, label, startsOn, endsOn, status, reason, region |
+| `SponsorshipPayment` | campaign, provider, amount, status, receipt |
+| `BusinessDailyStat` | place, day, views, opens, calls, directions; no rider |
 | `AdCount` | day, slot, ref, views, clicks (no rider) |
 | `AuditLog` | actorId, action, entityType, entityId, before (json), after (json), at, ip |
 | `OfflinePack` | regionKey, nameFa, bbox, version, bytes, sha256, storageKey, builtAt |

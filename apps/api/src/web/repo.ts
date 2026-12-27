@@ -5,7 +5,7 @@ import {
   type SearchAnswer,
   type SitemapEntries,
 } from '@ride/shared';
-import { liveSponsors } from '../ads/repo';
+import { marksFor } from '../ads/repo';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 
 /** candidates per kind before they are ranked, like on the phone */
@@ -40,13 +40,9 @@ export async function searchWeb(db: PrismaClient, q: string): Promise<SearchAnsw
     }),
   ]);
   const ranked = rankHits(q, settlements, places, 20);
-  const marks = new Map(
-    (
-      await liveSponsors(
-        db,
-        ranked.filter((h) => h.kind === 'place').map((h) => h.id),
-      )
-    ).map(({ placeId, ...mark }) => [placeId, mark]),
+  const marks = await marksFor(
+    db,
+    ranked.filter((h) => h.kind === 'place').map((h) => h.id),
   );
   return {
     routes: published
@@ -85,13 +81,9 @@ export async function mapPlaces(
       ${category ? Prisma.sql`AND "categoryKey" = ${category}` : Prisma.empty}
     ORDER BY verified DESC, id LIMIT ${MAP_LIMIT + 1}`;
   const places = rows.slice(0, MAP_LIMIT);
-  const paid = new Set(
-    (
-      await liveSponsors(
-        db,
-        places.map((p) => p.id),
-      )
-    ).map((s) => s.placeId),
+  const paid = await marksFor(
+    db,
+    places.map((p) => p.id),
   );
   return {
     more: rows.length > MAP_LIMIT,

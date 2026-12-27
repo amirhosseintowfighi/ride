@@ -3,6 +3,7 @@ import { normalizeFa } from '@ride/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { DatabaseSync } from 'node:sqlite';
+import { Linking } from 'react-native';
 import { memorySponsors } from '../src/ads/sponsors';
 import { createPackStore } from '../src/packs/store';
 import { ApiError } from '../src/api/client';
@@ -142,8 +143,8 @@ describe('map screen (offline)', () => {
     const { deps } = setup();
     const label = 'صبحانه از ۶ صبح';
     const sponsors = memorySponsors([
-      { placeId: 'p1', label, endsOn: '2099-01-01' },
-      { placeId: 'p2', label, endsOn: '2020-01-01' },
+      { placeId: 'p1', label, endsOn: '2099-01-01', maxPerAnswer: 3 },
+      { placeId: 'p2', label, endsOn: '2020-01-01', maxPerAnswer: 3 },
     ]);
     const api = fakeApi();
     await renderApp(api, { url: '/map', status: 'offline', deps: { ...deps, sponsors } });
@@ -160,10 +161,25 @@ describe('map screen (offline)', () => {
     expect(api.sponsoredEvent).not.toHaveBeenCalled(); // no connection, nothing to count
   });
 
+  it('a sponsored place over the cap of the list is an ordinary result', async () => {
+    const { deps } = setup();
+    const mark = { label: 'x', endsOn: '2099-01-01', maxPerAnswer: 1 };
+    const sponsors = memorySponsors([
+      { placeId: 'p1', ...mark },
+      { placeId: 'p2', ...mark },
+    ]);
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps: { ...deps, sponsors } });
+    await screen.findByTestId('filter-fuel');
+    await fireEvent.press(screen.getByTestId('open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'آزمون');
+    await screen.findByTestId('hit-p1');
+    expect(screen.getAllByTestId('sponsored-mark')).toHaveLength(1);
+  });
+
   it('an opened card of a sponsored place is counted by its id alone', async () => {
     const { deps } = setup();
     const sponsoredPlaces = jest.fn(async () => [
-      { placeId: 'p1', label: 'x', endsOn: '2099-01-01' },
+      { placeId: 'p1', label: 'x', endsOn: '2099-01-01', maxPerAnswer: 3 },
     ]);
     const api = fakeApi({ sponsoredPlaces });
     await renderApp(api, { url: '/map', status: 'online', me: ONBOARDED, deps });
@@ -181,6 +197,30 @@ describe('map screen (offline)', () => {
       ['click', ['p1']],
     ]);
     expect(sponsoredPlaces.mock.calls.every((c) => c.length === 0)).toBe(true);
+  });
+
+  it('a call from the card of a sponsored place is counted, one from an ordinary place is not', async () => {
+    const { deps } = setup();
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    // (the server never sponsors a hospital; it is the place with a phone number in this pack)
+    for (const paid of [true, false]) {
+      const list = paid
+        ? [{ placeId: 'p2', label: 'x', endsOn: '2099-01-01', maxPerAnswer: 3 }]
+        : [];
+      const api = fakeApi({ sponsoredPlaces: jest.fn(async () => list) });
+      const r = await renderApp(api, { url: '/map', status: 'online', me: ONBOARDED, deps });
+      await screen.findByTestId('filter-fuel');
+      await fireEvent.press(screen.getByTestId('open-search'));
+      await fireEvent.changeText(screen.getByTestId('search-input'), 'بیمارستان');
+      const row = await screen.findByTestId('hit-p2');
+      if (paid) await waitFor(() => expect(row).toHaveTextContent(/سپانسری/));
+      await fireEvent.press(row);
+      await fireEvent.press(screen.getByTestId('call-place'));
+      expect(openURL).toHaveBeenLastCalledWith('tel:+981312345678');
+      expect(jest.mocked(api.placeCalled).mock.calls).toEqual(paid ? [['p2']] : []);
+      await r.unmount();
+    }
+    openURL.mockRestore();
   });
 
   it('results say what they are when picking a trip point too', async () => {

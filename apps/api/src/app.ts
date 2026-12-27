@@ -18,6 +18,7 @@ import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
 import { adsRoutes } from './routes/ads';
 import { businessRoutes } from './routes/business';
+import { sponsorshipRoutes } from './routes/sponsorship';
 import { authRoutes } from './routes/auth';
 import { catalogRoutes } from './routes/catalog';
 import { curatedRoutes } from './routes/curated';
@@ -118,6 +119,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(adsRoutes(deps));
   await app.register(webRoutes(deps));
   await app.register(businessRoutes(deps));
+  await app.register(sponsorshipRoutes(deps));
   await app.register(packRoutes(deps));
   await app.register(tripRoutes(deps));
   await app.register(geocodeRoutes(deps));

@@ -28,6 +28,8 @@ const baseSchema = z.object({
   NOTIFICATION_PROVIDER: z.enum(['mock', 'kavenegar']).default('mock'),
   /** none = only the ads sold directly in the admin; a real network comes after a privacy check */
   ADS_PROVIDER: z.enum(['mock', 'none']).default('mock'),
+  /** for sponsorship campaigns; none = nothing can be bought. Zarinpal comes later */
+  PAYMENT_PROVIDER: z.enum(['mock', 'none']).default('mock'),
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
 
   MOCK_WEATHER_SCENARIO: z.enum(['fair', 'windy', 'storm']).default('fair'),
@@ -104,6 +106,7 @@ export function productionViolations(env: Env): { path: string[]; message: strin
     'WEATHER_PROVIDER',
     'NOTIFICATION_PROVIDER',
     'ADS_PROVIDER',
+    'PAYMENT_PROVIDER',
   ] as const;
   for (const key of mockable) {
     if (env[key] === 'mock')

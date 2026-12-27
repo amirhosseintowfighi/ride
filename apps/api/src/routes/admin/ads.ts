@@ -4,7 +4,6 @@ import {
   adPlacementBodySchema,
   adsOverviewSchema,
   adSlotSchema,
-  EMERGENCY_CATEGORIES,
   sponsorshipBodySchema,
 } from '@ride/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -12,16 +11,20 @@ import { z } from 'zod';
 import { adData, adminAd, adsOverview, days, isoDay } from '../../ads/repo';
 import type { AppDeps } from '../../deps';
 import type { Prisma } from '../../generated/prisma/client';
-import { AppError, notFound } from '../../lib/errors';
+import { notFound } from '../../lib/errors';
 import { audited } from '../../plugins/audit';
 import { requirePermission } from '../../plugins/auth';
+import { checkRoom, refuseEmergency, regionOf } from '../../sponsorship/repo';
 
 const idParams = z.object({ id: z.string().uuid() });
 const placement = z.object({ slot: adSlotSchema, enabled: z.boolean() });
 
-type SponsorRow = Prisma.SponsoredPlaceGetPayload<object>;
+type SponsorRow = Prisma.SponsorshipCampaignGetPayload<object>;
 const forAudit = (s: SponsorRow | null) =>
   s && { label: s.label, startsOn: isoDay(s.startsOn), endsOn: isoDay(s.endsOn) };
+
+/** set by staff: no business, no price, one per place */
+const byHand = (placeId: string) => ({ placeId, priceToman: null });
 
 /** Ad slots, ads sold directly, and sponsored places. */
 export const adminAdsRoutes =
@@ -121,7 +124,7 @@ export const adminAdsRoutes =
       '/admin/places/:id/sponsorship',
       {
         preHandler: canWrite,
-        config: audit('sponsorship.set', 'SponsoredPlace'),
+        config: audit('sponsorship.set', 'Place'),
         schema: {
           tags: ['admin'],
           params: idParams,
@@ -136,15 +139,20 @@ export const adminAdsRoutes =
           const placeId = req.params.id;
           const place = await tx.place.findUnique({ where: { id: placeId } });
           if (!place) throw notFound();
-          if (EMERGENCY_CATEGORIES.includes(place.categoryKey))
-            throw new AppError(400, 'emergency_place');
-          const before = await tx.sponsoredPlace.findUnique({ where: { placeId } });
-          const data = { label: req.body.label, ...days(req.body) };
-          const row = await tx.sponsoredPlace.upsert({
-            where: { placeId },
-            create: { placeId, ...data },
-            update: data,
-          });
+          refuseEmergency(place.categoryKey);
+          const before = await tx.sponsorshipCampaign.findFirst({ where: byHand(placeId) });
+          const data = {
+            label: req.body.label,
+            ...days(req.body),
+            days: (Date.parse(req.body.endsOn) - Date.parse(req.body.startsOn)) / 86_400_000 + 1,
+            regionKey: await regionOf(tx, placeId),
+          };
+          await checkRoom(tx, { placeId, ...data }, before?.id);
+          const row = before
+            ? await tx.sponsorshipCampaign.update({ where: { id: before.id }, data })
+            : await tx.sponsorshipCampaign.create({
+                data: { placeId, placeName: place.name, status: 'active', ...data },
+              });
           const after = forAudit(row)!;
           return { result: after, entityId: placeId, before: forAudit(before), after };
         }),
@@ -154,16 +162,15 @@ export const adminAdsRoutes =
       '/admin/places/:id/sponsorship',
       {
         preHandler: canWrite,
-        config: audit('sponsorship.remove', 'SponsoredPlace'),
+        config: audit('sponsorship.remove', 'Place'),
         schema: { tags: ['admin'], params: idParams, response: { 204: z.null() } },
       },
       async (req, reply) => {
         await audited(req, prisma, async (tx) => {
-          const where = { placeId: req.params.id };
-          const before = await tx.sponsoredPlace.findUnique({ where });
+          const before = await tx.sponsorshipCampaign.findFirst({ where: byHand(req.params.id) });
           if (!before) throw notFound();
-          await tx.sponsoredPlace.delete({ where });
-          return { result: null, entityId: before.placeId, before: forAudit(before) };
+          await tx.sponsorshipCampaign.delete({ where: { id: before.id } });
+          return { result: null, entityId: req.params.id, before: forAudit(before) };
         });
         return reply.code(204).send(null);
       },

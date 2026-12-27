@@ -18,6 +18,9 @@ function services() {
   };
 }
 
+/** these count every rider in the database, or change a setting that holds for everybody */
+const ALONE = ['src/analytics.itest.ts', 'src/sponsorship.itest.ts'];
+
 export default defineConfig({
   test: {
     projects: [
@@ -36,17 +39,18 @@ export default defineConfig({
           include: ['src/**/*.itest.ts'],
           environment: 'node',
           env: services(),
-          exclude: ['src/analytics.itest.ts'],
+          exclude: ALONE,
         },
       },
       {
         test: {
-          // counts every rider in the database, so nothing else may run at that moment
+          // one after the other, with nothing else running at that moment
           name: 'integration-alone',
-          include: ['src/analytics.itest.ts'],
+          include: ALONE,
           environment: 'node',
           env: services(),
           sequence: { groupOrder: 1 },
+          maxWorkers: 1,
         },
       },
     ],

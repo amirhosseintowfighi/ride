@@ -61,9 +61,15 @@ export const sponsoredMarkSchema = z.object({
   /** the last day (Tehran) the marker is shown; the phone checks it too, for when it is offline */
   endsOn: isoDay,
 });
-export const sponsoredPlaceSchema = sponsoredMarkSchema.extend({ placeId: z.string().uuid() });
+export const sponsoredPlaceSchema = sponsoredMarkSchema.extend({
+  placeId: z.string().uuid(),
+  /** how many marks one answer may have (see pickSponsored); in every row, for phones offline */
+  maxPerAnswer: z.number().int().default(3),
+});
 export type SponsoredPlace = z.infer<typeof sponsoredPlaceSchema>;
 
+/** what the owner of a place sees as totals; the opening of a sponsored place is a `click` below */
+export const placeEventBodySchema = z.object({ event: z.enum(['open', 'call', 'direction']) });
 /** view = its marker was in a list of results, click = its card was opened */
 export const sponsoredEventBodySchema = z.object({
   event: adEventSchema,

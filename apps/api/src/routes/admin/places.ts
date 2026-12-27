@@ -274,6 +274,10 @@ export const adminPlaceRoutes =
           });
           if (claimed.length)
             await enqueue(tx, DELETE_FILES_JOB, { keys: claimed.map((p) => p.storageKey) });
+          // a mark set by hand goes with it; what was bought stays for the books
+          await tx.sponsorshipCampaign.deleteMany({
+            where: { placeId: before.id, priceToman: null },
+          });
           await tx.place.delete({ where: { id: before.id } }); // photos/fuel row cascade
           return { result: photos, entityId: before.id, before };
         });

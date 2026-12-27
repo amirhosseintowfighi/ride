@@ -2,6 +2,7 @@ import {
   adEventBodySchema,
   adSchema,
   adSlotSchema,
+  placeEventBodySchema,
   sponsoredEventBodySchema,
   sponsoredPlaceSchema,
 } from '@ride/shared';
@@ -11,10 +12,13 @@ import { z } from 'zod';
 import { count, directAd, liveSponsors, PLACES, slotEnabled } from '../ads/repo';
 import type { AppDeps } from '../deps';
 import { notFound } from '../lib/errors';
+import { capsOf } from '../sponsorship/caps';
+import { countPlaces } from '../sponsorship/repo';
 
 const slotParams = z.object({ slot: adSlotSchema });
 /** the same rider seeing the same ad again within a minute is one view */
 const ONCE_PER_S = 60;
+const COUNTER = { open: 'opens', call: 'calls', direction: 'directions' } as const;
 
 /**
  * Ads for the static pages. The app asks us, never an ad network, and says only which slot it is.
@@ -85,7 +89,10 @@ export const adsRoutes =
           response: { 200: z.array(sponsoredPlaceSchema) },
         },
       },
-      async () => liveSponsors(prisma),
+      async () => {
+        const [list, { maxPerAnswer }] = await Promise.all([liveSponsors(prisma), capsOf(prisma)]);
+        return list.map((s) => ({ ...s, maxPerAnswer }));
+      },
     );
 
     app.post(
@@ -99,6 +106,27 @@ export const adsRoutes =
         for (const { placeId } of await liveSponsors(prisma, ids))
           if (await fresh(req, `${PLACES}:${placeId}:${event}`)) counted.push(placeId);
         await count(prisma, PLACES, counted, event);
+        await countPlaces(prisma, counted, event === 'view' ? 'views' : 'opens');
+        return reply.code(204).send(null);
+      },
+    );
+
+    app.post(
+      '/places/:id/events',
+      {
+        schema: {
+          tags: ['places'],
+          summary: 'Counted per day for whoever looks after the place, without the visitor',
+          params: z.object({ id: z.string().uuid() }),
+          body: placeEventBodySchema,
+          response: { 204: z.null() },
+        },
+      },
+      async (req, reply) => {
+        const { id } = req.params;
+        const { event } = req.body;
+        if (await fresh(req, `place:${id}:${event}`))
+          await countPlaces(prisma, [id], COUNTER[event]);
         return reply.code(204).send(null);
       },
     );

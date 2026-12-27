@@ -21,7 +21,7 @@ import {
 } from './actions';
 
 /** `action={…}` empties the form after every answer; here what was typed stays after a mistake. */
-function useSend(action: (form: FormData) => Promise<Sent>) {
+export function useSend(action: (form: FormData) => Promise<Sent>) {
   const [state, run, pending] = useActionState<Sent, FormData>((_, form) => action(form), null);
   return {
     error: state && 'error' in state ? state.error : null,
@@ -36,7 +36,7 @@ function useSend(action: (form: FormData) => Promise<Sent>) {
   };
 }
 
-function Labelled({ label, children }: { label: string; children: ReactNode }) {
+export function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
       <span className="font-medium">{label}</span>

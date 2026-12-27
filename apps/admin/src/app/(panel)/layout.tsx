@@ -22,6 +22,8 @@ const LINKS = [
 const BUSINESS_LINKS = [
   ['/businesses', 'کسب‌وکارها'],
   ['/claims', 'درخواست‌های مکان'],
+  ['/campaigns', 'کمپین‌ها'],
+  ['/sponsorship', 'بسته‌ها و سقف‌ها'],
 ] as const;
 const SUPERADMIN_LINKS = [
   ['/users', 'کاربران'],

@@ -222,6 +222,10 @@ export function createApi(c: ApiClient) {
     async sponsoredEvent(event: AdEvent, ids: string[]): Promise<void> {
       await c.request('/sponsored-places/events', post({ event, ids }));
     },
+    /** «call» on the card of a sponsored place, for the totals its owner sees */
+    async placeCalled(id: string): Promise<void> {
+      await c.request(`/places/${id}/events`, post({ event: 'call' }));
+    },
     async putRideTotals(id: string, body: RideTotals): Promise<void> {
       await c.request(`/me/ride-totals/${id}`, { method: 'PUT', body: JSON.stringify(body) });
     },

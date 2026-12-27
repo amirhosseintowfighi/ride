@@ -49,10 +49,14 @@ export function Queue<S extends string>({
 }
 
 export type QueueParams = Promise<{ state?: string; page?: string }>;
-export async function queueParams<S extends string>(sp: QueueParams, states: Record<S, string>) {
+export async function queueParams<S extends string>(
+  sp: QueueParams,
+  states: Record<S, string>,
+  first = 'pending',
+) {
   const { state, page } = await sp;
   return {
-    state: (state && Object.hasOwn(states, state) ? state : 'pending') as S,
+    state: (state && Object.hasOwn(states, state) ? state : first) as S,
     n: Math.max(1, Math.floor(Number(page)) || 1),
   };
 }

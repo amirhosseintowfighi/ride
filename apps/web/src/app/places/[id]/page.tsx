@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AdSlot } from '@/components/AdSlot';
+import { CountedLink, CountOpened } from '@/components/CountPlace';
 import { CountSponsored } from '@/components/CountSponsored';
 import { Photos } from '@/components/Photos';
 import { Reviews } from '@/components/Reviews';
@@ -42,8 +43,10 @@ export default async function PlacePage({ params }: Props) {
   if (!p) notFound();
   const category = await categoryOf(p);
   const hours = p.openingHours && openingHoursFa(p.openingHours);
+  const counted = p.managed ? p.id : null;
   return (
     <Page title={p.name}>
+      {counted && !p.sponsored && <CountOpened id={counted} />}
       <JsonLd
         data={{
           '@context': 'https://schema.org',
@@ -70,9 +73,14 @@ export default async function PlacePage({ params }: Props) {
         <Detail label="نشانی">{p.address}</Detail>
         <Detail label="تلفن">
           {p.phone && (
-            <a href={`tel:${p.phone.replace(/[ -]/g, '')}`} className="font-bold text-go underline">
+            <CountedLink
+              id={counted}
+              event="call"
+              href={`tel:${p.phone.replace(/[ -]/g, '')}`}
+              className="font-bold text-go underline"
+            >
               <bdi dir="ltr">{toPersianDigits(p.phone)}</bdi>
-            </a>
+            </CountedLink>
           )}
         </Detail>
         <Detail label="ساعت کار">
@@ -93,12 +101,14 @@ export default async function PlacePage({ params }: Props) {
         >
           دیدن روی نقشه
         </Link>
-        <a
+        <CountedLink
+          id={counted}
+          event="direction"
           href={`geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}`}
           className="flex min-h-12 items-center rounded-lg border-2 border-go px-5 font-bold text-go sm:hidden"
         >
           باز کردن در مسیریاب گوشی
-        </a>
+        </CountedLink>
       </p>
       {p.source === 'osm' && (
         <p className="text-sm text-dust">این مشخصات از OpenStreetMap آمده و ممکن است قدیمی باشد.</p>

@@ -9,18 +9,17 @@ import {
   myBusinessSchema,
   replyBodySchema,
 } from '@ride/shared';
-import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { DELETE_FILES_JOB } from '../account/delete';
+import { businessAccess } from '../business/access';
 import { businessReviews, claimsOf } from '../business/repo';
 import type { AppDeps } from '../deps';
-import type { BusinessAccount, Prisma } from '../generated/prisma/client';
+import type { Prisma } from '../generated/prisma/client';
 import { enqueue } from '../jobs/queue';
-import { conflict, forbidden, notFound, rateLimited } from '../lib/errors';
+import { conflict, forbidden, notFound } from '../lib/errors';
 import { newPhotoId, PHOTO_LIMITS, readPhoto } from '../places/photos';
 
-const CHANGES_PER_HOUR = 60;
 const idParams = z.object({ id: z.string().uuid() });
 const reviewParams = z.object({ id: z.string().uuid(), reviewId: z.string().uuid() });
 const none = { 204: z.null() };
@@ -29,36 +28,11 @@ const none = { 204: z.null() };
 export const businessRoutes =
   ({ prisma, limiter, providers: { storage } }: AppDeps): FastifyPluginAsyncZod =>
   async (app) => {
+    const { mine, active, ownPlace, limitChanges } = businessAccess(prisma, limiter);
     await app.register(multipart, PHOTO_LIMITS);
     app.addHook('preHandler', app.authenticate);
-    app.addHook('preHandler', async (req) => {
-      if (req.method === 'GET') return;
-      // staff decide about these; nobody may do both
-      if (req.auth!.role !== 'rider') throw forbidden('staff_account');
-      const hit = await limiter.hit(`business:${req.auth!.userId}`, CHANGES_PER_HOUR, 3600);
-      if (!hit.allowed) throw rateLimited(hit.retryAfterS);
-    });
+    app.addHook('preHandler', limitChanges);
 
-    const mine = async (req: FastifyRequest) =>
-      (
-        await prisma.businessMember.findUnique({
-          where: { userId: req.auth!.userId },
-          include: { business: true },
-        })
-      )?.business ?? null;
-    /** `approved`: also needs the go-ahead of staff */
-    const active = async (req: FastifyRequest, approved = false): Promise<BusinessAccount> => {
-      const b = await mine(req);
-      if (!b) throw notFound('no_business');
-      if (b.status === 'rejected' || b.status === 'suspended')
-        throw forbidden(`business_${b.status}`);
-      if (approved && b.status !== 'approved') throw forbidden('business_pending');
-      return b;
-    };
-    const ownPlace = async (businessId: string, id: string) => {
-      if (!(await prisma.place.count({ where: { id, businessId } })))
-        throw forbidden('not_your_place');
-    };
     /** locks a pending claim of this business against a decision at the same moment */
     const openClaim = async (tx: Prisma.TransactionClient, businessId: string, id: string) => {
       await tx.$queryRaw`SELECT 1 FROM "PlaceClaim" WHERE id = ${id}::uuid FOR UPDATE`;

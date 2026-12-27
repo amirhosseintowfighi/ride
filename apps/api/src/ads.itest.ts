@@ -198,7 +198,7 @@ describe('sponsored places', () => {
     const mark = { label: 'صبحانه از ۶ صبح', endsOn: day(3) };
     expect((await list()).find((p) => p.id === b)!.sponsored).toEqual(mark);
     expect((await list()).find((p) => p.id === a)!.sponsored).toBeNull();
-    expect(await live()).toContainEqual({ placeId: b, ...mark });
+    expect(await live()).toContainEqual(expect.objectContaining({ placeId: b, ...mark }));
 
     await sponsor(b, { startsOn: day(1) });
     expect((await list()).find((p) => p.id === b)!.sponsored).toBeNull();

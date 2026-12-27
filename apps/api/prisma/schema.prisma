@@ -378,12 +378,13 @@ model Place {
   createdAt    DateTime                              @default(now())
   updatedAt    DateTime                              @updatedAt
 
-  category    PlaceCategory    @relation(fields: [categoryKey], references: [key])
+  category    PlaceCategory         @relation(fields: [categoryKey], references: [key])
   photos      PlacePhoto[]
   reviews     PlaceReview[]
   fuelStation FuelStation?
-  sponsored   SponsoredPlace?
-  business    BusinessAccount? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  campaigns   SponsorshipCampaign[]
+  dailyStats  BusinessDailyStat[]
+  business    BusinessAccount?      @relation(fields: [businessId], references: [id], onDelete: SetNull)
   claims      PlaceClaim[]
 
   @@index([categoryKey])
@@ -472,10 +473,11 @@ model BusinessAccount {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
-  members BusinessMember[]
-  places  Place[]
-  claims  PlaceClaim[]
-  replies ReviewReply[]
+  members   BusinessMember[]
+  places    Place[]
+  claims    PlaceClaim[]
+  replies   ReviewReply[]
+  campaigns SponsorshipCampaign[]
 
   @@index([status, createdAt])
 }
@@ -689,21 +691,113 @@ model Ad {
   updatedAt  DateTime @updatedAt
 }
 
-model SponsoredPlace {
-  placeId   String   @id @db.Uuid
-  label     String
-  startsOn  DateTime @db.Date
-  endsOn    DateTime @db.Date
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+enum CampaignStatus {
+  draft
+  pending_review
+  active
+  paused
+  ended
+  rejected
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+}
+
+/// What can be bought. Edited by staff; a campaign keeps a copy of what it was bought with.
+model SponsorshipPackage {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  placement  String   @default("results")
+  days       Int
+  priceToman Int
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  campaigns SponsorshipCampaign[]
+}
+
+/// The «سپانسری» mark on a place for some days. Bought by a business, or set by staff (no price).
+/// The money side outlives the business and the place, so both may become null.
+model SponsorshipCampaign {
+  id          String         @id @default(uuid()) @db.Uuid
+  placeId     String?        @db.Uuid
+  placeName   String
+  businessId  String?        @db.Uuid
+  packageId   String?        @db.Uuid
+  packageName String?
+  placement   String         @default("results")
+  days        Int
+  priceToman  Int?
+  label       String
+  startsOn    DateTime       @db.Date
+  endsOn      DateTime       @db.Date
+  status      CampaignStatus @default(draft)
+  reason      String?
+  /// the days lost while paused are added when it goes on
+  pausedOn    DateTime?      @db.Date
+  /// Province.key, or "" outside the regions we know; for the cap per region
+  regionKey   String         @default("")
+  reviewedBy  String?        @db.Uuid
+  reviewedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  place    Place?               @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  business BusinessAccount?     @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  package  SponsorshipPackage?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  payments SponsorshipPayment[]
+
+  @@index([placeId])
+  @@index([businessId])
+  @@index([status, createdAt])
+}
+
+model SponsorshipPayment {
+  id          String        @id @default(uuid()) @db.Uuid
+  campaignId  String        @db.Uuid
+  provider    String
+  amountToman Int
+  status      PaymentStatus @default(pending)
+  /// the provider's number for this payment
+  reference   String?
+  receipt     String?
+  createdAt   DateTime      @default(now())
+  paidAt      DateTime?
+
+  campaign SponsorshipCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+}
+
+/// One row: how much may be sponsored.
+model SponsorshipCaps {
+  id           Int @id @default(1)
+  maxPerAnswer Int
+  maxPerRegion Int
+}
+
+/// Totals of a managed place per Tehran day, for its owner. There is no rider in it, on purpose.
+model BusinessDailyStat {
+  placeId    String   @db.Uuid
+  day        DateTime @db.Date
+  views      Int      @default(0)
+  opens      Int      @default(0)
+  calls      Int      @default(0)
+  directions Int      @default(0)
+  place      Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@id([placeId, day])
 }
 
 /// Totals per Tehran day. There is no rider in it, on purpose.
 model AdCount {
   day    DateTime @db.Date
   slot   String // an ad slot, or "places" for sponsored places
-  ref    String // Ad.id, SponsoredPlace.placeId or "network:<provider>"
+  ref    String // Ad.id, the id of a sponsored place or "network:<provider>"
   views  Int      @default(0)
   clicks Int      @default(0)
 
