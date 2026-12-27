@@ -16,8 +16,8 @@ export interface JobRow {
 export type JobHandler = (payload: unknown) => Promise<void>;
 
 /** Enqueue inside the caller's transaction, so a job exists iff its data was committed. */
-export function enqueue(db: Db, kind: string, payload: Prisma.InputJsonValue) {
-  return db.job.create({ data: { kind, payload } });
+export function enqueue(db: Db, kind: string, payload: Prisma.InputJsonValue, runAfter?: Date) {
+  return db.job.create({ data: { kind, payload, runAfter } });
 }
 
 /** Claim one due job atomically; concurrent workers never get the same row (SKIP LOCKED). */

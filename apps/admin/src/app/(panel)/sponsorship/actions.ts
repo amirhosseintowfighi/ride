@@ -4,6 +4,7 @@ import {
   campaignActionBodySchema,
   limitsSchema,
   packageBodySchema,
+  refundBodySchema,
   toLatinDigits,
   type Limits,
 } from '@ride/shared';
@@ -20,6 +21,8 @@ const ERRORS_FA: Record<string, string> = {
   already_sponsored: 'این مکان در این روزها نشان دیگری دارد.',
   region_full: 'سقف کمپین‌های این منطقه پر است.',
   insufficient_role: 'دسترسی این کار را نداری.',
+  paused_by_owner: 'صاحبش متوقفش کرده و فقط خودش ادامه می‌دهد.',
+  nothing_to_refund: 'پول همین حالا دارد برمی‌گردد یا برگشته. صفحه را تازه کن.',
   not_found: 'پیدا نشد.',
 };
 async function send(method: string, path: string, body: unknown): Promise<ActionState> {
@@ -45,6 +48,16 @@ export async function campaignAction(
   });
   if (!body.success) return { error: 'دلیل را بنویس (دست‌کم ۳ حرف).' };
   return send('POST', `/admin/campaigns/${id}/action`, body.data);
+}
+
+export async function refundAction(
+  id: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const body = refundBodySchema.safeParse({ reference: String(form.get('reason') ?? '') });
+  if (!body.success) return { error: 'شماره‌ی پیگیری را بنویس (دست‌کم ۳ حرف).' };
+  return send('POST', `/admin/campaigns/${id}/refund`, body.data);
 }
 
 export interface FormState extends ActionState {

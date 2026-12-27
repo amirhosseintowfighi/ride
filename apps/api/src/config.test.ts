@@ -41,6 +41,32 @@ describe('production boot guard (D-022)', () => {
     ).toThrow(new RegExp(key));
   });
 
+  it('zarinpal needs its keys, and stays out of production until it was tried live', () => {
+    const pay = {
+      ...TEST_ENV,
+      PAYMENT_PROVIDER: 'zarinpal',
+      ZARINPAL_MERCHANT_ID: 'm',
+      WEB_URL: 'https://a.example',
+      WEB_API_KEY: 'r'.repeat(40),
+    };
+    expect(loadConfig(pay).ZARINPAL_SANDBOX).toBe(true);
+    expect(() => loadConfig({ ...pay, ZARINPAL_MERCHANT_ID: '' })).toThrow(/MERCHANT_ID/);
+    expect(() => loadConfig({ ...pay, WEB_URL: '' })).toThrow(/WEB_URL/);
+    const live = { ...pay, ZARINPAL_SANDBOX: 'false' };
+    expect(() => loadConfig(live)).toThrow(/ACCESS_TOKEN[^]*TERMINAL_ID/);
+    const full = { ...live, ZARINPAL_ACCESS_TOKEN: 't', ZARINPAL_TERMINAL_ID: '1' };
+    expect(loadConfig(full).ZARINPAL_SANDBOX).toBe(false);
+    for (const e of [pay, full])
+      expect(() =>
+        loadConfig({
+          ...e,
+          NODE_ENV: 'production',
+          ...realProviders,
+          PAYMENT_PROVIDER: 'zarinpal',
+        }),
+      ).toThrow(/PAYMENT_PROVIDER: zarinpal has not been tested/);
+  });
+
   it('refuses the development secrets from .env.example in production', () => {
     expect(() =>
       loadConfig({

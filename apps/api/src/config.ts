@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ZARINPAL_TESTED } from './providers/zarinpal';
 
 const bool = z
   .enum(['true', 'false', '1', '0', ''])
@@ -28,8 +29,8 @@ const baseSchema = z.object({
   NOTIFICATION_PROVIDER: z.enum(['mock', 'kavenegar']).default('mock'),
   /** none = only the ads sold directly in the admin; a real network comes after a privacy check */
   ADS_PROVIDER: z.enum(['mock', 'none']).default('mock'),
-  /** for sponsorship campaigns; none = nothing can be bought. Zarinpal comes later */
-  PAYMENT_PROVIDER: z.enum(['mock', 'none']).default('mock'),
+  /** for sponsorship campaigns; none = nothing can be bought */
+  PAYMENT_PROVIDER: z.enum(['mock', 'none', 'zarinpal']).default('mock'),
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
 
   MOCK_WEATHER_SCENARIO: z.enum(['fair', 'windy', 'storm']).default('fair'),
@@ -38,6 +39,12 @@ const baseSchema = z.object({
   NESHAN_API_KEY: z.string().default(''),
   KAVENEGAR_API_KEY: z.string().default(''),
   KAVENEGAR_OTP_TEMPLATE: z.string().default(''),
+  ZARINPAL_MERCHANT_ID: z.string().default(''),
+  /** true = their test server, no money moves */
+  ZARINPAL_SANDBOX: bool.default(true),
+  /** these two only for refunds, which the sandbox doesn't have */
+  ZARINPAL_ACCESS_TOKEN: z.string().default(''),
+  ZARINPAL_TERMINAL_ID: z.string().default(''),
   OPEN_METEO_BASE_URL: z.string().url().default('https://api.open-meteo.com'),
   S3_ENDPOINT: z.string().default(''),
   S3_REGION: z.string().default(''),
@@ -76,6 +83,16 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
   const needsKey: [boolean, keyof typeof env][] = [
     [env.GEOCODING_PROVIDER === 'neshan' || env.ROUTING_PROVIDER === 'neshan', 'NESHAN_API_KEY'],
     [env.NOTIFICATION_PROVIDER === 'kavenegar', 'KAVENEGAR_API_KEY'],
+    ...(['ZARINPAL_MERCHANT_ID', 'WEB_URL'] as const).map(
+      (k) => [env.PAYMENT_PROVIDER === 'zarinpal', k] as [boolean, keyof typeof env],
+    ),
+    ...(['ZARINPAL_ACCESS_TOKEN', 'ZARINPAL_TERMINAL_ID'] as const).map(
+      (k) =>
+        [env.PAYMENT_PROVIDER === 'zarinpal' && !env.ZARINPAL_SANDBOX, k] as [
+          boolean,
+          keyof typeof env,
+        ],
+    ),
     ...(
       ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
     ).map((k) => [env.STORAGE_PROVIDER === 's3', k] as [boolean, keyof typeof env]),
@@ -112,6 +129,11 @@ export function productionViolations(env: Env): { path: string[]; message: strin
     if (env[key] === 'mock')
       out.push({ path: [key], message: 'mock providers are not allowed in production' });
   }
+  if (env.PAYMENT_PROVIDER === 'zarinpal' && !ZARINPAL_TESTED)
+    out.push({
+      path: ['PAYMENT_PROVIDER'],
+      message: 'zarinpal has not been tested live yet (docs/manual-tests/W7.md)',
+    });
   if (env.STORAGE_PROVIDER === 's3' && /dev_only|change_me/i.test(env.S3_SECRET_ACCESS_KEY)) {
     out.push({ path: ['S3_SECRET_ACCESS_KEY'], message: 'development secret used in production' });
   }

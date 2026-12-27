@@ -6,24 +6,33 @@ import {
   MAX_DAYS_AHEAD,
   type SponsorshipPackage,
 } from '@ride/shared';
+import Link from 'next/link';
 import { useState } from 'react';
 import { button, input, Problem, SponsoredMark } from '@/components/ui';
 import { Labelled, useSend } from '../forms';
 import { toman } from './labels';
-import { deleteDraftAction, draftAction, payAction, sampleBankAction } from './actions';
+import {
+  deleteDraftAction,
+  draftAction,
+  ownerAction,
+  payAction,
+  sampleBankAction,
+} from './actions';
 
 export function DraftForm({
   places,
   placeId,
   packages,
+  creditOf = null,
   today,
 }: {
   places: { id: string; name: string }[];
   placeId: string | undefined;
-  packages: SponsorshipPackage[];
+  packages?: SponsorshipPackage[];
+  creditOf?: string | null;
   today: string;
 }) {
-  const { error, pending, onSubmit } = useSend(draftAction);
+  const { error, pending, onSubmit } = useSend(draftAction.bind(null, creditOf));
   const [label, setLabel] = useState('');
   return (
     <form onSubmit={onSubmit} className="space-y-5">
@@ -36,31 +45,35 @@ export function DraftForm({
           ))}
         </select>
       </Labelled>
-      <fieldset className="space-y-2">
-        <legend className="font-medium">بسته</legend>
-        {packages.map((p, i) => (
-          <label
-            key={p.id}
-            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-edge px-4 py-2 has-checked:border-sign"
-          >
-            <input
-              type="radio"
-              name="packageId"
-              value={p.id}
-              defaultChecked={i === 0}
-              className="size-6 accent-sign"
-            />
-            <span>
-              <span className="block font-bold">{p.name}</span>
-              <span className="text-dust">
-                {formatNumberFa(p.days)} روز، {toman(p.priceToman)}
-                {p.launch && ' (قیمت شروع)'}
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <p className="text-dust">هر بسته برای یک مکان است و خودکار تمدید نمی‌شود.</p>
+      {packages && (
+        <>
+          <fieldset className="space-y-2">
+            <legend className="font-medium">بسته</legend>
+            {packages.map((p, i) => (
+              <label
+                key={p.id}
+                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-edge px-4 py-2 has-checked:border-sign"
+              >
+                <input
+                  type="radio"
+                  name="packageId"
+                  value={p.id}
+                  defaultChecked={i === 0}
+                  className="size-6 accent-sign"
+                />
+                <span>
+                  <span className="block font-bold">{p.name}</span>
+                  <span className="text-dust">
+                    {formatNumberFa(p.days)} روز، {toman(p.priceToman)}
+                    {p.launch && ' (قیمت شروع)'}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="text-dust">هر بسته برای یک مکان است و خودکار تمدید نمی‌شود.</p>
+        </>
+      )}
       <Labelled label="متن کنار نشان">
         <input
           name="label"
@@ -87,7 +100,7 @@ export function DraftForm({
       </Labelled>
       <Problem>{error}</Problem>
       <button type="submit" disabled={pending} className={button.main}>
-        ادامه
+        {creditOf ? 'فرستادن برای بررسی' : 'ادامه'}
       </button>
     </form>
   );
@@ -104,6 +117,13 @@ export function DraftButtons({ id, mayPay }: { id: string; mayPay: boolean }) {
           <button type="submit" disabled={pay.pending} className={button.main}>
             رفتن به پرداخت
           </button>
+          <p className="mt-2 text-dust">
+            با پرداخت،{' '}
+            <Link href="/terms" className="underline">
+              شرایط خرید
+            </Link>{' '}
+            را می‌پذیری.
+          </p>
         </form>
       )}
       <form onSubmit={drop.onSubmit}>
@@ -111,6 +131,44 @@ export function DraftButtons({ id, mayPay }: { id: string; mayPay: boolean }) {
           پاک کردن پیش‌نویس
         </button>
       </form>
+    </div>
+  );
+}
+
+export function OwnerButtons({
+  id,
+  mayPause,
+  mayResume,
+  daysKept,
+}: {
+  id: string;
+  mayPause: boolean;
+  mayResume: boolean;
+  daysKept: string;
+}) {
+  const go = useSend(() => ownerAction(id, mayResume ? 'resume' : 'pause'));
+  const stop = useSend(() => ownerAction(id, 'stop'));
+  return (
+    <div className="space-y-3" data-testid="owner-buttons">
+      <Problem>{go.error ?? stop.error}</Problem>
+      {(mayPause || mayResume) && (
+        <form onSubmit={go.onSubmit}>
+          <button type="submit" disabled={go.pending} className={button.other}>
+            {mayResume ? 'ادامه دادن' : 'توقف موقت'}
+          </button>
+        </form>
+      )}
+      <details>
+        <summary className="flex min-h-12 cursor-pointer items-center px-2 font-medium text-go underline">
+          پایان دادن به کمپین
+        </summary>
+        <form onSubmit={stop.onSubmit} className="space-y-3 pt-2">
+          <p>پول برنمی‌گردد. {daysKept}</p>
+          <button type="submit" disabled={stop.pending} className={button.other}>
+            پایان بده
+          </button>
+        </form>
+      </details>
     </div>
   );
 }

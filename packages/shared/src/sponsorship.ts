@@ -53,6 +53,10 @@ export const campaignBodySchema = z.object({
   startsOn: day,
 });
 export type CampaignBody = z.infer<typeof campaignBodySchema>;
+/** a campaign paid with the days left of another one */
+export const creditBodySchema = campaignBodySchema.omit({ packageId: true });
+export const ownerActionBodySchema = z.object({ action: z.enum(['pause', 'resume', 'stop']) });
+export type OwnerAction = z.infer<typeof ownerActionBodySchema>['action'];
 
 const statCounts = {
   /** its mark was shown in results */
@@ -70,6 +74,15 @@ export const STAT_FA = {
   directions: 'زدن مسیر',
 } as const;
 
+/** PAYMENT_PROVIDER, and which half of Zarinpal; none = nothing can be bought now */
+export const paymentNameSchema = z.enum(['mock', 'none', 'zarinpal', 'zarinpal-sandbox']);
+export type PaymentName = z.infer<typeof paymentNameSchema>;
+/** no money moves there */
+export const isSamplePayment = (provider: string) => provider !== 'zarinpal';
+
+/** `check`: it is not known whether it went out, so staff look */
+export const refundSchema = z.enum(['due', 'sending', 'done', 'check']);
+
 const campaignBase = {
   id: z.string().uuid(),
   placeId: z.string().uuid().nullable(),
@@ -83,15 +96,22 @@ const campaignBase = {
   endsOn: day,
   status: campaignStatusSchema,
   reason: z.string().nullable(),
-  /** `sample`: the mock provider, no money moved */
-  paid: z.object({ at: z.string(), sample: z.boolean() }).nullable(),
+  /** by the owner, who can go on; otherwise staff have to */
+  pausedByOwner: z.boolean(),
+  /** left from stopping early, for one more campaign */
+  creditDays: z.number().int(),
+  /** paid with such days */
+  fromCredit: z.boolean(),
+  /** `sample`: no money moved. `refund`: null = none */
+  paid: z
+    .object({ at: z.string(), sample: z.boolean(), refund: refundSchema.nullable() })
+    .nullable(),
 };
 export const campaignSchema = z.object({ ...campaignBase, ...statCounts });
 export type Campaign = z.infer<typeof campaignSchema>;
 
 export const mySponsorshipSchema = z.object({
-  /** PAYMENT_PROVIDER; none = nothing can be bought now */
-  payment: z.enum(['mock', 'none']),
+  payment: paymentNameSchema,
   packages: z.array(packageSchema),
   campaigns: z.array(campaignSchema),
 });
@@ -104,6 +124,8 @@ export const paymentSchema = z.object({
   packageName: z.string(),
   amountToman: z.number().int(),
   sample: z.boolean(),
+  /** the page of the «bank» is one of ours */
+  mock: z.boolean(),
   status: z.enum(['pending', 'paid', 'failed']),
 });
 export type Payment = z.infer<typeof paymentSchema>;
@@ -127,11 +149,16 @@ export const campaignActionBodySchema = z.discriminatedUnion('action', [
 ]);
 export type CampaignAction = z.infer<typeof campaignActionBodySchema>['action'];
 
+/** staff gave the money back by hand, in the panel of the provider */
+export const refundBodySchema = z.object({ reference: z.string().trim().min(3).max(100) });
+
 export const adminSponsorshipSchema = z.object({
-  payment: z.enum(['mock', 'none']),
+  payment: paymentNameSchema,
+  /** money that has to go back and hasn't yet */
+  openRefunds: z.number().int(),
   packages: z.array(packageSchema),
   limits: limitsSchema,
-  /** paid in all; `sampleToman` came from the mock and is not money */
+  /** paid and kept; `sampleToman` came from a test and is not money */
   revenue: z.object({ toman: z.number().int(), sampleToman: z.number().int() }),
 });
 export type AdminSponsorship = z.infer<typeof adminSponsorshipSchema>;
