@@ -9,7 +9,7 @@ const SEARCHES_PER_MIN = 30;
 export const geocodeRoutes =
   ({ providers, limiter }: AppDeps): FastifyPluginAsyncZod =>
   async (app) => {
-    app.addHook('preHandler', app.authenticate);
+    app.addHook('preHandler', app.identify);
     app.get(
       '/geocode',
       {
@@ -20,7 +20,11 @@ export const geocodeRoutes =
         },
       },
       async (req) => {
-        const hit = await limiter.hit(`geocode:${req.auth!.userId}`, SEARCHES_PER_MIN, 60);
+        const hit = await limiter.hit(
+          `geocode:${req.auth?.userId ?? req.visitorIp}`,
+          SEARCHES_PER_MIN,
+          60,
+        );
         if (!hit.allowed) throw rateLimited(hit.retryAfterS);
         const { q, lat, lon } = req.query;
         const near = lat !== undefined && lon !== undefined ? { lat, lon } : undefined;

@@ -2,10 +2,9 @@ import {
   formatDecimalFa,
   formatNumberFa,
   ROUTE_TAGS_FA,
-  routeWaypoints,
+  routePoints,
   SEASONS_FA,
   t,
-  toPersianDigits,
   type CuratedRoute,
 } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -51,18 +50,7 @@ function Detail({ route: r }: { route: CuratedRoute }) {
   const difficulty = r.difficultyOverride ?? r.difficultyAuto;
 
   const ride = () => {
-    const points = routeWaypoints(r.line);
-    const names = points.map((_, i) =>
-      i === 0
-        ? 'شروع مسیر'
-        : i === points.length - 1
-          ? 'پایان مسیر'
-          : `نقطه‌ی ${toPersianDigits(i + 1)}`,
-    );
-    useDraft.getState().setPoints(
-      points.map((p, i) => ({ ...p, name: names[i]! })),
-      r.title,
-    );
+    useDraft.getState().setPoints(routePoints(r.line), r.title);
     void api.startRoute(r.id).catch(() => {}); // only a count
     router.push('/plan');
   };

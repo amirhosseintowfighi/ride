@@ -6,7 +6,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   await connection(); // the address belongs to the running server, not to the build
   if (!INDEXABLE) return { rules: { userAgent: '*', disallow: '/' } };
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/basemap/', '/search'] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/basemap/', '/search', '/account'] },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

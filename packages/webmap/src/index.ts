@@ -189,3 +189,19 @@ export function boundsOf(points: Line): maplibregl.LngLatBounds {
   for (const p of points) bounds.extend(p as [number, number]);
   return bounds;
 }
+
+/** «۱», «۲»…: the points of a trip in their order. Returns how to take them off again. */
+export function numberPoints(
+  map: maplibregl.Map,
+  points: readonly { lat: number; lon: number }[],
+): () => void {
+  const markers = points.map((p, i) => {
+    const el = document.createElement('span');
+    el.textContent = (i + 1).toLocaleString('fa-IR');
+    el.style.cssText =
+      'background:#0a6647;color:#fff;border:2px solid #fff;border-radius:50%;width:28px;height:28px;' +
+      'display:grid;place-items:center;font-weight:700;line-height:1;pointer-events:none';
+    return new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map);
+  });
+  return () => markers.forEach((m) => m.remove());
+}

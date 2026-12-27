@@ -17,7 +17,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
 import type { PlannedTrip } from '../generated/prisma/client';
-import { AppError, notFound, rateLimited } from '../lib/errors';
+import { AppError, notFound, rateLimited, unauthorized } from '../lib/errors';
+import { catalogueBike } from '../garage/bike';
 import { planTrip, rerouteTrip } from '../trips/plan';
 import { sharePage } from '../trips/sharePage';
 
@@ -25,6 +26,9 @@ import { sharePage } from '../trips/sharePage';
 const PLAN_TTL_S = 24 * 3600;
 /** planning calls paid or metered services */
 const PLANS_PER_10_MIN = 30;
+/** without an account: per address, and all of them together, so that nobody can run up the bill */
+const VISITOR_PLANS_PER_10_MIN = 10;
+const ALL_VISITOR_PLANS_PER_H = 600;
 /** every request is one call to the routing service; a lost rider asks a few times a minute */
 const REROUTES_PER_10_MIN = 30;
 const MAX_TRIPS = 200;
@@ -47,16 +51,15 @@ function summary(t: PlannedTrip): TripSummary {
 }
 const saved = (t: PlannedTrip): SavedTrip => ({ ...summary(t), plan: planOf(t) });
 
-const ownTripRoutes =
+/** the id is random and only its maker has seen it, so a visitor can take the plan along to an account */
+const planKey = (userId: string | undefined, planId: string) =>
+  `plan:${userId ?? 'visitor'}:${planId}`;
+
+/** Planning is open to visitors of the web panel; everything that is kept needs an account. */
+const planRoute =
   ({ prisma, cache, limiter, providers }: AppDeps): FastifyPluginAsyncZod =>
   async (app) => {
-    app.addHook('preHandler', app.authenticate);
-
-    const findOwned = async (id: string, userId: string) => {
-      const trip = await prisma.plannedTrip.findFirst({ where: { id, userId } });
-      if (!trip) throw notFound('trip_not_found');
-      return trip;
-    };
+    app.addHook('preHandler', app.identify);
 
     app.post(
       '/trips/plan',
@@ -68,25 +71,49 @@ const ownTripRoutes =
         },
       },
       async (req) => {
-        const { userId } = req.auth!;
-        const hit = await limiter.hit(`plan:${userId}`, PLANS_PER_10_MIN, 600);
-        if (!hit.allowed) throw rateLimited(hit.retryAfterS);
-        const { bikeId } = req.body;
-        const [rider, bike] = await Promise.all([
-          prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { weightKg: true } }),
+        const userId = req.auth?.userId;
+        const { bikeId, modelId } = req.body;
+        if (bikeId && !userId) throw unauthorized('sign_in_for_garage');
+        const allow = async (key: string, limit: number, windowS: number) => {
+          const hit = await limiter.hit(`plan:${key}`, limit, windowS);
+          if (!hit.allowed) throw rateLimited(hit.retryAfterS);
+        };
+        if (userId) await allow(userId, PLANS_PER_10_MIN, 600);
+        else {
+          await allow(`ip:${req.visitorIp}`, VISITOR_PLANS_PER_10_MIN, 600);
+          await allow('visitors', ALL_VISITOR_PLANS_PER_H, 3600);
+        }
+        const [rider, own, model] = await Promise.all([
+          userId
+            ? prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { weightKg: true } })
+            : { weightKg: null },
           bikeId
             ? prisma.userMotorcycle.findFirst({
                 where: { id: bikeId, userId, archivedAt: null },
                 include: { model: true },
               })
             : null,
+          modelId && !bikeId ? prisma.motorcycleModel.findUnique({ where: { id: modelId } }) : null,
         ]);
-        if (bikeId && !bike) throw notFound('bike_not_found');
+        if (bikeId ? !own : modelId && !model) throw notFound('bike_not_found');
+        const bike = own ?? (model && catalogueBike(model));
         const plan = await planTrip(req.body, { prisma, providers, rider, bike });
-        await cache.set(`plan:${userId}:${plan.planId}`, JSON.stringify(plan), PLAN_TTL_S);
+        await cache.set(planKey(userId, plan.planId), JSON.stringify(plan), PLAN_TTL_S);
         return plan;
       },
     );
+  };
+
+const ownTripRoutes =
+  ({ prisma, cache, limiter, providers }: AppDeps): FastifyPluginAsyncZod =>
+  async (app) => {
+    app.addHook('preHandler', app.authenticate);
+
+    const findOwned = async (id: string, userId: string) => {
+      const trip = await prisma.plannedTrip.findFirst({ where: { id, userId } });
+      if (!trip) throw notFound('trip_not_found');
+      return trip;
+    };
 
     app.post(
       '/trips/reroute',
@@ -149,7 +176,9 @@ const ownTripRoutes =
         const existing = await prisma.plannedTrip.findUnique({ where: { id } });
         if (existing && existing.userId !== userId) throw notFound('trip_not_found');
 
-        const cached = await cache.get(`plan:${userId}:${planId}`);
+        const cached =
+          (await cache.get(planKey(userId, planId))) ??
+          (await cache.get(planKey(undefined, planId)));
         const plan = cached ? (JSON.parse(cached) as TripPlan) : null;
         if (!plan && (!existing || planOf(existing).planId !== planId))
           throw new AppError(410, 'plan_expired');
@@ -218,6 +247,7 @@ export const tripRoutes =
   (deps: AppDeps): FastifyPluginAsyncZod =>
   async (app) => {
     const { prisma } = deps;
+    await app.register(planRoute(deps));
     await app.register(ownTripRoutes(deps));
 
     const findShared = async (shareSlug: string): Promise<SharedTrip> => {

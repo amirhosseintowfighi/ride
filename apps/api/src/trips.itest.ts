@@ -306,7 +306,7 @@ describe('POST /trips/plan', () => {
     expect(
       (await plan({ departAt: new Date(Date.now() - 86_400_000).toISOString() })).json().error,
     ).toBe('depart_in_past');
-    expect((await plan({}, {} as typeof rider)).statusCode).toBe(401);
+    expect((await plan({}, { authorization: 'Bearer nonsense' })).statusCode).toBe(401);
   });
 });
 
@@ -565,9 +565,8 @@ describe('آزادراه without road data', () => {
 });
 
 describe('online place search', () => {
-  it('needs a session and answers with the provider name', async () => {
+  it('answers with the provider name', async () => {
     const url = `/geocode?q=${encodeURIComponent('رامسر')}`;
-    expect((await h.app.inject({ url })).statusCode).toBe(401);
     const r = await h.app.inject({ url, headers: rider });
     expect(r.json()).toEqual({
       provider: 'mock',

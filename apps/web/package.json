@@ -12,6 +12,8 @@
     "test:e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "@ride/bff": "workspace:*",
+    "@ride/models": "workspace:*",
     "@ride/shared": "workspace:*",
     "@ride/webmap": "workspace:*",
     "next": "^16.5.3",

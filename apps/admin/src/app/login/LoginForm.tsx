@@ -1,8 +1,9 @@
 'use client';
 
+import type { LoginState } from '@ride/bff';
 import { useActionState } from 'react';
 import { Alert, Button, Field, Input } from '@/components/ui';
-import { loginAction, type LoginState } from './actions';
+import { loginAction } from './actions';
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {

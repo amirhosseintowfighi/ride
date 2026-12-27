@@ -3,7 +3,16 @@ import { formatNumberFa } from '@ride/shared';
 const [W, H] = [600, 160];
 
 /** Height over distance. The road starts on the right, like the text around it. */
-export function ElevationChart({ distM, elevationM }: { distM: number[]; elevationM: number[] }) {
+export function ElevationChart({
+  distM,
+  elevationM,
+  marksM = [],
+}: {
+  distM: number[];
+  elevationM: number[];
+  /** where to stop for fuel */
+  marksM?: number[];
+}) {
   const total = distM.at(-1) || 1;
   const min = Math.min(...elevationM);
   const max = Math.max(...elevationM);
@@ -32,6 +41,16 @@ export function ElevationChart({ distM, elevationM }: { distM: number[]; elevati
           strokeWidth={3}
           vectorEffect="non-scaling-stroke"
         />
+        {marksM.map((m) => (
+          <path
+            key={m}
+            d={`M${(W - (m / total) * W).toFixed(1)} 0V${H}`}
+            className="stroke-go"
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
       </svg>
       <figcaption className="flex justify-between text-sm text-dust">
         <span>شروع</span>

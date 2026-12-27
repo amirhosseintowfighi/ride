@@ -420,6 +420,15 @@ Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-
 - **`BusinessDailyStat`**: views, opens, calls and directions per place and Tehran day. Totals only, like `AdCount`.
 - **Paying never changes** the facts of a place, `verified`, its stars, the difficulty of a route or the order of results.
 
+### D-059: planning without an account, and the rider's session on the web (W2)
+- **`POST /trips/plan` and `/geocode` are open to visitors.** 10 plans in 10 minutes per address, and 600 an hour for all visitors together, since a real routing service bills every call. Riders keep their own limit (30). Both numbers are guesses until there is a real key and real traffic.
+- **A visitor's plan is kept for a day under its random id**, and whoever signs in and names that id can save it. So nothing is planned twice and nothing is stored about the visitor.
+- **`modelId`**: somebody without a garage gets a fuel plan for a motorcycle from the catalogue, never calibrated, with the standard tank and no luggage.
+- **`packages/bff`** holds the session of both Next apps (tokens in httpOnly cookies, refresh, the steps of the SMS sign-in). A refresh that fails because the API is down no longer signs anybody out.
+- **The draft lives in the tab** (`sessionStorage`): it survives a reload and the way to the sign-in page, and is gone with the tab.
+- **One link for the phone and the web:** both share `/t/<slug>` of the same saved trip. **Recorded rides have no page**: a ride never leaves the phone (DATA-SAFETY), and a page would mean uploading it. That is the owner's decision.
+- **No ads** on the planner, on a trip or anywhere under `/account`. A sponsored place in the planner's search carries the mark and is not counted.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

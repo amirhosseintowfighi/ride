@@ -35,6 +35,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@ride/bff':
+        specifier: workspace:*
+        version: link:../../packages/bff
       '@ride/geo':
         specifier: workspace:*
         version: link:../../packages/geo
@@ -287,6 +290,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@ride/bff':
+        specifier: workspace:*
+        version: link:../../packages/bff
+      '@ride/models':
+        specifier: workspace:*
+        version: link:../../packages/models
       '@ride/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -321,6 +330,12 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+
+  packages/bff:
+    dependencies:
+      '@ride/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/geo:
     dependencies:

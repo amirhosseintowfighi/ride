@@ -17,7 +17,7 @@ const csp = [
 ].join('; ');
 
 const config: NextConfig = {
-  transpilePackages: ['@ride/shared', '@ride/webmap'],
+  transpilePackages: ['@ride/bff', '@ride/models', '@ride/shared', '@ride/webmap'],
   poweredByHeader: false,
   headers: async () => [
     {

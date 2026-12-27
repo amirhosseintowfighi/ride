@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   // workspace packages ship TypeScript source
-  transpilePackages: ['@ride/shared', '@ride/geo', '@ride/webmap'],
+  transpilePackages: ['@ride/bff', '@ride/shared', '@ride/geo', '@ride/webmap'],
   // no telemetry/network calls needed at runtime; fonts are bundled locally
   poweredByHeader: false,
   // place photos go through a Server Action; the API caps uploads at 10 MB (PHOTO_MAX_BYTES)

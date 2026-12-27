@@ -25,7 +25,8 @@ export const metadata: Metadata = {
 const NAV = [
   ['/map', 'نقشه'],
   ['/routes', 'مسیرها'],
-  ['/search', 'جست‌وجو'],
+  ['/plan', 'سفر تازه'],
+  ['/account', 'حساب من'],
 ] as const;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           رفتن به متن صفحه
         </a>
         <header className="border-b-4 border-line bg-sign text-white">
-          <div className="mx-auto flex max-w-5xl items-center gap-2 px-4">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center px-4">
             <Link href="/" className="me-auto py-3 text-2xl font-extrabold">
               رکاب
             </Link>
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className="flex min-h-12 items-center rounded px-3 font-medium hover:bg-sign-deep"
+                  className="flex min-h-12 items-center rounded px-2 font-medium hover:bg-sign-deep sm:px-3"
                 >
                   {label}
                 </Link>

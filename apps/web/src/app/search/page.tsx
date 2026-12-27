@@ -1,4 +1,4 @@
-import type { SearchAnswer } from '@ride/shared';
+import { SETTLEMENT_FA, type SearchAnswer } from '@ride/shared';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -13,8 +13,6 @@ export const metadata: Metadata = {
   title: 'جست‌وجو',
   robots: { index: false }, // endless addresses with nothing of their own
 };
-
-const SETTLEMENT_FA = { city: 'شهر', town: 'شهر کوچک', village: 'روستا', hamlet: 'آبادی' };
 
 export default async function SearchPage({
   searchParams,

@@ -52,7 +52,7 @@ export const accountRoutes =
       if (!body.success)
         return reply.code(400).send(phonePage('شماره موبایل معتبر نیست. مثلاً ۰۹۱۲۱۲۳۴۵۶۷'));
       try {
-        await auth.requestOtp(body.data.phone, req.ip);
+        await auth.requestOtp(body.data.phone, req.visitorIp);
         return codePage(body.data.phone);
       } catch (e) {
         if (!(e instanceof AppError)) throw e;
@@ -68,7 +68,7 @@ export const accountRoutes =
         return reply.code(400).send(codePage(phone.data.phone, MESSAGE_FA.invalid_code));
       const { phone: phoneE164, code } = body.data;
       try {
-        await auth.checkCode(phoneE164, code, req.ip);
+        await auth.checkCode(phoneE164, code, req.visitorIp);
         const user = await prisma.user.findUnique({ where: { phoneE164 }, select: { id: true } });
         const result = user ? await deleteAccount(prisma, user.id) : 'none';
         if (result === 'none') await prisma.otpChallenge.deleteMany({ where: { phoneE164 } });

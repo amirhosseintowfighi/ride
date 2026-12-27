@@ -1,7 +1,27 @@
 import { isCalibrated, type CalibrationUse, type FuelBike } from '@ride/models';
 import type { MotorcycleModel, UserMotorcycle } from '../generated/prisma/client';
 
-export type BikeRow = UserMotorcycle & { model: MotorcycleModel };
+export type BikeRow = Pick<
+  UserMotorcycle,
+  | 'overrides'
+  | 'luggageKg'
+  | 'calibrationFactor'
+  | 'calibrationSpread'
+  | 'calibrationN'
+  | 'calibrationKm'
+> & { id: string | null; model: MotorcycleModel };
+
+/** A motorcycle as the catalogue has it, for a plan of somebody who has none in a garage here. */
+export const catalogueBike = (model: MotorcycleModel): BikeRow => ({
+  id: null,
+  model,
+  overrides: {},
+  luggageKg: 0,
+  calibrationFactor: 1,
+  calibrationSpread: null,
+  calibrationN: 0,
+  calibrationKm: 0,
+});
 
 /** a bigger tank than the catalogue says; null = the standard one */
 export function tankOverride(overrides: unknown): number | null {
@@ -25,7 +45,9 @@ export function fuelBike({ model: m, overrides }: BikeRow): FuelBike {
   };
 }
 
-export const calibrationOf = (b: UserMotorcycle): CalibrationUse => ({
+export const calibrationOf = (
+  b: Pick<BikeRow, 'calibrationFactor' | 'calibrationSpread' | 'calibrationN' | 'calibrationKm'>,
+): CalibrationUse => ({
   factor: b.calibrationFactor,
   spread: b.calibrationSpread,
   calibrated: isCalibrated(b.calibrationN, b.calibrationKm),
