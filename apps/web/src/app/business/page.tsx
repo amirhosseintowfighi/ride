@@ -52,6 +52,13 @@ export default async function BusinessPage() {
           </ul>
         </section>
       )}
+      {b.status === 'approved' && b.places.length > 0 && (
+        <p>
+          <Link href="/business/sponsorship" className="text-go underline">
+            نشان سپانسری و کمپین‌ها
+          </Link>
+        </p>
+      )}
       {mayAsk(b) && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Link href="/business/claim" className={button.main}>

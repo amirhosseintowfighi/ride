@@ -55,6 +55,7 @@ export default async function AnalyticsPage({
       ? [
           { href: '/businesses', label: 'کسب‌وکار', n: a.waiting.businesses },
           { href: '/claims', label: 'درخواست مکان', n: a.waiting.claims },
+          { href: '/campaigns', label: 'کمپین', n: a.waiting.campaigns },
         ]
       : []),
   ];

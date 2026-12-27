@@ -15,6 +15,8 @@ For the store's data form and the privacy policy. It describes the code as it is
 | Days on which the app was used, routes taken into the planner | Counts for us | No position |
 | Totals of a ride: day, distance, moving time | Counts for us | Only after a yes; off deletes them |
 | A business on the web: name, contact number, evidence and photos of papers | Check who owns a place | Only staff see them. Photos of papers are deleted with the decision. What is approved about the place is public |
+| Numbers of a managed place | The owner sees what the page brings | Four totals per place and day: mark shown, opened, called, way there. No rider, no address, no time of day |
+| Payments of a business | Books | Place, days, price, receipt number. No card number ever reaches us. Kept after the account is deleted, without the business |
 | IP address | Limits on sign-in, audit log of staff | |
 
 ## Only on the phone
@@ -31,6 +33,7 @@ In the app (profile, «حذف حساب») or at `/account/delete` on the API, wi
 - An ad network gets the name of the page type (such as `route_detail`) from **our server**, and nothing else: no position, account, IP address or device.
 - A tap opens the advertiser's site in the browser. From there on that site sees what any site sees.
 - Views and taps are totals per day. To count a rider once a minute, their account id is kept in memory for 60 seconds, next to the id of the ad.
+- The app reports opening or calling a place only when it is sponsored; for other places the server isn't told.
 - Sponsored places are fetched as one list for the whole country, not by area.
 
 ## Privacy review of an ad network

@@ -16,6 +16,7 @@ import {
   MockNotificationProvider,
   type NotificationProvider,
 } from './notification';
+import { MockPaymentProvider, NoPaymentProvider, type PaymentProvider } from './payment';
 import {
   MockRoadAttributesProvider,
   PostgisOsmRoadAttributesProvider,
@@ -36,6 +37,7 @@ export interface Providers {
   weather: WeatherProvider;
   notification: NotificationProvider;
   ads: AdsProvider;
+  payment: PaymentProvider;
   storage: StorageProvider;
 }
 
@@ -89,6 +91,8 @@ export function createProviders(
             config.KAVENEGAR_API_KEY,
             config.KAVENEGAR_OTP_TEMPLATE,
           ),
+    payment:
+      config.PAYMENT_PROVIDER === 'mock' ? new MockPaymentProvider() : new NoPaymentProvider(),
     ads: config.ADS_PROVIDER === 'mock' ? new MockAdsProvider() : new NoAdsProvider(),
   };
 }

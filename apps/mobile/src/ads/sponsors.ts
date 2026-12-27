@@ -1,7 +1,13 @@
-import { sponsoredPlaceSchema, tehranDay, type AdEvent, type SponsoredPlace } from '@ride/shared';
+import {
+  pickSponsored,
+  sponsoredPlaceSchema,
+  tehranDay,
+  type AdEvent,
+  type SponsoredPlace,
+} from '@ride/shared';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { File, Paths } from 'expo-file-system';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { z } from 'zod';
 import type { Api } from '../api/endpoints';
 import { getAppDeps, useApi } from '../AppContext';
@@ -55,13 +61,30 @@ export function useSponsors() {
   const { data } = useQuery({ ...sponsorsQuery(api, sponsors), enabled: online });
   const [kept] = useState(() => sponsors.load());
   const today = tehranDay(Date.now());
+  const list = data ?? kept;
   const labels = useMemo(
-    () => new Map((data ?? kept).filter((s) => s.endsOn >= today).map((s) => [s.placeId, s.label])),
-    [data, kept, today],
+    () => new Map(list.filter((s) => s.endsOn >= today).map((s) => [s.placeId, s.label])),
+    [list, today],
   );
+  const max = list[0]?.maxPerAnswer ?? 0;
   return {
+    /** the marks in one list; the sponsored places over the cap are ordinary results */
+    labelsIn: useCallback(
+      (ids: string[]) => {
+        const shown = pickSponsored(
+          ids.filter((id) => labels.has(id)),
+          max,
+          today,
+        );
+        return new Map([...shown].map((id) => [id, labels.get(id)!]));
+      },
+      [labels, max, today],
+    ),
     labelOf: (placeId: string) => labels.get(placeId) ?? null,
     /** only a count; without a connection it is lost, not kept */
+    called: (placeId: string) => {
+      if (online) void api.placeCalled(placeId).catch(() => {});
+    },
     seen: (event: AdEvent, ids: string[]) => {
       if (online) void api.sponsoredEvent(event, ids).catch(() => {});
     },

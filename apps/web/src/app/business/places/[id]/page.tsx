@@ -1,4 +1,4 @@
-import { formatJalaliDate, type BusinessReviews, type Place } from '@ride/shared';
+import { formatJalaliDate, type BusinessReviews, type Place, type PlaceStats } from '@ride/shared';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Page, Stars } from '@/components/ui';
@@ -6,6 +6,7 @@ import { getBasemaps, getCategories } from '@/lib/api';
 import { session } from '@/lib/session';
 import { PlaceForm, ReplyForm } from '../../forms';
 import { getMyBusiness } from '../../mine';
+import { Stats } from './Stats';
 
 export default async function MyPlacePage({ params }: { params: Promise<{ id: string }> }) {
   const id = encodeURIComponent((await params).id);
@@ -13,10 +14,11 @@ export default async function MyPlacePage({ params }: { params: Promise<{ id: st
   const b = await getMyBusiness(here);
   if (b?.status !== 'approved') redirect('/business');
   if (!b.places.some((p) => p.id === id)) notFound();
-  const [place, reviews, categories, basemaps] = await Promise.all([
+  const [place, reviews, stats, categories, basemaps] = await Promise.all([
     // not the copy of the public page, which may be five minutes old
     session.apiForRender<Place>(`/places/${id}`, here),
     session.apiForRender<BusinessReviews>(`/business/places/${id}/reviews`, here),
+    session.apiForRender<PlaceStats>(`/business/places/${id}/stats`, here),
     getCategories(),
     getBasemaps(),
   ]);
@@ -26,6 +28,12 @@ export default async function MyPlacePage({ params }: { params: Promise<{ id: st
       <p>
         <Link href={`/places/${id}`} prefetch={false} className="text-go underline">
           صفحه‌ای که همه می‌بینند
+        </Link>
+      </p>
+      <Stats stats={stats} />
+      <p>
+        <Link href={`/business/sponsorship/new?place=${id}`} className="text-go underline">
+          خرید نشان سپانسری
         </Link>
       </p>
       <section aria-labelledby="reviews" className="space-y-3">

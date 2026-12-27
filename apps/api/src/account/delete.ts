@@ -50,9 +50,20 @@ export async function deleteAccount(
         OR ("entityType" = 'HazardReport' AND before->>'reporterId' = ${userId})
         OR ("entityType" = 'BusinessAccount' AND "entityId" IN
           (SELECT "businessId"::text FROM "BusinessMember" WHERE "userId" = ${userId}::uuid))
-        OR ("entityType" IN ('PlaceClaim', 'ReviewReply') AND before->>'businessId' IN
+        OR ("entityType" IN ('PlaceClaim', 'ReviewReply', 'SponsorshipCampaign') AND before->>'businessId' IN
           (SELECT "businessId"::text FROM "BusinessMember" WHERE "userId" = ${userId}::uuid))`;
     // one owner per business today, so it closes with the account; its places stay, without an owner
+    const bought = { business: { members: { some: { userId } } } };
+    await tx.sponsorshipCampaign.deleteMany({ where: { ...bought, status: 'draft' } });
+    // what was paid, when and for which place stays for the books, without who it was
+    await tx.sponsorshipCampaign.updateMany({
+      where: { ...bought, status: { in: ['pending_review', 'active', 'paused'] } },
+      data: { status: 'ended' },
+    });
+    await tx.sponsorshipCampaign.updateMany({
+      where: bought,
+      data: { label: '', reason: null },
+    });
     await tx.businessAccount.deleteMany({ where: { members: { some: { userId } } } });
     await tx.otpChallenge.deleteMany({ where: { phoneE164: user.phoneE164 } });
     // everything else hangs on this row and goes with it (ON DELETE CASCADE)

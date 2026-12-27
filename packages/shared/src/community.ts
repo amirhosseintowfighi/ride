@@ -160,6 +160,7 @@ export const analyticsSchema = z.object({
     businesses: z.number(),
     claims: z.number(),
     replies: z.number(),
+    campaigns: z.number(),
   }),
 });
 export type Analytics = z.infer<typeof analyticsSchema>;

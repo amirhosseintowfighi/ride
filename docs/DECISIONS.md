@@ -429,7 +429,7 @@ Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-
 - **One link for the phone and the web:** both share `/t/<slug>` of the same saved trip. **Recorded rides have no page**: a ride never leaves the phone (DATA-SAFETY), and a page would mean uploading it. That is the owner's decision.
 - **No ads** on the planner, on a trip or anywhere under `/account`. A sponsored place in the planner's search carries the mark and is not counted.
 
-### D-060 · W3 details: businesses and their places (adds to D-058)
+### D-060: W3 details: businesses and their places (adds to D-058)
 - **An owner fills in the whole form, staff see old beside new.** A change to a place is a claim of the kind `edit` and waits like the others. Until it is approved the public page keeps the old facts.
 - **An owner can prepare claims while the account waits**, but a claim can't be approved before the account is. A rejected account can be corrected and sent again; an approved name can't be changed from the panel.
 - **A decision counts for what was on the screen.** A photo added meanwhile changes the version, and staff have to look again.
@@ -442,6 +442,21 @@ Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-
 - **Deleting the owner's account deletes the business**, its claims and answers, and the files. Its places stay, without an owner. W4 adds what has to be kept about payments.
 - **Editors decide about businesses and claims, moderators about answers.**
 
+### D-061: W4 details: sponsorship campaigns (adds to D-058)
+- **What is sold is the mark, for some days, on one place.** One mark per place at a time. The price and the days are those of the moment the draft was made; a package that is no longer sold can't be paid.
+- **A hospital can't be sponsored**, and neither can a place of a business that is not approved. If staff suspend the business, its marks are gone at once and the days go on running.
+- **No day is lost to us:** a campaign that waited for the review starts on the day of the approval, and the days of a pause are added at the end.
+- **"Ended" is worked out from the last day**, so no job at midnight can fail.
+- **Cap per answer (3):** the places take turns by day, by a hash of day and id, the same on the server and on the phone. Those over the cap are ordinary results in the same position. The page of a place always carries its mark.
+- **Cap per region (20):** counted for the days asked for, before the payment and again at the approval. A region is a row of `Province`; everything outside the regions we have loaded counts as one. Both numbers are guesses, and staff change them in the admin.
+- **The provider is asked while the campaign is locked**, and a payment for something already paid is not verified, so nobody pays twice. A payment that came through always leads to the review, even if the region has filled up meanwhile: staff then decide.
+- **What happens to the money of a rejected or stopped campaign is open.** It has to be decided with the real provider. Today no real money can come in.
+- **Payments of the mock are never added to the revenue**; the admin shows them apart, as not real.
+- **What the owner sees:** marks shown, page opened, call and way there, per day, for places that have an owner. The web counts always. The app counts only sponsored places, because telling the server about every place a rider opens would give away where they are heading.
+- **The mark set by hand in the admin stays**, as a campaign without a business and a price. It obeys the same caps.
+- **Editors only** see campaigns, packages and revenue; moderators don't.
+- **Deleting the owner's account** ends the campaigns, deletes the drafts, and keeps place, days, price and payment without business and text.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
@@ -451,6 +466,7 @@ Don't ship any of these by accident:
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
 - [ ] A real routing key (Neshan, M4b): until then routes are mock lines and say so. Its terms allow what the app does.
 - [ ] An ad network is chosen and has passed the privacy review in `docs/DATA-SAFETY.md`, or `ADS_PROVIDER=none` (only ads sold directly). The boot guard refuses `mock`.
+- [ ] `PAYMENT_PROVIDER=none` until a real provider is built. The boot guard refuses `mock`.
 - [ ] The store entry says that the app contains ads, and its data form matches `docs/DATA-SAFETY.md`.
 - [ ] A privacy policy that names position, contacts for SOS, the microphone, the optional ride totals and the ads.
 - [x] A rider can delete their account and data (D-057).

@@ -4,6 +4,7 @@ import { registerAuditMiddleware } from '../../plugins/audit';
 import type { AppDeps } from '../../deps';
 import { adminAdsRoutes } from './ads';
 import { adminBusinessRoutes } from './business';
+import { adminSponsorshipRoutes } from './sponsorship';
 import { adminCatalogRoutes } from './catalog';
 import { adminCommunityRoutes } from './community';
 import { adminCuratedRoutes } from './curated';
@@ -22,4 +23,5 @@ export const adminRoutes =
     await app.register(adminCommunityRoutes(deps));
     await app.register(adminAdsRoutes(deps));
     await app.register(adminBusinessRoutes(deps));
+    await app.register(adminSponsorshipRoutes(deps));
   };

@@ -157,7 +157,12 @@ describe('ad slots', () => {
 });
 
 describe('sponsored places kept on the phone', () => {
-  const mark = (endsOn: string): SponsoredPlace => ({ placeId: ROUTE_ID, label: 'x', endsOn });
+  const mark = (endsOn: string): SponsoredPlace => ({
+    placeId: ROUTE_ID,
+    label: 'x',
+    endsOn,
+    maxPerAnswer: 3,
+  });
 
   it('are fetched when online and kept for the road', async () => {
     const sponsors = memorySponsors();

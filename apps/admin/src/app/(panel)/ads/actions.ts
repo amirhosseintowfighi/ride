@@ -28,6 +28,8 @@ const FIELD_FA: Record<string, string> = {
 const ERRORS_FA: Record<string, string> = {
   insufficient_role: 'دسترسی این کار را نداری.',
   emergency_place: 'بیمارستان سپانسری نمی‌شود.',
+  already_sponsored: 'این مکان در این روزها کمپین خریده‌شده دارد.',
+  region_full: 'سقف کمپین‌های این منطقه پر است.',
   not_found: 'پیدا نشد. شاید کسی آن را حذف کرده.',
 };
 

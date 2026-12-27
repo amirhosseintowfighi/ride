@@ -296,10 +296,11 @@ export async function replyQueue(
 }
 
 export const waitingForStaff = async (db: Db) => {
-  const [businesses, claims, replies] = await Promise.all([
+  const [businesses, claims, replies, campaigns] = await Promise.all([
     db.businessAccount.count({ where: { status: 'pending' } }),
     db.placeClaim.count({ where: { status: 'pending' } }),
     db.reviewReply.count({ where: { moderation: 'pending', review: { moderation: 'approved' } } }),
+    db.sponsorshipCampaign.count({ where: { status: 'pending_review' } }),
   ]);
-  return { businesses, claims, replies };
+  return { businesses, claims, replies, campaigns };
 };

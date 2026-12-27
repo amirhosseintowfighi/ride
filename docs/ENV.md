@@ -19,6 +19,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `WEATHER_PROVIDER` | `mock` | api | `mock` \| `open-meteo`. **Free tier: non-commercial only (pre-launch blocker)** |
 | `NOTIFICATION_PROVIDER` | `mock` | api | `mock` \| `kavenegar` (M1) — `kavenegar` requires `KAVENEGAR_API_KEY` |
 | `ADS_PROVIDER` | `mock` | api | `mock` (sample ads that say so; refused in production) \| `none` (only ads sold directly). A real network comes after the privacy review (D-056) |
+| `PAYMENT_PROVIDER` | `mock` | api | `mock` (a page that says no money moves; refused in production) \| `none` (nothing can be bought). Zarinpal comes later (D-061) |
 | `STORAGE_PROVIDER` | `local` | api | `local` \| `s3` (versitygw in dev, ArvanCloud in production; run `pnpm --filter @ride/api storage:init` once) |
 | `MOCK_WEATHER_SCENARIO` | `fair` | api | `fair` \| `windy` \| `storm` — demo the weather alert UI |
 | `LOCAL_STORAGE_DIR` | `storage` | api | relative to `apps/api` |

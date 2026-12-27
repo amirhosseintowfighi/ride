@@ -103,7 +103,11 @@ export default async function AdsPage() {
           <Link href="/places" className="text-orange-800 hover:underline">
             مکان
           </Link>{' '}
-          تنظیم می‌شود. «دیده شد» یعنی در نتیجه‌ی جست‌وجو، «باز شد» یعنی کارتش.
+          تنظیم می‌شود. آن‌ها که کسب‌وکارها خریده‌اند در{' '}
+          <Link href="/campaigns" className="text-orange-800 hover:underline">
+            کمپین‌ها
+          </Link>{' '}
+          هستند. «دیده شد» یعنی در نتیجه‌ی جست‌وجو، «باز شد» یعنی کارتش.
         </p>
         {o.places.length === 0 && <p className="text-sm text-zinc-500">هیچ مکانی سپانسری نیست.</p>}
         <ul className="space-y-2">

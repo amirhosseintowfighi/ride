@@ -15,5 +15,6 @@ export * from './ads';
 export * from './web';
 export * from './business';
 export * from './hours';
+export * from './sponsorship';
 export * from './format';
 export * from './svgPath';

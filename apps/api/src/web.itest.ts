@@ -39,8 +39,8 @@ async function addPlace(name: string, over: { categoryKey?: string; verified?: b
 }
 const sponsor = (placeId: string, label = 'تعمیر در راه') => {
   const day = new Date(tehranDay(Date.now()));
-  return h.deps.prisma.sponsoredPlace.create({
-    data: { placeId, label, startsOn: day, endsOn: day },
+  return h.deps.prisma.sponsorshipCampaign.create({
+    data: { placeId, placeName: '', status: 'active', days: 1, label, startsOn: day, endsOn: day },
   });
 };
 const search = async (q: string) =>

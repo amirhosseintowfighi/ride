@@ -111,6 +111,8 @@ export const placeSchema = z.object({
   rating: ratingSchema,
   /** paid; always shown with its marker, and never a reason to rank higher */
   sponsored: sponsoredMarkSchema.nullable(),
+  /** an owner looks after it, so its calls are counted for them */
+  managed: z.boolean().default(false),
 });
 export type Place = z.infer<typeof placeSchema>;
 

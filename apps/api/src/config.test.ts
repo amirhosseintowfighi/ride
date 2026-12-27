@@ -13,6 +13,7 @@ const realProviders = {
   NESHAN_API_KEY: 'k',
   KAVENEGAR_API_KEY: 'k',
   ADS_PROVIDER: 'none',
+  PAYMENT_PROVIDER: 'none',
   JWT_SECRET: 'prod_secret_value_aaaaaaaaaaaaaaaaaaaaaa',
   OTP_PEPPER: 'prod_pepper_value_bbbbbbbbbbbbbbbbbbbbbb',
 };
@@ -33,6 +34,7 @@ describe('production boot guard (D-022)', () => {
     'WEATHER_PROVIDER',
     'NOTIFICATION_PROVIDER',
     'ADS_PROVIDER',
+    'PAYMENT_PROVIDER',
   ])('refuses %s=mock in production', (key) => {
     expect(() =>
       loadConfig({ ...TEST_ENV, NODE_ENV: 'production', ...realProviders, [key]: 'mock' }),

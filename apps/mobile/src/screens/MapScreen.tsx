@@ -364,7 +364,7 @@ function PlaceCard({
   const router = useRouter();
   const place = hit.kind === 'place' ? hit.place : null;
   const phone = place?.phone;
-  const { labelOf, seen } = useSponsors();
+  const { labelOf, seen, called } = useSponsors();
   const sponsored = place && labelOf(place.id);
   const paidId = sponsored ? place.id : null;
   const opened = useEffectEvent((id: string) => seen('click', [id]));
@@ -403,7 +403,10 @@ function PlaceCard({
       {phone && (
         <BigButton
           label="تماس"
-          onPress={() => void Linking.openURL(`tel:${phone}`)}
+          onPress={() => {
+            if (paidId) called(paidId);
+            void Linking.openURL(`tel:${phone}`);
+          }}
           testID="call-place"
         />
       )}

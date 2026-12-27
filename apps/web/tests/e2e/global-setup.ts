@@ -14,6 +14,7 @@ export default function globalSetup() {
   for (const [key, role] of [
     ['E2E_EDITOR_PHONE', 'editor'],
     ['E2E_BOSS_PHONE', 'superadmin'],
+    ['E2E_BOSS_PHONE2', 'superadmin'],
   ] as const) {
     const phone = `0999${String(randomInt(0, 1e7)).padStart(7, '0')}`;
     api('user:role', phone, role);

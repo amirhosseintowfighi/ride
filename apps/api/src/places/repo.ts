@@ -5,7 +5,7 @@ import type {
   Place,
   UpdatePlaceBody,
 } from '@ride/shared';
-import { liveSponsors } from '../ads/repo';
+import { marksFor } from '../ads/repo';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import { ratings } from '../reviews/repo';
 
@@ -95,13 +95,13 @@ async function load(db: Db, where: Prisma.PlaceWhereInput, ids?: string[]) {
 
 /** Rider view: approved photos only; the tested note is NEVER included. */
 export async function publicPlaces(db: Db, ids: string[]): Promise<Place[]> {
-  const [rated, sponsored] = await Promise.all([ratings(db, 'places', ids), liveSponsors(db, ids)]);
-  const marks = new Map(sponsored.map(({ placeId, ...mark }) => [placeId, mark]));
+  const [rated, marks] = await Promise.all([ratings(db, 'places', ids), marksFor(db, ids)]);
   return (await load(db, { id: { in: ids } }, ids)).map(({ r, c }) => ({
     ...base(r, c),
     photos: r.photos.filter((p) => p.moderation === 'approved').map(publicPhoto),
     rating: rated.get(r.id) ?? null,
     sponsored: marks.get(r.id) ?? null,
+    managed: r.businessId !== null,
   }));
 }
 

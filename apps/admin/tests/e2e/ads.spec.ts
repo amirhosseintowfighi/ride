@@ -80,7 +80,9 @@ test('a place is sponsored with a label and dates, and set free again', async ({
   await expect(panel).toContainText('در حال نمایش');
   const live = async () =>
     (await page.request.get(`${API_URL}/sponsored-places`, { headers: rider })).json();
-  expect(await live()).toContainEqual({ placeId: id, label: 'صبحانه از ۶ صبح', endsOn: today });
+  expect(await live()).toContainEqual(
+    expect.objectContaining({ placeId: id, label: 'صبحانه از ۶ صبح', endsOn: today }),
+  );
   await page.getByRole('link', { name: 'تبلیغ‌ها' }).click();
   await expect(page.getByTestId(`sponsored-${id}`)).toContainText('صبحانه از ۶ صبح');
   await page.goBack();
