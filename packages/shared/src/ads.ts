@@ -48,6 +48,9 @@ export const adEventBodySchema = z.object({ id: z.string().max(80), event: adEve
 
 // ───────── sponsored places ─────────
 
+/** Never sponsored: who looks for these is not shopping. */
+export const EMERGENCY_CATEGORIES = ['hospital'];
+
 export const sponsorshipBodySchema = z
   .object({ label: z.string().trim().min(1).max(60), ...period })
   .refine(inOrder, orderIssue);

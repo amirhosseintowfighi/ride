@@ -1,5 +1,6 @@
 import {
   AD_SLOTS,
+  EMERGENCY_CATEGORIES,
   type Ad,
   type AdBody,
   type AdEvent,
@@ -39,8 +40,9 @@ export async function directAd(db: Db, slot: AdSlot): Promise<Ad | null> {
 /** Sponsored today, all of them or among `ids`. */
 export const liveSponsors = (db: Db, ids?: string[]) =>
   db.$queryRaw<SponsoredPlace[]>`
-    SELECT "placeId"::text, label, "endsOn"::text FROM "SponsoredPlace"
-    WHERE ${LIVE} ${ids ? Prisma.sql`AND "placeId" = ANY(${ids}::uuid[])` : Prisma.empty}
+    SELECT "placeId"::text, label, "endsOn"::text
+    FROM "SponsoredPlace" s JOIN "Place" p ON p.id = s."placeId"
+    WHERE ${LIVE} AND p."categoryKey" <> ALL(${EMERGENCY_CATEGORIES}::text[]) ${ids ? Prisma.sql`AND "placeId" = ANY(${ids}::uuid[])` : Prisma.empty}
     ORDER BY "placeId"`;
 
 export async function count(db: Db, slot: string, refs: string[], event: AdEvent) {

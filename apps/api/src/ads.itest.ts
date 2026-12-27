@@ -37,9 +37,9 @@ async function newAd(over: object = {}) {
   ads.push(r.json().id);
   return r.json().id as string;
 }
-async function newPlace(name = 'رستوران آزمون') {
+async function newPlace(name = 'رستوران آزمون', categoryKey = 'fuel') {
   const r = await call('POST', '/admin/places', editor, {
-    categoryKey: 'fuel',
+    categoryKey,
     name,
     lat: 31.5,
     lon: 56.5,
@@ -214,6 +214,9 @@ describe('sponsored places', () => {
     expect((await sponsor(id, { startsOn: day(4) })).statusCode).toBe(400);
     expect((await sponsor(id, {}, moderator)).statusCode).toBe(403);
     expect((await sponsor(randomUUID())).statusCode).toBe(404);
+    // someone who is hurt looks for a hospital, not for an offer
+    const hospital = await newPlace('بیمارستان آزمون', 'hospital');
+    expect((await sponsor(hospital)).json()).toMatchObject({ error: 'emergency_place' });
     await sponsor(id);
     const row = await h.deps.prisma.auditLog.findFirst({
       where: { entityId: id, action: 'sponsorship.set' },

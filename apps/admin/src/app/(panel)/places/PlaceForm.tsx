@@ -38,7 +38,6 @@ export function PlaceForm({ place, categories, action, deleteAction, readOnly }:
     testedNote: str(v ? v.testedNote : place?.testedNote),
     fuelTypes: (v ? v.fuelTypes : place?.fuelTypes) ?? [],
     verified: v ? v.verified : (place?.verified ?? false),
-    premium: v ? v.premium : (place?.premium ?? false),
   };
 
   return (
@@ -132,17 +131,13 @@ export function PlaceForm({ place, categories, action, deleteAction, readOnly }:
               ))}
             </div>
           </fieldset>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-sm md:col-span-2">
             <input type="checkbox" name="verified" defaultChecked={d.verified} />
-            اطلاعات را بررسی کرده‌ایم (تأییدشده)
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="premium" defaultChecked={d.premium} />
-            پیشنهاد ویژه‌ی رکاب
+            خودمان آنجا بوده‌ایم و اطلاعات درست است (نشان «تأییدشده»)
           </label>
           <div className="md:col-span-2">
             <Field
-              label="یادداشت تجربه‌ی خودمان (داخلی؛ برای پیشنهاد ویژه لازم است)"
+              label="یادداشت تجربه‌ی خودمان (داخلی؛ برای نشان «تأییدشده» لازم است)"
               htmlFor="testedNote"
               error={err('testedNote')}
               hint="به موتورسوارها نشان داده نمی‌شود"

@@ -1,5 +1,5 @@
 import type { Analytics } from '@ride/shared';
-import { formatJalaliDate, formatNumberFa } from '@ride/shared';
+import { AD_SLOTS_FA, formatJalaliDate, formatNumberFa } from '@ride/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { apiForRender } from '@/lib/session';
@@ -16,7 +16,7 @@ const Card = ({ title, note, children }: { title: string; note?: string; childre
   </section>
 );
 
-/** A row of a ranking or a funnel: name, bar, number. */
+/** A row of a ranking: name, bar, number. */
 const Row = ({ name, n, of }: { name: ReactNode; n: number; of: number }) => (
   <li className="grid grid-cols-[10rem_1fr_3rem] items-center gap-3 text-sm">
     <span>{name}</span>
@@ -119,28 +119,38 @@ export default async function AnalyticsPage({
           )}
         </Card>
 
-        <Card title="از پیشنهاد تا اشتراک" note="تعداد نفرها، نه دفعه‌ها">
-          {a.funnel.test && (
-            <p className="mb-3 text-sm text-amber-700">
-              پرداخت آزمایشی: پولی جابه‌جا نمی‌شود و این عددها فروش نیست.
-            </p>
-          )}
-          <ol className="space-y-2">
-            {(
-              [
-                ['پیشنهاد را دید', a.funnel.offered],
-                ['پرداخت را شروع کرد', a.funnel.checkout],
-                ['پرداخت شد', a.funnel.paid],
-              ] as const
-            ).map(([name, n]) => (
-              <Row
-                key={name}
-                name={name}
-                n={n}
-                of={Math.max(a.funnel.offered, a.funnel.checkout, 1)}
-              />
-            ))}
-          </ol>
+        <Card
+          title="تبلیغ‌ها"
+          note="هر بار دیده شدن، نه هر نفر. ثبت نمی‌شود چه کسی دیده؛ برای همین عددها تقریبی‌اند."
+        >
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-zinc-500">
+                {['جا', 'دیده شد', 'باز شد'].map((h) => (
+                  <th key={h} scope="col" className="py-1 text-start font-normal">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ...a.ads.slots.map((s) => ({ ...s, name: AD_SLOTS_FA[s.slot] })),
+                { ...a.ads.places, slot: 'places', name: 'مکان‌های سپانسری' },
+              ].map((s) => (
+                <tr key={s.slot} className="border-t border-zinc-100" data-testid={`ads-${s.slot}`}>
+                  <td className="py-1">{s.name}</td>
+                  <td>{fa(s.views)}</td>
+                  <td>{fa(s.clicks)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-3 text-sm">
+            <Link href="/ads" className="text-orange-800 hover:underline">
+              جزئیات هر تبلیغ
+            </Link>
+          </p>
         </Card>
       </div>
 

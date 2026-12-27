@@ -4,6 +4,7 @@ import {
   adPlacementBodySchema,
   adsOverviewSchema,
   adSlotSchema,
+  EMERGENCY_CATEGORIES,
   sponsorshipBodySchema,
 } from '@ride/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import { adData, adminAd, adsOverview, days, isoDay } from '../../ads/repo';
 import type { AppDeps } from '../../deps';
 import type { Prisma } from '../../generated/prisma/client';
-import { notFound } from '../../lib/errors';
+import { AppError, notFound } from '../../lib/errors';
 import { audited } from '../../plugins/audit';
 import { requirePermission } from '../../plugins/auth';
 
@@ -133,7 +134,10 @@ export const adminAdsRoutes =
       async (req) =>
         audited(req, prisma, async (tx) => {
           const placeId = req.params.id;
-          if (!(await tx.place.count({ where: { id: placeId } }))) throw notFound();
+          const place = await tx.place.findUnique({ where: { id: placeId } });
+          if (!place) throw notFound();
+          if (EMERGENCY_CATEGORIES.includes(place.categoryKey))
+            throw new AppError(400, 'emergency_place');
           const before = await tx.sponsoredPlace.findUnique({ where: { placeId } });
           const data = { label: req.body.label, ...days(req.body) };
           const row = await tx.sponsoredPlace.upsert({

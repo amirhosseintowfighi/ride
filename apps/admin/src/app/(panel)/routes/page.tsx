@@ -44,7 +44,6 @@ export default async function RoutesPage() {
                   <Link href={`/routes/${r.id}`} className="text-orange-800 hover:underline">
                     {r.title}
                   </Link>
-                  {r.premium && ' · ویژه'}
                 </td>
                 <td className="p-2">{STATUS_FA[r.status]}</td>
                 <td className="p-2">{SOURCE_FA[r.source]}</td>

@@ -27,7 +27,8 @@ test.describe.serial('places, photos and moderation', () => {
 
     await expect(page.getByLabel('بنزین سوپر')).toBeChecked();
     await page.getByLabel('تلفن').fill('۰۱۳۴۴۷۵۷۰۰۰');
-    await page.getByLabel('اطلاعات را بررسی کرده‌ایم (تأییدشده)').check();
+    await page.getByLabel(/نشان «تأییدشده»\)$/).check();
+    await page.getByLabel(/یادداشت تجربه‌ی خودمان/).fill('آزمون E2E');
     await page.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click();
     await expect(page.getByText('ذخیره شد.')).toBeVisible();
 
@@ -90,16 +91,16 @@ test.describe.serial('places, photos and moderation', () => {
   });
 });
 
-test('premium needs a tested note; categories can be added and removed', async ({ page }) => {
+test('verified needs a tested note; categories can be added and removed', async ({ page }) => {
   await login(page, process.env.E2E_PLACES_EDITOR2_PHONE!);
   await expect(page.getByTestId('whoami')).toBeVisible();
-  const id = await createPlace(page, `ویژه‌ی E2E ${Date.now()}`);
+  const id = await createPlace(page, `تأییدی E2E ${Date.now()}`);
 
-  await page.getByLabel('پیشنهاد ویژه‌ی رکاب').check();
+  await page.getByLabel(/نشان «تأییدشده»\)$/).check();
   await page.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click();
   await expect(page.getByText('یادداشت تجربه‌ی خودمان لازم است')).toBeVisible();
   // a rejected save keeps what the editor entered (React resets uncontrolled forms after actions)
-  await expect(page.getByLabel('پیشنهاد ویژه‌ی رکاب')).toBeChecked();
+  await expect(page.getByLabel(/نشان «تأییدشده»\)$/)).toBeChecked();
   await expect(page.getByLabel('بنزین سوپر')).toBeChecked();
 
   await page.getByLabel(/یادداشت تجربه‌ی خودمان/).fill('خودمان سوخت زدیم؛ سرویس بهداشتی تمیز');
@@ -107,7 +108,7 @@ test('premium needs a tested note; categories can be added and removed', async (
   await expect(page.getByText('ذخیره شد.')).toBeVisible();
   // the tested note is internal
   const pub = await (await page.request.get(`${API_URL}/places/${id}`)).json();
-  expect(pub.premium).toBe(true);
+  expect(pub.verified).toBe(true);
   expect(JSON.stringify(pub)).not.toContain('سوخت زدیم');
   await page.getByRole('button', { name: 'حذف مکان' }).click();
   await expect(page).toHaveURL(/\/places$/);
