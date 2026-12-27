@@ -11,7 +11,7 @@
     "test": "vitest run --project unit",
     "providers:check": "tsx --env-file-if-exists=../../.env scripts/providers-check.ts",
     "test:live": "vitest run --project live",
-    "test:integration": "prisma generate && vitest run --project integration",
+    "test:integration": "prisma generate && vitest run --project integration --project integration-alone",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:reset": "prisma migrate reset --force",

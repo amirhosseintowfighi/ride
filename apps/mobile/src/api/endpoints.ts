@@ -91,6 +91,11 @@ export function createApi(c: ApiClient) {
     }): Promise<Me> {
       return meSchema.parse(await c.request('/me', patch(body)));
     },
+    /** for good, with everything of the rider on the server */
+    async deleteAccount(): Promise<void> {
+      await c.request('/me', { method: 'DELETE' }, { timeoutMs: 30_000 });
+      await c.clearSession();
+    },
     async models(): Promise<MotorcycleModel[]> {
       return z
         .array(motorcycleModelSchema)

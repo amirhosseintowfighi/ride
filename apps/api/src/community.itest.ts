@@ -1,5 +1,4 @@
-/** M6b: hazards, user status, audit viewer, open routes and analytics, against real PostGIS + Redis. */
-import { analyticsSchema } from '@ride/shared';
+/** M6b: hazards, user status, audit viewer, and open routes, against real PostGIS + Redis. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { harness } from './test/harness';
@@ -261,44 +260,5 @@ describe('routes', () => {
     }
     expect((await call('POST', `/routes/${r.id}/start`, a)).statusCode).toBe(204);
     expect((await call('GET', '/me/subscription', a)).statusCode).toBe(404);
-  });
-});
-
-describe('analytics', () => {
-  const read = async (by = moderator) => {
-    const r = await call('GET', '/admin/analytics?days=30', by);
-    expect(r.statusCode, r.body).toBe(200);
-    return analyticsSchema.parse(r.json());
-  };
-  it('counts riders, rides, km, and route starts', async () => {
-    const route = await h.deps.prisma.route.findFirst({ where: { id: { in: routes } } });
-    const before = await read();
-    const a = await h.as('rider');
-    await call('GET', '/me', a);
-    const id = randomUUID();
-    const day = before.days.at(-1)!.day;
-    const ride = { day, distanceM: 12_000, movingS: 900 };
-    for (let i = 0; i < 2; i++)
-      expect((await call('PUT', `/me/ride-totals/${id}`, a, ride)).statusCode).toBe(204);
-    for (let i = 0; i < 2; i++) await call('POST', `/routes/${route!.id}/start`, a);
-    const after = await read();
-    const [x, y] = [before.days.at(-1)!, after.days.at(-1)!];
-    expect(after.days).toHaveLength(30);
-    expect(y.activeRiders - x.activeRiders).toBe(1);
-    expect(y.newRiders - x.newRiders).toBe(1);
-    expect(y.rides - x.rides).toBe(1);
-    expect(y.km - x.km).toBeCloseTo(12);
-    expect(after.sharingRiders - before.sharingRiders).toBe(1);
-    const starts = (n: typeof after) => n.routes.find((r) => r.id === route!.id)?.starts ?? 0;
-    expect(starts(after) - starts(before)).toBe(1);
-
-    // a rider who changes their mind takes their numbers with them
-    expect((await call('DELETE', '/me/ride-totals', a)).statusCode).toBe(204);
-    expect((await read()).days.at(-1)!.rides).toBe(x.rides);
-  });
-  it('staff are not riders', async () => {
-    const before = (await read()).activeRiders;
-    await call('GET', '/me', await h.as('editor'));
-    expect((await read()).activeRiders).toBe(before);
   });
 });

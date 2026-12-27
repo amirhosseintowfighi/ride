@@ -19,6 +19,11 @@ For the store's data form and the privacy policy. It describes the code as it is
 ## Only on the phone
 Recorded rides (track, speed, heights), downloaded maps, the crash sensor. A ride leaves the phone only when the rider shares it.
 
+## Deleting an account
+In the app (profile, «حذف حساب») or at `/account/delete` on the API, with a code by SMS. It works at once (D-057).
+- Deleted: every row of the rider, their photos and voice notes, shared links; on the phone also the recorded rides.
+- Kept: in the audit log, that a decision was made and by whom, without the rider's text, position, name or number; plans that were not saved, up to a day in the cache; for a suspended or banned account the number, status and reason.
+
 ## Ads
 - **The app contains ads.** Declare it in the store.
 - No personalised ads. No ad library in the app, and no advertising id (`AD_ID` is blocked in `app.json` and checked on the emulator).
@@ -37,5 +42,5 @@ Do this before writing the adapter for Tapsell, Adivery or Yektanet. **None has 
 6. [ ] Its key is in the environment only.
 
 ## Known gaps
-- A rider can't delete their account in the app yet.
-- Nothing is deleted by age yet: old sign-in codes with their IP address, and the audit log.
+- Nothing is deleted by age yet: old sign-in codes with their IP address (they do go with the account), and the audit log.
+- How long server logs (with IP addresses) and database backups are kept is decided with the hosting. A deleted account stays in a backup until that backup expires; the privacy policy has to say how long.

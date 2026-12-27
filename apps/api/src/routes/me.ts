@@ -1,5 +1,7 @@
-import { meSchema, updateMeBodySchema } from '@ride/shared';
+import { apiErrorSchema, meSchema, updateMeBodySchema } from '@ride/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { deleteAccount } from '../account/delete';
 import { toMe } from '../auth/service';
 import type { AppDeps } from '../deps';
 
@@ -34,6 +36,21 @@ export const meRoutes =
           data: { ...rest, ...(contacts ? { emergencyContacts: contacts } : {}) },
         });
         return toMe(user);
+      },
+    );
+
+    app.delete(
+      '/me',
+      {
+        schema: {
+          tags: ['me'],
+          summary: 'Delete the account and everything of the rider, for good',
+          response: { 204: z.null(), 409: apiErrorSchema },
+        },
+      },
+      async (req, reply) => {
+        await deleteAccount(deps.prisma, req.auth!.userId);
+        return reply.code(204).send(null);
       },
     );
   };

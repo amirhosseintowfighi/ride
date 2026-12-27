@@ -149,10 +149,16 @@ export const hazardRoutes =
         if (body.subarray(4, 8).toString('latin1') !== 'ftyp')
           throw new AppError(415, 'unsupported_audio');
         await storage.put(hazardAudioKey(id), body, 'audio/mp4');
-        await prisma.hazardReport.updateMany({
+        const kept = await prisma.hazardReport.updateMany({
           where: mine,
           data: { audioKey: hazardAudioKey(id), moderation: 'pending' },
         });
+        // the report, or the whole account, may have been deleted meanwhile
+        if (!kept.count) {
+          if (!(await prisma.hazardReport.count({ where: { id } })))
+            await storage.delete(hazardAudioKey(id));
+          throw notFound();
+        }
         return (await hazardFor(prisma, id, reporterId))!;
       },
     );

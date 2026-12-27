@@ -190,7 +190,11 @@ export const curatedRoutes =
         const { jpeg } = await readPhoto(req);
         const key = reviewPhotoKey(newPhotoId());
         await storage.put(key, (await renditions(jpeg)).medium, 'image/webp');
-        await setReviewPhoto(prisma, kind, r.id, key);
+        // the review, or the whole account, may have been deleted meanwhile
+        if (!(await setReviewPhoto(prisma, kind, r.id, key))) {
+          await drop(key);
+          throw notFound('review_first');
+        }
         await drop(r.photoKey);
         return myReview((await findReview(prisma, kind, { id: r.id }))!);
       },
