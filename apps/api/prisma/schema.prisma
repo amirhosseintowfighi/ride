@@ -495,6 +495,12 @@ model BusinessMember {
 }
 
 /// Every request about a place. A new place is not in "Place" before it is approved.
+enum ClaimProof {
+  phone
+  sign
+  licence
+}
+
 model PlaceClaim {
   id         String     @id @default(uuid()) @db.Uuid
   businessId String     @db.Uuid
@@ -503,6 +509,11 @@ model PlaceClaim {
   placeId    String?    @db.Uuid
   /// claimFieldsSchema in packages/shared; null for kind = existing
   fields     Json?
+  /// null for kind = edit
+  proof      ClaimProof?
+  proofPhone String?
+  /// somebody else has the place or has asked for it; staff decide between the two
+  dispute    Boolean    @default(false)
   evidence   String
   status     Moderation @default(pending)
   reason     String?
@@ -714,6 +725,8 @@ model SponsorshipPackage {
   days       Int
   priceToman Int
   active     Boolean  @default(true)
+  /// shown as a launch price
+  launch     Boolean  @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -773,11 +786,15 @@ model SponsorshipPayment {
   @@index([campaignId])
 }
 
-/// One row: how much may be sponsored.
-model SponsorshipCaps {
-  id           Int @id @default(1)
-  maxPerAnswer Int
-  maxPerRegion Int
+/// One row: the numbers staff set (limitsSchema in packages/shared).
+model Limits {
+  id                   Int @id @default(1)
+  maxPerAnswer         Int
+  maxInTop3            Int @default(1)
+  maxPerRegion         Int
+  maxOpenClaims        Int @default(5)
+  visitorPlansPer10Min Int @default(20)
+  visitorPlansPerHour  Int @default(600)
 }
 
 /// Totals of a managed place per Tehran day, for its owner. There is no rider in it, on purpose.

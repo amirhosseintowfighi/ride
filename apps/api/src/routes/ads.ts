@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { count, directAd, liveSponsors, PLACES, slotEnabled } from '../ads/repo';
 import type { AppDeps } from '../deps';
 import { notFound } from '../lib/errors';
-import { capsOf } from '../sponsorship/caps';
+import { limitsOf } from '../lib/limits';
 import { countPlaces } from '../sponsorship/repo';
 
 const slotParams = z.object({ slot: adSlotSchema });
@@ -90,8 +90,11 @@ export const adsRoutes =
         },
       },
       async () => {
-        const [list, { maxPerAnswer }] = await Promise.all([liveSponsors(prisma), capsOf(prisma)]);
-        return list.map((s) => ({ ...s, maxPerAnswer }));
+        const [list, { maxPerAnswer, maxInTop3 }] = await Promise.all([
+          liveSponsors(prisma),
+          limitsOf(prisma),
+        ]);
+        return list.map((s) => ({ ...s, maxPerAnswer, maxInTop3 }));
       },
     );
 

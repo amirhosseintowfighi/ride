@@ -54,11 +54,13 @@ export function DraftForm({
               <span className="block font-bold">{p.name}</span>
               <span className="text-dust">
                 {formatNumberFa(p.days)} روز، {toman(p.priceToman)}
+                {p.launch && ' (قیمت شروع)'}
               </span>
             </span>
           </label>
         ))}
       </fieldset>
+      <p className="text-dust">هر بسته برای یک مکان است و خودکار تمدید نمی‌شود.</p>
       <Labelled label="متن کنار نشان">
         <input
           name="label"

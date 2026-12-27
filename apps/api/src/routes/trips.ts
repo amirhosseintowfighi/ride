@@ -18,6 +18,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../deps';
 import type { PlannedTrip } from '../generated/prisma/client';
 import { AppError, notFound, rateLimited, unauthorized } from '../lib/errors';
+import { limitsOf } from '../lib/limits';
 import { catalogueBike } from '../garage/bike';
 import { planTrip, rerouteTrip } from '../trips/plan';
 import { sharePage } from '../trips/sharePage';
@@ -26,9 +27,6 @@ import { sharePage } from '../trips/sharePage';
 const PLAN_TTL_S = 24 * 3600;
 /** planning calls paid or metered services */
 const PLANS_PER_10_MIN = 30;
-/** without an account: per address, and all of them together, so that nobody can run up the bill */
-const VISITOR_PLANS_PER_10_MIN = 10;
-const ALL_VISITOR_PLANS_PER_H = 600;
 /** every request is one call to the routing service; a lost rider asks a few times a minute */
 const REROUTES_PER_10_MIN = 30;
 const MAX_TRIPS = 200;
@@ -80,8 +78,10 @@ const planRoute =
         };
         if (userId) await allow(userId, PLANS_PER_10_MIN, 600);
         else {
-          await allow(`ip:${req.visitorIp}`, VISITOR_PLANS_PER_10_MIN, 600);
-          await allow('visitors', ALL_VISITOR_PLANS_PER_H, 3600);
+          // per address, and all of them together, so that nobody can run up the bill
+          const { visitorPlansPer10Min, visitorPlansPerHour } = await limitsOf(prisma);
+          await allow(`ip:${req.visitorIp}`, visitorPlansPer10Min, 600);
+          await allow('visitors', visitorPlansPerHour, 3600);
         }
         const [rider, own, model] = await Promise.all([
           userId

@@ -5,7 +5,6 @@ import {
   claimBodySchema,
   claimPhotoPurposeSchema,
   MAX_CLAIM_PHOTOS,
-  MAX_OPEN_CLAIMS,
   myBusinessSchema,
   replyBodySchema,
 } from '@ride/shared';
@@ -13,11 +12,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { DELETE_FILES_JOB } from '../account/delete';
 import { businessAccess } from '../business/access';
-import { businessReviews, claimsOf } from '../business/repo';
+import { businessReviews, claimsOf, holderOf } from '../business/repo';
 import type { AppDeps } from '../deps';
 import type { Prisma } from '../generated/prisma/client';
 import { enqueue } from '../jobs/queue';
 import { conflict, forbidden, notFound } from '../lib/errors';
+import { limitsOf } from '../lib/limits';
 import { newPhotoId, PHOTO_LIMITS, readPhoto } from '../places/photos';
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -119,9 +119,29 @@ export const businessRoutes =
         const open = await prisma.placeClaim.count({
           where: { businessId: b.id, status: 'pending' },
         });
-        if (open >= MAX_OPEN_CLAIMS) throw conflict('too_many_claims');
+        if (open >= (await limitsOf(prisma)).maxOpenClaims) throw conflict('too_many_claims');
+        let dispute = false;
+        if (req.body.kind === 'existing') {
+          const asked = { placeId, status: 'pending' as const, kind: 'existing' as const };
+          if (await prisma.placeClaim.count({ where: { ...asked, businessId: b.id } }))
+            throw conflict('already_exists');
+          dispute =
+            !!(await holderOf(prisma, placeId!, b.id)) ||
+            (await prisma.placeClaim.count({ where: { ...asked, dispute: false } })) > 0;
+          if (dispute && !req.body.dispute) throw conflict('place_disputed');
+        }
+        const proof = req.body.kind === 'edit' ? null : req.body.proof;
         const { id } = await prisma.placeClaim.create({
-          data: { businessId: b.id, kind, placeId, fields, evidence },
+          data: {
+            businessId: b.id,
+            kind,
+            placeId,
+            fields,
+            proof: proof?.kind,
+            proofPhone: proof?.kind === 'phone' ? proof.number : null,
+            dispute,
+            evidence,
+          },
           select: { id: true },
         });
         return reply.code(201).send({ id });

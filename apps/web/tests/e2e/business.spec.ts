@@ -41,9 +41,10 @@ test('an owner registers, adds a place, answers a review and changes the hours',
 
   // a new place, with the point set on the map
   await page.getByRole('link', { name: 'اضافه کردن مکان تازه' }).click();
-  await page.getByLabel('نام مکان').fill(NAME);
+  await page.getByLabel('نام مکان', { exact: true }).fill(NAME);
   await page.getByLabel('نوع مکان').selectOption('repair');
-  await page.getByLabel(/بدانیم این مکان/).fill('جواز کسب به نام خودم است.');
+  await page.getByRole('radio', { name: /پروانه‌ی کسب/ }).check();
+  await page.getByLabel('توضیح (اختیاری)').fill('به نام خودم است.');
   await page.getByLabel('ساعت کار').selectOption('some');
   await page.getByRole('button', { name: 'فرستادن درخواست' }).click();
   await expect(page.locator('p[role=alert]')).toContainText('جای مکان را روی نقشه بزن');
@@ -64,6 +65,7 @@ test('an owner registers, adds a place, answers a review and changes the hours',
 
   await expect(page).toHaveURL(/\/business\/claims\/[0-9a-f-]{36}$/);
   await expect(page.getByText('شنبه تا پنجشنبه: ۰۸:۰۰ تا ۲۰:۰۰')).toBeVisible();
+  await expect(page.getByText('هنوز عکس پروانه‌ی کسب را نفرستاده‌ای')).toBeVisible();
   await page.getByLabel('فایل عکس').setInputFiles({
     name: 'licence.png',
     mimeType: 'image/png',
@@ -71,6 +73,7 @@ test('an owner registers, adds a place, answers a review and changes the hours',
   });
   await page.getByRole('button', { name: 'اضافه کردن عکس' }).click();
   await expect(page.getByTestId('photo-count')).toContainText('۱ عکس مدرک');
+  await expect(page.getByText('هنوز عکس پروانه‌ی کسب')).toHaveCount(0);
   const claimId = page.url().split('/').at(-1)!;
 
   // what staff do in their panel (tested there)
@@ -150,6 +153,8 @@ test('an existing place is claimed from its own page', async ({ page }) => {
     extraHTTPHeaders: { authorization: `Bearer ${token}` },
   });
   await ok(await api.put('/business', { data: { name: `ب ${run}`, contactPhone: '021-5550105' } }));
+  const openClaim = async () =>
+    (await ok<MyBusiness>(await api.get('/business'))).business!.claims[0]!.id;
   const { hits } = await ok<{ hits: { kind: string; id: string; name: string }[] }>(
     await api.get(`/search?q=${encodeURIComponent('پمپ')}`),
   );
@@ -157,15 +162,37 @@ test('an existing place is claimed from its own page', async ({ page }) => {
   await page.goto(`/places/${place.id}`);
   await page.getByRole('link', { name: 'مدیریتش را بگیر' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`مدیریت ${place.name}`);
-  await page.getByLabel(/بدانیم این مکان/).fill('با تلفن جایگاه تماس بگیرید.');
-  await page.getByRole('button', { name: 'فرستادن درخواست' }).click();
+  const ask = async () => {
+    await page.getByRole('radio', { name: /شماره‌ی تلفن مکان/ }).check();
+    await page.getByLabel('شماره‌ی تلفن برای بررسی').fill('۰۲۱-۵۵۵۰۱۰۵');
+    await page.getByRole('button', { name: 'فرستادن درخواست' }).click();
+  };
+  await ask();
   await expect(page.getByTestId('claim-status')).toHaveText('مدیریت یک مکان، در انتظار بررسی');
   // twice is once
   await page.goto(`/business/claim?place=${place.id}`);
-  await page.getByLabel(/بدانیم این مکان/).fill('با تلفن جایگاه تماس بگیرید.');
-  await page.getByRole('button', { name: 'فرستادن درخواست' }).click();
+  await ask();
   await expect(page.locator('p[role=alert]')).toHaveText('برای این مکان یک درخواست باز داری.');
-  const { business } = await ok<MyBusiness>(await api.get('/business'));
-  await ok(await api.delete(`/business/claims/${business!.claims[0]!.id}`));
+
+  // somebody else wants it too: that is a dispute, and says so
+  const other = await signIn(newPhone());
+  await ok(
+    await other.put('/business', { data: { name: `پ ${run}`, contactPhone: '021-5550109' } }),
+  );
+  await ok(await api.delete(`/business/claims/${await openClaim()}`));
+  await ok(
+    await other.post('/business/claims', {
+      data: { kind: 'existing', placeId: place.id, proof: { kind: 'sign' } },
+    }),
+  );
+  await ask();
+  await expect(page.locator('p[role=alert]')).toContainText('اعتراض بفرست');
+  await expect(page.getByLabel('شماره‌ی تلفن برای بررسی')).toHaveValue('۰۲۱-۵۵۵۰۱۰۵');
+  await page.getByRole('button', { name: 'فرستادن اعتراض' }).click();
+  await expect(page.getByTestId('claim-status')).toHaveText('اعتراض، در انتظار بررسی');
+  const theirs = (await ok<MyBusiness>(await other.get('/business'))).business!;
+  await ok(await other.delete(`/business/claims/${theirs.claims[0]!.id}`));
+  await other.dispose();
+  await ok(await api.delete(`/business/claims/${await openClaim()}`));
   await api.dispose();
 });

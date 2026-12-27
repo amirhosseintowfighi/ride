@@ -13,7 +13,7 @@ import {
 } from '@ride/shared';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { TODAY } from '../lib/day';
-import { capsOf } from '../sponsorship/caps';
+import { limitsOf } from '../lib/limits';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 type Counts = { views: number; clicks: number };
@@ -40,7 +40,7 @@ export async function directAd(db: Db, slot: AdSlot): Promise<Ad | null> {
   return ad ? { ...ad, sample: false } : null;
 }
 
-type Mark = Omit<SponsoredPlace, 'maxPerAnswer'>;
+type Mark = Omit<SponsoredPlace, 'maxPerAnswer' | 'maxInTop3'>;
 /**
  * Sponsored today, all of them or among `ids`. What a business bought counts only while staff
  * approve of the business and the place is still theirs.
@@ -55,21 +55,28 @@ export const liveSponsors = (db: Db, ids?: string[]) =>
       ${ids ? Prisma.sql`AND s."placeId" = ANY(${ids}::uuid[])` : Prisma.empty}
     ORDER BY s."placeId", s."endsOn" DESC`;
 
-/** The marks of one answer. Whoever is over the cap is an ordinary result: no mark, no count. */
+/**
+ * The marks of one answer. Whoever is over the caps is an ordinary result: no mark, no count.
+ * `results`: the whole list as it is shown, towns too; null for a map, which has no first results.
+ */
 export async function marksFor(
   db: Db,
   ids: string[],
+  results: string[] | null = ids,
 ): Promise<Map<string, Pick<Mark, 'label' | 'endsOn'>>> {
   if (!ids.length) return new Map();
-  const [paid, { maxPerAnswer }] = await Promise.all([liveSponsors(db, ids), capsOf(db)]);
+  const [paid, { maxPerAnswer, maxInTop3 }] = await Promise.all([
+    liveSponsors(db, ids),
+    limitsOf(db),
+  ]);
+  const marks = new Map(paid.map(({ placeId, ...mark }) => [placeId, mark]));
   const shown = pickSponsored(
-    paid.map((p) => p.placeId),
-    maxPerAnswer,
+    results ?? ids,
+    (id) => marks.has(id),
+    { maxPerAnswer, ...(results && { maxInTop3 }) },
     tehranDay(Date.now()),
   );
-  return new Map(
-    paid.filter((p) => shown.has(p.placeId)).map(({ placeId, ...mark }) => [placeId, mark]),
-  );
+  return new Map([...shown].map((id) => [id, marks.get(id)!]));
 }
 
 export async function count(db: Db, slot: string, refs: string[], event: AdEvent) {

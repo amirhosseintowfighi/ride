@@ -43,6 +43,7 @@ export async function searchWeb(db: PrismaClient, q: string): Promise<SearchAnsw
   const marks = await marksFor(
     db,
     ranked.filter((h) => h.kind === 'place').map((h) => h.id),
+    ranked.map((h) => h.id),
   );
   return {
     routes: published
@@ -84,6 +85,7 @@ export async function mapPlaces(
   const paid = await marksFor(
     db,
     places.map((p) => p.id),
+    null,
   );
   return {
     more: rows.length > MAP_LIMIT,

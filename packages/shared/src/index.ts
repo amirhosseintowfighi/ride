@@ -1,6 +1,7 @@
 export * from './digits';
 export * from './text';
 export * from './phone';
+export * from './limits';
 export * from './jalali';
 export * from './geo';
 export * from './i18n';

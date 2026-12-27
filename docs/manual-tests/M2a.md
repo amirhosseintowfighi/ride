@@ -5,6 +5,7 @@ pack download/resume/delete, FTS5 search on the device) starts only after the M0
 report. None of it is claimed here.
 
 ## (a) Verified in CI (container)
+
 - S3 storage contract against versitygw: put, get, stream, Range, stat, delete (`s3.itest.ts`).
 - Places API: CRUD, bbox query, RBAC, audit rows, verified needs a tested note (Zod, API, DB CHECK), the tested note is never public, and an edited OSM row becomes `admin` (`places.itest.ts`).
 - Photos:
@@ -29,6 +30,7 @@ report. None of it is claimed here.
   - category add/delete, and a category in use can't be deleted.
 
 ## (b) Manual checks (not verifiable in the container)
+
 1. [x] **Seed OSM ids.** Done 2026-12-21 with `seed:verify` against the live OSM API: 85/85 exist and match, after correcting 4 names (D-037). Re-run it before a release.
 2. [ ] **Real import.** In WSL, download the Iran extract (`data/README.md` §1) and run `import.sh`. Expect about 31 provinces, thousands of settlements and roads, and an OSM data timestamp. Note the run time.
 3. [x] **Real pack (Gilan area).** Done 2026-12-21 in the container, as an approximate rectangle, not the province boundary (D-040). Build 20261220, z0–14, version `20261221-ea72eb29`, 17,020,693 bytes, pack sha256 `ea72eb29b972b1ba1789011e5d3c6c0276df6a4746e0c480fe3789172beb990d`, 61 places, 2,975 settlements, about 20 s in total.

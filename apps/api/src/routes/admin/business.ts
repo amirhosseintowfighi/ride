@@ -11,7 +11,9 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { adminBusinesses, adminClaims, decideClaim, replyQueue } from '../../business/repo';
+import { DECISION_SMS_JOB } from '../../business/sms';
 import type { AppDeps } from '../../deps';
+import { enqueue } from '../../jobs/queue';
 import { conflict, notFound } from '../../lib/errors';
 import { audited } from '../../plugins/audit';
 import { requirePermission } from '../../plugins/auth';
@@ -79,6 +81,7 @@ export const adminBusinessRoutes =
           if (!b) throw notFound();
           if (!FROM[status].includes(b.status)) throw conflict('wrong_status');
           await tx.businessAccount.update({ where: { id }, data: { status, statusReason } });
+          await enqueue(tx, DECISION_SMS_JOB, { business: id });
           return {
             result: null,
             entityId: id,

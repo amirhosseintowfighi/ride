@@ -16,7 +16,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { type PrismaClient } from '../generated/prisma/client';
 import { TODAY } from '../lib/day';
 import { AppError, conflict } from '../lib/errors';
-import { capsOf } from './caps';
+import { limitsOf } from '../lib/limits';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 type Tx = Prisma.TransactionClient;
@@ -58,7 +58,7 @@ export async function checkRoom(tx: Tx, p: Period, except?: string): Promise<voi
   };
   if (await tx.sponsorshipCampaign.count({ where: { ...meets, placeId: p.placeId } }))
     throw conflict('already_sponsored');
-  const { maxPerRegion } = await capsOf(tx);
+  const { maxPerRegion } = await limitsOf(tx);
   const n = await tx.sponsorshipCampaign.count({
     // the place of a campaign may have been deleted
     where: { ...meets, regionKey: p.regionKey, placeId: { not: null } },

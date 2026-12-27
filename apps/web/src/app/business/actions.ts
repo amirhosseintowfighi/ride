@@ -15,7 +15,7 @@ import { redirect } from 'next/navigation';
 import { session } from '@/lib/session';
 
 /** null = not sent yet */
-export type Sent = { error: string } | { ok: true } | null;
+export type Sent = { error: string; code?: string } | { ok: true } | null;
 
 const PROBLEM_FA: Record<string, string> = {
   name: 'نام را بنویس.',
@@ -25,7 +25,8 @@ const PROBLEM_FA: Record<string, string> = {
   lon: 'جای مکان را روی نقشه بزن.',
   categoryKey: 'نوع مکان را انتخاب کن.',
   openingHours: 'روزهای باز و هر دو ساعت را پر کن.',
-  evidence: 'بنویس از کجا بدانیم این مکان مال توست (دست‌کم ۱۰ حرف).',
+  proof: 'یکی از سه راه را انتخاب کن.',
+  number: 'شماره‌ای را که می‌گویی درست بنویس. مثل ۰۲۱۱۲۳۴۵۶۷۸.',
   text: 'پاسخ را بنویس (تا ۵۰۰ حرف).',
 };
 const invalid = (issues: { path: PropertyKey[] }[]) => ({
@@ -35,6 +36,7 @@ const invalid = (issues: { path: PropertyKey[] }[]) => ({
 function failed(e: unknown): Sent {
   if (!(e instanceof ApiError)) throw e; // Next's own redirects come through here too
   return {
+    code: e.code,
     error: e.code === 'already_exists' ? 'برای این مکان یک درخواست باز داری.' : errorCodeFa(e.code),
   };
 }
@@ -84,6 +86,10 @@ export async function claimAction(
   const body = claimBodySchema.safeParse({
     ...target,
     evidence: text(form, 'evidence'),
+    ...(target.kind !== 'edit' && {
+      proof: { kind: text(form, 'proof'), number: text(form, 'proofNumber') },
+    }),
+    dispute: form.get('dispute') === 'yes',
     ...(target.kind !== 'existing' && {
       fields: {
         categoryKey: text(form, 'categoryKey'),

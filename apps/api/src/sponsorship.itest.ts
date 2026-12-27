@@ -1,6 +1,7 @@
 /** W4: packages, campaigns, payment, review by staff, caps and the numbers for owners. */
 import {
   addDays,
+  DEFAULT_LIMITS,
   tehranDay,
   type AdminCampaign,
   type AdminSponsorship,
@@ -93,26 +94,22 @@ async function running(me: Headers, placeId: string, over: object = {}) {
 }
 const live = async () => ok<SponsoredPlace[]>(await call('GET', '/sponsored-places', rider));
 const isLive = async (placeId: string) => (await live()).some((s) => s.placeId === placeId);
-const setCaps = async (over: object) =>
+const setLimits = async (over: object) =>
   ok(
-    await call('PUT', '/admin/sponsorship/caps', editor, {
-      maxPerAnswer: 3,
-      maxPerRegion: 1000,
-      ...over,
-    }),
+    await call('PUT', '/admin/limits', editor, { ...DEFAULT_LIMITS, maxPerRegion: 1000, ...over }),
   );
 const day = (d: string) => new Date(d);
 
 beforeAll(async () => {
   h = await harness({ PAYMENT_PROVIDER: 'mock' });
   [editor, moderator, rider] = [await h.as('editor'), await h.as('moderator'), await h.as('rider')];
-  await setCaps({});
+  await setLimits({});
   packageId = await newPackage();
 });
-afterEach(() => setCaps({}));
+afterEach(() => setLimits({}));
 afterAll(async () => {
   const { prisma } = h.deps;
-  await prisma.sponsorshipCaps.deleteMany();
+  await prisma.limits.deleteMany();
   await prisma.sponsorshipCampaign.deleteMany({
     where: { OR: [{ packageId: { in: packages } }, { placeId: { in: places } }] },
   });
@@ -122,6 +119,15 @@ afterAll(async () => {
 });
 
 describe('packages', () => {
+  it('the three launch packages are there', async () => {
+    const all = await ok<AdminSponsorship>(await call('GET', '/admin/sponsorship', editor));
+    expect(all.packages.filter((p) => p.launch).map((p) => [p.days, p.priceToman])).toEqual([
+      [7, 149_000],
+      [30, 490_000],
+      [90, 1_190_000],
+    ]);
+  });
+
   it('are made and changed by editors; an inactive one is not for sale', async () => {
     expect(refused(await call('POST', '/admin/sponsorship/packages', moderator, PACKAGE))[0]).toBe(
       403,
@@ -189,6 +195,7 @@ describe('a campaign', () => {
       label: 'صبحانه از ۶ صبح',
       endsOn: date(9),
       maxPerAnswer: 3,
+      maxInTop3: 1,
     });
   });
 
@@ -349,15 +356,16 @@ describe('caps', () => {
         await call('GET', `/map/places?bbox=${bbox}&category=fuel`),
       );
       expect(list).toHaveLength(3);
-      const onMap = map.places.filter((p) => p.sponsored).map((p) => p.id);
-      const inList = list.filter((p) => p.sponsored).map((p) => p.id);
-      expect(onMap.sort()).toEqual(inList.sort());
-      return inList.length;
+      const count = (l: { sponsored: unknown }[]) => l.filter((p) => p.sponsored).length;
+      return { map: count(map.places), list: count(list) };
     };
-    expect(await marked()).toBe(3);
-    await setCaps({ maxPerAnswer: 1 });
-    expect(await marked()).toBe(1);
-    expect((await live())[0]!.maxPerAnswer).toBe(1);
+    // a list has first results, a map has none
+    expect(await marked()).toEqual({ map: 3, list: 1 });
+    await setLimits({ maxInTop3: 3 });
+    expect(await marked()).toEqual({ map: 3, list: 3 });
+    await setLimits({ maxPerAnswer: 1, maxInTop3: 3 });
+    expect(await marked()).toEqual({ map: 1, list: 1 });
+    expect((await live())[0]).toMatchObject({ maxPerAnswer: 1, maxInTop3: 3 });
   });
 
   it('a full region takes no more campaigns', async () => {
@@ -365,7 +373,7 @@ describe('caps', () => {
     const { id } = await ok<{ id: string }>(await draft(me, await newPlace(b)));
     const place = await newPlace(b);
     const waiting = await paid(me, place);
-    await setCaps({ maxPerRegion: 0 });
+    await setLimits({ maxPerRegion: 0 });
     expect(refused(await pay(me, id))).toEqual([409, 'region_full']);
     expect(refused(await act(waiting, 'approve'))).toEqual([409, 'region_full']);
     expect(
@@ -377,14 +385,7 @@ describe('caps', () => {
         }),
       ),
     ).toEqual([409, 'region_full']);
-    expect(
-      (
-        await call('PUT', '/admin/sponsorship/caps', moderator, {
-          maxPerAnswer: 9,
-          maxPerRegion: 9,
-        })
-      ).statusCode,
-    ).toBe(403);
+    expect((await call('PUT', '/admin/limits', moderator, DEFAULT_LIMITS)).statusCode).toBe(403);
   });
 });
 
