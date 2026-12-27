@@ -54,6 +54,14 @@ afterAll(async () => {
   await h.close();
 });
 
+it('search names survive a restored backup, which runs without a search path', async () => {
+  const [, [row]] = await h.deps.prisma.$transaction([
+    h.deps.prisma.$executeRaw`SET LOCAL search_path = ''`,
+    h.deps.prisma.$queryRaw<{ words: string }[]>`SELECT public.search_words('آستارا') AS words`,
+  ]);
+  expect(row!.words).toBe(' استارا');
+});
+
 describe('search', () => {
   it('the database normalises like normalizeFa does', async () => {
     const tricky = [
