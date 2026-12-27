@@ -26,6 +26,7 @@ import { MockRoutingProvider, NeshanRoutingProvider, type RoutingProvider } from
 import { S3StorageProvider } from './s3Storage';
 import { LocalStorageProvider, type StorageProvider } from './storage';
 import { MockTileProvider, PmtilesTileProvider, type TileProvider } from './tile';
+import { ZarinpalPaymentProvider } from './zarinpal';
 import { MockWeatherProvider, OpenMeteoWeatherProvider, type WeatherProvider } from './weather';
 
 export interface Providers {
@@ -92,7 +93,17 @@ export function createProviders(
             config.KAVENEGAR_OTP_TEMPLATE,
           ),
     payment:
-      config.PAYMENT_PROVIDER === 'mock' ? new MockPaymentProvider() : new NoPaymentProvider(),
+      config.PAYMENT_PROVIDER === 'mock'
+        ? new MockPaymentProvider()
+        : config.PAYMENT_PROVIDER === 'zarinpal'
+          ? new ZarinpalPaymentProvider({
+              merchantId: config.ZARINPAL_MERCHANT_ID,
+              accessToken: config.ZARINPAL_ACCESS_TOKEN,
+              terminalId: config.ZARINPAL_TERMINAL_ID,
+              webUrl: config.WEB_URL,
+              sandbox: config.ZARINPAL_SANDBOX,
+            })
+          : new NoPaymentProvider(),
     ads: config.ADS_PROVIDER === 'mock' ? new MockAdsProvider() : new NoAdsProvider(),
   };
 }

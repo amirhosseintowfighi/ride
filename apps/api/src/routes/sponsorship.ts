@@ -1,8 +1,11 @@
 import {
   addDays,
   campaignBodySchema,
+  creditBodySchema,
+  isSamplePayment,
   MAX_DAYS_AHEAD,
   mySponsorshipSchema,
+  ownerActionBodySchema,
   paymentSchema,
   placeStatsSchema,
 } from '@ride/shared';
@@ -17,17 +20,23 @@ import {
   campaignsOf,
   checkRoom,
   lockCampaign,
+  ownerAction,
   packagesOf,
   placeStats,
   refuseEmergency,
   regionOf,
   today,
 } from '../sponsorship/repo';
+import { CHECK_AFTER_MS, PAYMENT_CHECK_JOB, settlePayment } from '../sponsorship/payments';
+import { enqueue } from '../jobs/queue';
+import { ProviderError } from '../providers/errors';
 
 const MAX_DRAFTS = 5;
-/** the provider is asked while the campaign is locked, so that nothing is paid twice */
-const ASKING_PROVIDER = { timeout: 30_000 };
 const idParams = z.object({ id: z.string().uuid() });
+function checkStart(day: string) {
+  if (day < today() || day > addDays(today(), MAX_DAYS_AHEAD))
+    throw new AppError(400, 'bad_start_day');
+}
 
 type PaymentRow = Prisma.SponsorshipPaymentGetPayload<{ include: { campaign: true } }>;
 const toPayment = (p: PaymentRow) => ({
@@ -36,7 +45,8 @@ const toPayment = (p: PaymentRow) => ({
   placeName: p.campaign.placeName,
   packageName: p.campaign.packageName ?? '',
   amountToman: p.amountToman,
-  sample: p.provider === 'mock',
+  sample: isSamplePayment(p.provider),
+  mock: p.provider === 'mock',
   status: p.status,
 });
 
@@ -76,8 +86,7 @@ export const sponsorshipRoutes =
         const { placeId, packageId, label, startsOn } = req.body;
         const place = await ownPlace(b.id, placeId);
         refuseEmergency(place.categoryKey);
-        if (startsOn < today() || startsOn > addDays(today(), MAX_DAYS_AHEAD))
-          throw new AppError(400, 'bad_start_day');
+        checkStart(startsOn);
         const pack = await prisma.sponsorshipPackage.findUnique({ where: { id: packageId } });
         if (!pack?.active) throw conflict('package_gone');
         const drafts = { businessId: b.id, status: 'draft' as const };
@@ -145,12 +154,21 @@ export const sponsorshipRoutes =
             data: { campaignId: c.id, provider: payment.name, amountToman: c.priceToman! },
           });
         });
-        const { reference, url } = await payment.start({
-          id: row.id,
-          amountToman: row.amountToman,
-          description: 'نشان سپانسری',
-        });
-        await prisma.sponsorshipPayment.update({ where: { id: row.id }, data: { reference } });
+        const { reference, url } = await payment
+          .start({ id: row.id, amountToman: row.amountToman, description: 'نشان سپانسری' })
+          .catch((e: unknown) => {
+            req.log.error(e);
+            throw new AppError(502, 'payment_unreachable');
+          });
+        await prisma.$transaction([
+          prisma.sponsorshipPayment.update({ where: { id: row.id }, data: { reference } }),
+          enqueue(
+            prisma,
+            PAYMENT_CHECK_JOB,
+            { payment: row.id },
+            new Date(Date.now() + CHECK_AFTER_MS),
+          ),
+        ]);
         return { id: row.id, url };
       },
     );
@@ -184,39 +202,90 @@ export const sponsorshipRoutes =
         // not `approved`: the money of somebody suspended a minute ago still has to be written down
         const b = await mine(req);
         if (!b) throw notFound('no_business');
-        return prisma.$transaction(async (tx) => {
-          const known = await tx.sponsorshipPayment.findFirst({
-            where: { id: req.params.id, campaign: { businessId: b.id } },
+        const done = await settlePayment(
+          prisma,
+          payment,
+          { id: req.params.id, campaign: { businessId: b.id } },
+          req.body.result,
+        ).catch((e: unknown) => {
+          if (!(e instanceof ProviderError)) throw e;
+          req.log.error(e);
+          throw new AppError(502, 'payment_unclear');
+        });
+        if (!done) throw notFound();
+        return toPayment(done);
+      },
+    );
+
+    app.post(
+      '/business/campaigns/:id/action',
+      {
+        schema: {
+          tags: ['business'],
+          summary: 'Pause, go on or stop. No money back: the days left stay for another campaign',
+          params: idParams,
+          body: ownerActionBodySchema,
+          response: { 204: z.null() },
+        },
+      },
+      async (req, reply) => {
+        const b = await active(req, true);
+        await prisma.$transaction(async (tx) => {
+          const c = await lockCampaign(tx, req.params.id, b.id);
+          if (!c || c.priceToman === null) throw notFound();
+          await ownerAction(tx, c, req.body.action);
+        });
+        return reply.code(204).send(null);
+      },
+    );
+
+    app.post(
+      '/business/campaigns/:id/credit',
+      {
+        schema: {
+          tags: ['business'],
+          summary: 'All the days left of a stopped campaign, as a new one that staff review',
+          params: idParams,
+          body: creditBodySchema,
+          response: { 201: z.object({ id: z.string() }) },
+        },
+      },
+      async (req, reply) => {
+        const b = await active(req, true);
+        const { placeId, label, startsOn } = req.body;
+        const place = await ownPlace(b.id, placeId);
+        refuseEmergency(place.categoryKey);
+        checkStart(startsOn);
+        const regionKey = await regionOf(prisma, placeId);
+        const { id } = await prisma.$transaction(async (tx) => {
+          const c = await lockCampaign(tx, req.params.id, b.id);
+          if (!c) throw notFound();
+          if (!c.creditDays) throw conflict('no_credit');
+          const period = {
+            placeId,
+            regionKey,
+            startsOn: asDate(startsOn),
+            endsOn: asDate(addDays(startsOn, c.creditDays - 1)),
+          };
+          await checkRoom(tx, period);
+          await tx.sponsorshipCampaign.update({ where: { id: c.id }, data: { creditDays: 0 } });
+          return tx.sponsorshipCampaign.create({
+            data: {
+              ...period,
+              businessId: b.id,
+              placeName: place.name,
+              packageId: c.packageId,
+              packageName: c.packageName,
+              placement: c.placement,
+              days: c.creditDays,
+              priceToman: 0,
+              label,
+              creditFrom: c.id,
+              status: 'pending_review',
+            },
           });
-          if (!known?.reference) throw notFound();
-          const c = (await lockCampaign(tx, known.campaignId))!;
-          // read again: another request may have had the lock
-          const p = await tx.sponsorshipPayment.findUniqueOrThrow({ where: { id: known.id } });
-          if (p.status !== 'pending') return toPayment({ ...p, campaign: c });
-          // paid in another window meanwhile: this one is not verified, so it goes back by itself
-          const receipt =
-            c.status === 'draft' && p.provider === payment.name
-              ? await payment.verify({
-                  reference: known.reference,
-                  amountToman: p.amountToman,
-                  result: req.body.result,
-                })
-              : null;
-          // no check of the room here: the money is there, so staff have to look at it
-          if (receipt)
-            await tx.sponsorshipCampaign.update({
-              where: { id: c.id },
-              data: { status: 'pending_review' },
-            });
-          const done = await tx.sponsorshipPayment.update({
-            where: { id: p.id },
-            data: receipt
-              ? { status: 'paid', paidAt: new Date(), receipt: receipt.receipt }
-              : { status: 'failed' },
-            include: { campaign: true },
-          });
-          return toPayment(done);
-        }, ASKING_PROVIDER);
+        });
+        return reply.code(201).send({ id });
       },
     );
 

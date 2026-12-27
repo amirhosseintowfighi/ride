@@ -37,6 +37,7 @@ const VERBS: Record<string, string> = {
   moderate: 'بررسی',
   decide: 'بررسی',
   upload: 'افزودن',
+  refund: 'برگشت پول',
 };
 function actionFa(action: string) {
   const [area = '', verb = ''] = action.split('.');

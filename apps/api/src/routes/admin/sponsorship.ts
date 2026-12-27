@@ -6,12 +6,13 @@ import {
   packageBodySchema,
   packageSchema,
   limitsSchema,
+  refundBodySchema,
 } from '@ride/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { isoDay } from '../../ads/repo';
 import type { AppDeps } from '../../deps';
-import { notFound } from '../../lib/errors';
+import { conflict, notFound } from '../../lib/errors';
 import { limitsOf } from '../../lib/limits';
 import { audited } from '../../plugins/audit';
 import { requirePermission } from '../../plugins/auth';
@@ -19,6 +20,7 @@ import {
   adminCampaigns,
   decideCampaign,
   lockCampaign,
+  openRefunds,
   packagesOf,
   revenue,
 } from '../../sponsorship/repo';
@@ -38,12 +40,13 @@ export const adminSponsorshipRoutes =
       '/admin/sponsorship',
       { schema: { tags: ['admin'], response: { 200: adminSponsorshipSchema } } },
       async () => {
-        const [packages, limits, sum] = await Promise.all([
+        const [packages, limits, sum, open] = await Promise.all([
           packagesOf(prisma),
           limitsOf(prisma),
           revenue(prisma),
+          openRefunds(prisma),
         ]);
-        return { payment: payment.name, packages, limits, revenue: sum };
+        return { payment: payment.name, packages, limits, revenue: sum, openRefunds: open };
       },
     );
 
@@ -112,16 +115,60 @@ export const adminSponsorshipRoutes =
           querystring: z.object({
             id: z.string().uuid().optional(),
             status: campaignStatusSchema.optional(),
+            openRefund: z.literal('1').optional(),
             page: z.coerce.number().int().min(1).default(1),
           }),
           response: { 200: adminCampaignPageSchema },
         },
       },
       async ({ query: q }) => ({
-        ...(await adminCampaigns(prisma, q, (q.page - 1) * PAGE, PAGE)),
+        ...(await adminCampaigns(
+          prisma,
+          { ...q, openRefund: !!q.openRefund },
+          (q.page - 1) * PAGE,
+          PAGE,
+        )),
         page: q.page,
         pageSize: PAGE,
       }),
+    );
+
+    app.post(
+      '/admin/campaigns/:id/refund',
+      {
+        config: audit('campaign.refund', 'SponsorshipCampaign'),
+        schema: {
+          tags: ['admin'],
+          summary: 'The money was given back by hand, in the panel of the provider',
+          params: idParams,
+          body: refundBodySchema,
+          response: { 204: z.null() },
+        },
+      },
+      async (req, reply) => {
+        await audited(req, prisma, async (tx) => {
+          const c = await lockCampaign(tx, req.params.id);
+          if (!c) throw notFound();
+          // not while the job is sending it
+          const p = await tx.sponsorshipPayment.findFirst({
+            where: { campaignId: c.id, status: 'paid', refund: { in: ['due', 'check'] } },
+          });
+          const { reference } = req.body;
+          const { count } = await tx.sponsorshipPayment.updateMany({
+            where: { id: p?.id ?? c.id, refund: p?.refund },
+            data: { refund: 'done', refundReference: reference, refundedAt: new Date() },
+          });
+          if (!p || !count) throw conflict('nothing_to_refund');
+          const log = { businessId: c.businessId, amountToman: p.amountToman };
+          return {
+            result: null,
+            entityId: c.id,
+            before: { ...log, refund: p.refund },
+            after: { ...log, refund: 'done', reference },
+          };
+        });
+        return reply.code(204).send(null);
+      },
     );
 
     app.post(

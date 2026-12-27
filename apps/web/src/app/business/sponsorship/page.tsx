@@ -1,4 +1,4 @@
-import { CAMPAIGN_STATUS_FA } from '@ride/shared';
+import { CAMPAIGN_STATUS_FA, formatNumberFa } from '@ride/shared';
 import Link from 'next/link';
 import { button, Note, Page, SponsoredMark } from '@/components/ui';
 import { periodFa } from './labels';
@@ -26,6 +26,11 @@ export default async function SponsorshipPage() {
           خرید نشان
         </Link>
       )}
+      <p>
+        <Link href="/terms" className="text-go underline">
+          شرایط خرید و برگشت پول
+        </Link>
+      </p>
       {campaigns.length > 0 && (
         <section aria-labelledby="campaigns" className="space-y-2">
           <h2 id="campaigns" className="text-xl font-bold">
@@ -38,6 +43,7 @@ export default async function SponsorshipPage() {
                   <span className="block text-lg font-bold">{c.placeName}</span>
                   <span className="block text-dust">
                     {CAMPAIGN_STATUS_FA[c.status]}، {periodFa(c)}
+                    {c.creditDays > 0 && `، ${formatNumberFa(c.creditDays)} روز مانده`}
                   </span>
                 </Link>
               </li>

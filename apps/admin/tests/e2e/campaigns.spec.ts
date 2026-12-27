@@ -119,6 +119,24 @@ test('staff sell a package, review what was bought, pause it and end it', async 
   await page.getByRole('link', { name: 'تمام‌شده' }).click();
   await expect(item).toContainText('پایان آزمایش');
 
+  // a second one is rejected: the money goes back without anybody doing anything
+  const { id: second } = await send('POST', '/business/campaigns', owner, {
+    placeId,
+    packageId: packages.find((p: { name: string }) => p.name === PACKAGE).id,
+    label: 'متن نادرست',
+    startsOn: tehranDay(Date.now()),
+  });
+  const again = await send('POST', `/business/campaigns/${second}/pay`, owner);
+  await send('POST', `/business/payments/${again.id}/confirm`, owner, { result: { Status: 'OK' } });
+  await page.getByRole('link', { name: 'در انتظار بررسی' }).click();
+  await item.getByLabel(`دلیل رد و برگشت پول: ${PLACE}`).fill('متن درست نیست');
+  await item.getByRole('button', { name: 'رد و برگشت پول' }).click();
+  await expect(item).toHaveCount(0);
+  await expect(async () => {
+    await page.goto('/campaigns?state=rejected');
+    await expect(item).toContainText('پول برگشت داده شد', { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+
   // moderators have nothing to do with money
   const other = await browser.newContext({ baseURL: new URL(page.url()).origin });
   const mod = await other.newPage();

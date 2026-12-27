@@ -90,6 +90,10 @@ test('an owner buys the mark, sees it live and gets the numbers', async ({ page,
   await expect(page.getByText('هیچ پولی جابه‌جا نمی‌شود')).toBeVisible();
   await page.getByRole('button', { name: 'انصراف' }).click();
   await expect(status).toHaveText('پیش‌نویس');
+  await expect(page.getByText('پرداخت انجام نشد')).toBeVisible();
+  await page.getByRole('link', { name: 'شرایط خرید', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('شرایط خرید نشان سپانسری');
+  await page.goBack();
   await page.getByRole('button', { name: 'رفتن به پرداخت' }).click();
   await page.getByRole('button', { name: 'فرض کن پرداخت شد' }).click();
   await expect(status).toHaveText('در انتظار بررسی');
@@ -122,6 +126,13 @@ test('an owner buys the mark, sees it live and gets the numbers', async ({ page,
   await page.getByTestId('stats').getByText('روزبه‌روز').click();
   await expect(page.getByTestId('stats').getByRole('row')).toHaveCount(2);
 
+  // the owner pauses and goes on
+  await page.goto(`/business/sponsorship/${campaign}`);
+  await page.getByRole('button', { name: 'توقف موقت' }).click();
+  await expect(status).toHaveText('متوقف');
+  await page.getByRole('button', { name: 'ادامه دادن' }).click();
+  await expect(status).toHaveText('فعال');
+
   // what staff stop is gone, with the reason
   await ok(
     await boss.post(`/admin/campaigns/${campaign}/action`, {
@@ -131,6 +142,7 @@ test('an owner buys the mark, sees it live and gets the numbers', async ({ page,
   await page.goto(`/business/sponsorship/${campaign}`);
   await expect(status).toHaveText('متوقف');
   await expect(page.getByText('دلیل: تلفن جواب نمی‌دهد')).toBeVisible();
+  await expect(page.getByTestId('owner-buttons')).toHaveCount(0);
   await visitor.goto(`/search?q=${encodeURIComponent(NAME)}`);
   await expect(visitor.getByTestId('hit')).toHaveCount(1);
   await expect(visitor.getByTestId('sponsored-mark')).toHaveCount(0);
@@ -138,6 +150,29 @@ test('an owner buys the mark, sees it live and gets the numbers', async ({ page,
     await boss.get(`/admin/campaigns?id=${campaign}`),
   );
   expect(items[0]).toMatchObject({ views: 1, clicks: 1 });
+
+  // it goes on, the owner ends it and uses the days for another one
+  await ok(await boss.post(`/admin/campaigns/${campaign}/action`, { data: { action: 'resume' } }));
+  await page.reload();
+  await page.getByText('پایان دادن به کمپین').click();
+  await expect(page.getByText('پول برنمی‌گردد')).toBeVisible();
+  await page.getByRole('button', { name: 'پایان بده' }).click();
+  await expect(status).toHaveText('تمام‌شده');
+  await expect(page.getByTestId('credit')).toContainText('۶ روز از این کمپین مانده');
+  await page.getByRole('link', { name: 'استفاده از روزهای مانده' }).click();
+  await page.getByLabel('متن کنار نشان').fill('کیک تازه');
+  await page.getByRole('button', { name: 'فرستادن برای بررسی' }).click();
+  await expect(status).toHaveText('در انتظار بررسی');
+  await expect(page.getByText('از روزهای مانده')).toBeVisible();
+  made.campaign = page.url().split('/').at(-1)!;
+  await ok(
+    await boss.post(`/admin/campaigns/${made.campaign}/action`, {
+      data: { action: 'reject', reason: 'پایان آزمایش' },
+    }),
+  );
+  made.campaign = '';
+  await page.goto(`/business/sponsorship/${campaign}`);
+  await expect(page.getByTestId('credit')).toBeVisible();
   await expect(page.getByTestId('ad')).toHaveCount(0);
   expect(bad).toEqual([]);
 });

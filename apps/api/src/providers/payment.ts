@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PaymentName } from '@ride/shared';
 
 /**
  * Takes the money for a campaign: `start` gives the page where one pays, and when the payer comes
@@ -6,18 +7,28 @@ import { randomUUID } from 'node:crypto';
  * must be given back by the provider (Zarinpal does that by itself).
  */
 export interface PaymentProvider {
-  readonly name: 'mock' | 'none';
+  readonly name: PaymentName;
   start(p: {
     id: string;
     amountToman: number;
     description: string;
   }): Promise<{ reference: string; url: string }>;
+  /** null = not paid. Throws when that is not known; then it can be asked again. */
   verify(p: {
     reference: string;
     amountToman: number;
-    /** what the page of the provider sent back with the payer */
-    result: Record<string, string>;
+    /** what the page of the provider sent back with the payer; null = nobody came back */
+    result: Record<string, string> | null;
   }): Promise<{ receipt: string } | null>;
+  /**
+   * Gives all of it back. `RefundNotSent` = surely nothing happened, so it may be tried again.
+   * Any other error = nobody knows, and a second try could pay twice.
+   */
+  refund(p: { receipt: string; amountToman: number }): Promise<{ reference: string }>;
+}
+
+export class RefundNotSent extends Error {
+  override name = 'RefundNotSent';
 }
 
 /**
@@ -29,8 +40,11 @@ export class MockPaymentProvider implements PaymentProvider {
   async start({ id }: { id: string }) {
     return { reference: `mock-${randomUUID()}`, url: `/business/pay/${id}` };
   }
-  async verify({ reference, result }: { reference: string; result: Record<string, string> }) {
-    return result.Status === 'OK' ? { receipt: reference } : null;
+  async verify({ reference, result }: Parameters<PaymentProvider['verify']>[0]) {
+    return result?.Status === 'OK' ? { receipt: reference } : null;
+  }
+  async refund() {
+    return { reference: `mock-${randomUUID()}` };
   }
 }
 
@@ -42,5 +56,8 @@ export class NoPaymentProvider implements PaymentProvider {
   }
   async verify() {
     return null;
+  }
+  async refund(): Promise<never> {
+    throw new RefundNotSent('payments are off');
   }
 }

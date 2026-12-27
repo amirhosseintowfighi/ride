@@ -10,11 +10,14 @@ export function Decide({
   about,
   yes,
   no,
+  word = 'دلیل',
 }: {
   action: (state: State, form: FormData) => Promise<State>;
   about: string;
   yes?: { value: string; label: string };
   no?: { value: string; label: string };
+  /** what has to be written for «no» */
+  word?: string;
 }) {
   const [state, act, pending] = useActionState(action, {});
   return (
@@ -30,8 +33,8 @@ export function Decide({
           <>
             <Input
               name="reason"
-              aria-label={`دلیل ${no.label}: ${about}`}
-              placeholder={`دلیل ${no.label}`}
+              aria-label={`${word} ${no.label}: ${about}`}
+              placeholder={`${word} ${no.label}`}
               className="w-48 flex-1"
             />
             <Button

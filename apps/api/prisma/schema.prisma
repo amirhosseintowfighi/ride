@@ -502,25 +502,25 @@ enum ClaimProof {
 }
 
 model PlaceClaim {
-  id         String     @id @default(uuid()) @db.Uuid
-  businessId String     @db.Uuid
+  id         String      @id @default(uuid()) @db.Uuid
+  businessId String      @db.Uuid
   kind       ClaimKind
   /// null while kind = new and not approved
-  placeId    String?    @db.Uuid
+  placeId    String?     @db.Uuid
   /// claimFieldsSchema in packages/shared; null for kind = existing
   fields     Json?
   /// null for kind = edit
   proof      ClaimProof?
   proofPhone String?
   /// somebody else has the place or has asked for it; staff decide between the two
-  dispute    Boolean    @default(false)
+  dispute    Boolean     @default(false)
   evidence   String
-  status     Moderation @default(pending)
+  status     Moderation  @default(pending)
   reason     String?
-  decidedBy  String?    @db.Uuid
+  decidedBy  String?     @db.Uuid
   decidedAt  DateTime?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   business BusinessAccount   @relation(fields: [businessId], references: [id], onDelete: Cascade)
   place    Place?            @relation(fields: [placeId], references: [id], onDelete: Cascade)
@@ -736,50 +736,70 @@ model SponsorshipPackage {
 /// The «سپانسری» mark on a place for some days. Bought by a business, or set by staff (no price).
 /// The money side outlives the business and the place, so both may become null.
 model SponsorshipCampaign {
-  id          String         @id @default(uuid()) @db.Uuid
-  placeId     String?        @db.Uuid
-  placeName   String
-  businessId  String?        @db.Uuid
-  packageId   String?        @db.Uuid
-  packageName String?
-  placement   String         @default("results")
-  days        Int
-  priceToman  Int?
-  label       String
-  startsOn    DateTime       @db.Date
-  endsOn      DateTime       @db.Date
-  status      CampaignStatus @default(draft)
-  reason      String?
+  id            String         @id @default(uuid()) @db.Uuid
+  placeId       String?        @db.Uuid
+  placeName     String
+  businessId    String?        @db.Uuid
+  packageId     String?        @db.Uuid
+  packageName   String?
+  placement     String         @default("results")
+  days          Int
+  priceToman    Int?
+  label         String
+  startsOn      DateTime       @db.Date
+  endsOn        DateTime       @db.Date
+  status        CampaignStatus @default(draft)
+  reason        String?
   /// the days lost while paused are added when it goes on
-  pausedOn    DateTime?      @db.Date
+  pausedOn      DateTime?      @db.Date
+  pausedByOwner Boolean        @default(false)
+  /// days left when the owner stopped it, for one more campaign
+  creditDays    Int            @default(0)
+  /// the campaign whose days pay for this one
+  creditFrom    String?        @db.Uuid
   /// Province.key, or "" outside the regions we know; for the cap per region
-  regionKey   String         @default("")
-  reviewedBy  String?        @db.Uuid
-  reviewedAt  DateTime?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  regionKey     String         @default("")
+  reviewedBy    String?        @db.Uuid
+  reviewedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
-  place    Place?               @relation(fields: [placeId], references: [id], onDelete: SetNull)
-  business BusinessAccount?     @relation(fields: [businessId], references: [id], onDelete: SetNull)
-  package  SponsorshipPackage?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  place    Place?                @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  business BusinessAccount?      @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  package  SponsorshipPackage?   @relation(fields: [packageId], references: [id], onDelete: SetNull)
   payments SponsorshipPayment[]
+  source   SponsorshipCampaign?  @relation("credit", fields: [creditFrom], references: [id], onDelete: SetNull)
+  spentOn  SponsorshipCampaign[] @relation("credit")
 
   @@index([placeId])
   @@index([businessId])
   @@index([status, createdAt])
 }
 
+enum RefundStatus {
+  /// waits for the job
+  due
+  sending
+  done
+  /// nobody knows whether it went out: staff look, it is never sent again by itself
+  check
+}
+
 model SponsorshipPayment {
-  id          String        @id @default(uuid()) @db.Uuid
-  campaignId  String        @db.Uuid
-  provider    String
-  amountToman Int
-  status      PaymentStatus @default(pending)
+  id              String        @id @default(uuid()) @db.Uuid
+  campaignId      String        @db.Uuid
+  provider        String
+  amountToman     Int
+  status          PaymentStatus @default(pending)
   /// the provider's number for this payment
-  reference   String?
-  receipt     String?
-  createdAt   DateTime      @default(now())
-  paidAt      DateTime?
+  reference       String?
+  receipt         String?
+  createdAt       DateTime      @default(now())
+  paidAt          DateTime?
+  /// null = nothing to give back
+  refund          RefundStatus?
+  refundReference String?
+  refundedAt      DateTime?
 
   campaign SponsorshipCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 

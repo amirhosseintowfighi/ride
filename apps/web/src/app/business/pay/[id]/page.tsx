@@ -1,23 +1,34 @@
-import type { Payment } from '@ride/shared';
+import { errorCodeFa, type Payment } from '@ride/shared';
 import { redirect } from 'next/navigation';
-import { Note, Page } from '@/components/ui';
+import { button, Note, Page } from '@/components/ui';
 import { session } from '@/lib/session';
 import { SampleBank } from '../../sponsorship/forms';
 import { toman } from '../../sponsorship/labels';
 
-/** Stands in for the page of a bank (PAYMENT_PROVIDER=mock, refused in production). */
-export default async function SampleBankPage({ params }: { params: Promise<{ id: string }> }) {
+/** The page of the «bank» of PAYMENT_PROVIDER=mock, or a real payment we know nothing about yet. */
+export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const id = encodeURIComponent((await params).id);
   const p = await session.apiForRender<Payment>(`/business/payments/${id}`, `/business/pay/${id}`);
-  if (!p.sample || p.status !== 'pending') redirect(`/business/sponsorship/${p.campaignId}`);
+  if (p.status !== 'pending') redirect(`/business/sponsorship/${p.campaignId}`);
   return (
-    <Page title="درگاه پرداخت آزمایشی">
-      <Note>این درگاه واقعی نیست. هیچ پولی جابه‌جا نمی‌شود و شماره‌ی کارت لازم نیست.</Note>
+    <Page title={p.mock ? 'درگاه پرداخت آزمایشی' : 'پرداخت هنوز معلوم نیست'}>
+      <Note>
+        {p.mock
+          ? 'این درگاه واقعی نیست. هیچ پولی جابه‌جا نمی‌شود و شماره‌ی کارت لازم نیست.'
+          : errorCodeFa('payment_unclear')}
+      </Note>
       <p>
         {p.packageName} برای {p.placeName}
       </p>
       <p className="text-3xl font-extrabold">{toman(p.amountToman)}</p>
-      <SampleBank paymentId={p.id} />
+      {p.mock ? (
+        <SampleBank paymentId={p.id} />
+      ) : (
+        // not a <Link>: it would be asked for before anybody taps it
+        <a href={`/business/pay/${id}/back`} className={button.main}>
+          دوباره بپرس
+        </a>
+      )}
     </Page>
   );
 }

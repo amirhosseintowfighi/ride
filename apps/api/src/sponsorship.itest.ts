@@ -10,8 +10,11 @@ import {
   type PlaceStats,
   type SponsoredPlace,
 } from '@ride/shared';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deleteAccount } from './account/delete';
+import { ProviderError } from './providers/errors';
+import { RefundNotSent, type PaymentProvider } from './providers/payment';
+import { checkPaymentJob, refundJob } from './sponsorship/payments';
 import { harness } from './test/harness';
 
 let h: Awaited<ReturnType<typeof harness>>;
@@ -199,6 +202,21 @@ describe('a campaign', () => {
     });
   });
 
+  it('a bank that does not answer leaves the payment open, to be asked again', async () => {
+    const { me, id: b } = await owner();
+    const { id } = await ok<{ id: string }>(await draft(me, await newPlace(b)));
+    const { payment } = h.deps.providers;
+    const broken = new ProviderError('zarinpal', 'no answer', true);
+    vi.spyOn(payment, 'start').mockRejectedValueOnce(broken);
+    expect(refused(await pay(me, id))).toEqual([502, 'payment_unreachable']);
+    const p = await ok<{ id: string }>(await pay(me, id));
+    const confirm = () =>
+      call('POST', `/business/payments/${p.id}/confirm`, me, { result: { Status: 'OK' } });
+    vi.spyOn(payment, 'verify').mockRejectedValueOnce(broken);
+    expect(refused(await confirm())).toEqual([502, 'payment_unclear']);
+    expect(await ok(await confirm())).toMatchObject({ status: 'paid' });
+  });
+
   it('is only for a place of an approved business, never a hospital, and starts soon', async () => {
     const { me, id: b } = await owner();
     const other = await newPlace(null);
@@ -317,7 +335,7 @@ describe('a campaign', () => {
     });
     const { revenue } = await ok<AdminSponsorship>(await call('GET', '/admin/sponsorship', editor));
     expect(revenue.toman).toBe(before.revenue.toman); // the mock is not money
-    expect(revenue.sampleToman).toBeGreaterThanOrEqual(before.revenue.sampleToman + 500_000);
+    expect(revenue.sampleToman).toBe(before.revenue.sampleToman); // it goes back
     const log = await h.deps.prisma.auditLog.findFirst({ where: { entityId: id } });
     expect(log).toMatchObject({ action: 'campaign.decide', after: { status: 'rejected' } });
   });
@@ -339,6 +357,183 @@ describe('a campaign', () => {
     const after = await list();
     expect(after[1]!.sponsored).not.toBeNull();
     expect(after.map((p) => ({ ...p, sponsored: null }))).toEqual(before);
+  });
+});
+
+describe('money back', () => {
+  const REFUND = 'payment.refund';
+  const paymentOf = (id: string) =>
+    h.deps.prisma.sponsorshipPayment.findFirstOrThrow({
+      where: { campaignId: id, status: 'paid' },
+    });
+  const run = async (paymentId: string, payment: PaymentProvider = h.deps.providers.payment) =>
+    refundJob(h.deps.prisma, payment)({ payment: paymentId });
+  const rejected = async () => {
+    const { me, id: b } = await owner();
+    const id = await paid(me, await newPlace(b));
+    await ok(await act(id, 'reject', 'متن کنار نشان درست نیست.'));
+    return { me, id, payment: await paymentOf(id) };
+  };
+  const failing = (e: Error): PaymentProvider => ({
+    ...h.deps.providers.payment,
+    refund: async () => {
+      throw e;
+    },
+  });
+
+  it('a rejected campaign is paid back in full, once, by itself', async () => {
+    const { me, id, payment } = await rejected();
+    expect(payment.refund).toBe('due');
+    const jobs = await h.deps.prisma.job.findMany({ where: { kind: REFUND } });
+    expect(jobs.filter((j) => JSON.stringify(j.payload).includes(payment.id))).toHaveLength(1);
+    expect((await one(me, id)).paid).toMatchObject({ refund: 'due' });
+    let calls = 0;
+    const counting: PaymentProvider = {
+      ...h.deps.providers.payment,
+      refund: async (p) => {
+        calls++;
+        expect(p).toEqual({ receipt: payment.receipt, amountToman: 500_000 });
+        return { reference: 'r1' };
+      },
+    };
+    await run(payment.id, counting);
+    await run(payment.id, counting);
+    expect(calls).toBe(1);
+    expect((await one(me, id)).paid).toMatchObject({ refund: 'done' });
+  });
+
+  it('is tried again only when nothing was sent; otherwise staff look', async () => {
+    const a = await rejected();
+    await expect(run(a.payment.id, failing(new RefundNotSent('x')))).rejects.toThrow();
+    expect((await paymentOf(a.id)).refund).toBe('due');
+    await run(a.payment.id, failing(new Error('connection lost')));
+    expect((await paymentOf(a.id)).refund).toBe('check');
+    await run(a.payment.id); // never twice by itself
+    expect((await paymentOf(a.id)).refund).toBe('check');
+    const byHand = (who: Headers) =>
+      call('POST', `/admin/campaigns/${a.id}/refund`, who, { reference: 'پنل ۱۲۳' });
+    expect((await byHand(moderator)).statusCode).toBe(403);
+    await ok(await byHand(editor));
+    expect(await paymentOf(a.id)).toMatchObject({ refund: 'done', refundReference: 'پنل ۱۲۳' });
+    expect(refused(await byHand(editor))).toEqual([409, 'nothing_to_refund']);
+    const log = await h.deps.prisma.auditLog.findMany({ where: { entityId: a.id } });
+    expect(log.map((l) => l.action)).toContain('campaign.refund');
+  });
+
+  it('a job that died in the middle is not sent a second time', async () => {
+    const { payment, id } = await rejected();
+    await h.deps.prisma.sponsorshipPayment.update({
+      where: { id: payment.id },
+      data: { refund: 'sending' },
+    });
+    await run(payment.id);
+    expect((await paymentOf(id)).refund).toBe('check');
+  });
+
+  it('staff ending a campaign gives nothing back, and says why in the log', async () => {
+    const { me, id: b } = await owner();
+    const id = await running(me, await newPlace(b));
+    await ok(await act(id, 'stop', 'تبلیغ دروغ'));
+    expect((await paymentOf(id)).refund).toBeNull();
+    expect(await one(me, id)).toMatchObject({ status: 'ended', creditDays: 0 });
+    const log = await h.deps.prisma.auditLog.findFirst({
+      where: { entityId: id },
+      orderBy: { at: 'desc' },
+    });
+    expect(log).toMatchObject({ after: { status: 'ended', reason: 'تبلیغ دروغ' } });
+  });
+});
+
+describe('a payer who never comes back', () => {
+  it('is asked for at the provider', async () => {
+    const { me, id: b } = await owner();
+    const { id } = await ok<{ id: string }>(await draft(me, await newPlace(b)));
+    const p = await ok<{ id: string }>(await pay(me, id));
+    const jobs = await h.deps.prisma.job.findMany({ where: { kind: 'payment.check' } });
+    const job = jobs.find((j) => JSON.stringify(j.payload).includes(p.id))!;
+    expect(job.runAfter.getTime()).toBeGreaterThan(Date.now() + 10 * 60_000);
+    const real: PaymentProvider = {
+      ...h.deps.providers.payment,
+      name: 'mock',
+      verify: async ({ result }) => (result === null ? { receipt: '201' } : null),
+    };
+    await checkPaymentJob(h.deps.prisma, real)({ payment: p.id });
+    expect(await one(me, id)).toMatchObject({ status: 'pending_review' });
+    await checkPaymentJob(h.deps.prisma, real)({ payment: p.id }); // no harm
+    expect(await one(me, id)).toMatchObject({ status: 'pending_review' });
+  });
+});
+
+describe('the owner stops early', () => {
+  const own = (who: Headers, id: string, action: string) =>
+    call('POST', `/business/campaigns/${id}/action`, who, { action });
+
+  it('pauses and goes on without losing whole days, but wins none either', async () => {
+    const { me, id: b } = await owner();
+    const place = await newPlace(b);
+    const id = await running(me, place); // 7 days, from today
+    await ok(await own(me, id, 'pause'));
+    expect(await one(me, id)).toMatchObject({ status: 'paused', pausedByOwner: true });
+    expect(await isLive(place)).toBe(false);
+    // not something staff wave through
+    expect(refused(await act(id, 'resume'))).toEqual([409, 'paused_by_owner']);
+    await ok(await own(me, id, 'resume'));
+    expect(await one(me, id)).toMatchObject({ status: 'active', endsOn: date(6) });
+
+    await ok(await own(me, id, 'pause'));
+    await h.deps.prisma.sponsorshipCampaign.update({
+      where: { id },
+      data: { startsOn: day(date(-4)), pausedOn: day(date(-3)), endsOn: day(date(2)) },
+    });
+    await ok(await own(me, id, 'resume')); // 5 whole days were left
+    expect(await one(me, id)).toMatchObject({ status: 'active', endsOn: date(4) });
+  });
+
+  it('cannot lift a pause of staff', async () => {
+    const { me, id: b } = await owner();
+    const id = await running(me, await newPlace(b));
+    await ok(await act(id, 'pause', 'تلفن جواب نمی‌دهد'));
+    expect(refused(await own(me, id, 'resume'))).toEqual([409, 'paused_by_staff']);
+    expect(refused(await own((await owner()).me, id, 'stop'))).toEqual([404, 'not_found']);
+  });
+
+  it('gets no money but the days, for one more campaign', async () => {
+    const { me, id: b } = await owner();
+    const [place, other] = [await newPlace(b), await newPlace(b)];
+    const id = await running(me, place);
+    await ok(await own(me, id, 'stop'));
+    expect(await one(me, id)).toMatchObject({ status: 'ended', creditDays: 6 }); // today is used
+    expect(
+      (await h.deps.prisma.sponsorshipPayment.findFirst({ where: { campaignId: id } }))!.refund,
+    ).toBeNull();
+    const again = () =>
+      call('POST', `/business/campaigns/${id}/credit`, me, {
+        placeId: other,
+        label: 'دوباره',
+        startsOn: date(1),
+      });
+    const { id: next } = await ok<{ id: string }>(await again());
+    expect(await one(me, next)).toMatchObject({
+      status: 'pending_review',
+      priceToman: 0,
+      days: 6,
+      startsOn: date(1),
+      endsOn: date(6),
+      paid: null,
+      fromCredit: true,
+    });
+    expect((await one(me, id)).creditDays).toBe(0);
+    expect(refused(await again())).toEqual([409, 'no_credit']);
+    // staff say no: the days are back, there is no money to give back
+    await ok(await act(next, 'reject', 'متن درست نیست'));
+    expect((await one(me, id)).creditDays).toBe(6);
+  });
+
+  it('before it started or was reviewed all days stay', async () => {
+    const { me, id: b } = await owner();
+    const id = await paid(me, await newPlace(b), { startsOn: date(5) });
+    await ok(await own(me, id, 'stop'));
+    expect(await one(me, id)).toMatchObject({ status: 'ended', creditDays: 7 });
   });
 });
 

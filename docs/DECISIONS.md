@@ -507,6 +507,18 @@ _Sponsorship (W4)_
 - **SMS after a decision** about a business or a request, with up to 100 letters of the reason, to the number they sign in with. The job holds only an id. The mock prints it until Kavenegar is there.
 - **Merging:** only when every run for the last commit that changed code is green, the emulators included. The CI of a later formatting commit is not enough (that happened with W4).
 
+### D-063: Zarinpal, money back and days left (owner's decision; D-061 had left it open)
+- **Zarinpal is an adapter** behind `PaymentProvider`; NextPay or IDPay would be further ones. It is written from their official Node SDK and what a search shows of their documents. Their servers reset every connection from where it was written, so **nothing in it has been tried against Zarinpal**. A constant in the code (`ZARINPAL_TESTED`) keeps it out of production, not a setting, so that switching it on is a reviewed change after [W7](./manual-tests/W7.md).
+- **Amounts go out in rials.** It is their default and the unit of refunds; mixing the two units would be an error by ten.
+- **What the payer's browser says is never believed.** The API asks Zarinpal. An answer we don't understand leaves the payment open. If the payer never comes back, we ask by ourselves after 15 minutes. What we never confirm goes back to the payer by Zarinpal's own rule.
+- **Rejected before it starts:** all the money goes back by itself, through a job. It is sent once. If the answer is lost, nobody knows whether it went out, so staff look in Zarinpal's panel and write down the number (tab «بازپرداخت باز»). Trying again by itself could pay twice.
+- **Finding the transaction for a refund** needs a search by its number, because payment and refund are two different services there. Unless exactly one transaction with exactly this amount is found, nothing is sent.
+- **The owner pauses or stops:** no money. The days left go on, or pay for one more campaign, which is reviewed like any other. A day that has begun counts as used; otherwise pausing every evening would never end. If staff reject that campaign, its days come back. Days left have no expiry date.
+- **An owner can't lift or end what staff paused,** or stopping would turn a violation into credit.
+- **Staff end it:** neither money nor days; the reason is required, shown to the owner and in the audit log.
+- **Revenue** leaves out what goes back.
+- **Terms** are at `/terms`, linked on the sponsorship page and next to the pay button. Not in the footer: a line there makes the map smaller on every phone. They say what was decided here; a lawyer hasn't read them.
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:
