@@ -51,7 +51,7 @@ open_url "$masuleh"
 wait_for 60 'the mark in the results' on_screen sponsored-mark || fail "no «سپانسری» in the results"
 hide_keyboard
 sleep 2
-layout "results with a sponsored place" 12
+layout "results with a sponsored place" 12 search-panel
 shot a2-sponsored-results
 ui="$(dump)"
 [[ $ui == *'سپانسری'* && $ui == *'نشان آزمایشی'* ]] && v=ok || v=FAIL
