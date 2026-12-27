@@ -384,6 +384,42 @@ Supersedes everything about premium, payment and `PAYMENT_PROVIDER` in D-019, D-
 - **On the phone** the recorded rides go too, like at sign-out; the page says so and points to GPX first. Downloaded maps stay. A second phone is signed out, but its recorded rides stay on it.
 - **No answer to the deletion:** the app asks whether the session still exists. It wipes the phone only if the server says it doesn't.
 
+**D-058: Three web panels: structure and data model (W1–W5)** (owner's order 2026-12-27; the details are ours)
+
+*Apps*
+- **`apps/admin` stays for staff. `apps/web` is new**, one Next.js app with three areas: public, `/account`, `/business`. Two apps, so that a mistake in a public page can't open a staff page, and the staff cookie lives on another origin.
+- **The browser talks only to `apps/web`.** Pages are rendered on the server and call the API from there. Photos, map tiles and a short list of public calls go through route handlers of the web app. No CORS, no token in browser JavaScript (as in D-025), and one origin that has to be reachable from inside Iran. The CSP allows nothing else, so a foreign asset can't slip in.
+- **`WEB_API_KEY`: who is asking.** The API sees every web visitor with the address of the web server, which would put the whole country under one limit per IP. The web app therefore sends the visitor's address in a header, and the API believes it only together with a shared secret.
+- **Public pages are rendered once and kept for five minutes** (ISR). A change in the admin is on the web within that time. Ads are fetched by the browser afterwards, so they are not in the kept page.
+- **One URL per thing:** `/places/<id>`, `/routes/<slug>`, `/t/<share slug>`. Shared trips are `noindex`, as before. The address a phone shares (`<API>/t/<slug>`) stays valid: with `WEB_URL` set, the API sends it on to the web page.
+
+*Map*
+- **MapLibre GL JS with our own PMTiles.** Province packs come from the same files as on the phone. A small overview of Iran (`basemap:build`, zoom 0–7) lies under them, so the map is not empty where there is no pack yet. Without either, the page says that it has no background there.
+- **Names on the web map are drawn by the browser** (as in D-054): no font server, no RTL plugin.
+- The style and the names are one package, `packages/webmap`, used by admin and web.
+
+*Search*
+- **The web uses the rules of the phone:** the same `normalizeFa`, each word a prefix, the same order. The database needs the normalised name in a column, so there is an SQL copy of `normalizeFa`; a test compares the two on every name we have.
+
+*Ads and sponsors on the web*
+- **Of the five slots of the phone two are public pages: a route and a place.** Recorded rides exist only on the phone, and saved trips are in `/account`, where the owner wants no ads. The map, the planner, `/account` and `/business` have none.
+- **A visitor without an account counts** once a minute per address. The address is only the key of a counter in Redis that lives for that minute.
+
+*Business accounts (W3)*
+- **`business_owner` is a role in a business (`BusinessMember`), not in `User.role`.** The same person rides and owns a workshop, with one phone number. As a user role it would take their rider account away. Staff can't be members.
+- **`BusinessAccount`**: name, contact, status `pending | approved | rejected | suspended` with a reason. **`Place.businessId`** says who manages a place; it is set only by an approved claim.
+- **`PlaceClaim`** is every request about a place: `existing`, `new` or `edit`. It holds the proposed fields, the evidence and the decision. A new place becomes a row in `Place` only when it is approved, so nothing unapproved can leak into the map, a pack or the search. Edits wait too: a changed phone number is the easiest fraud.
+- **A business never sees a button for reviews other than «پاسخ».** One short answer per review (`ReviewReply`), labelled as the owner's, public after moderation. `verified` and its note are not in any form of theirs, and the API drops them.
+- **Deleting the account of the only owner** closes the business: its places stay on the map without an owner, its campaigns end. The money side of a campaign is kept without the person.
+
+*Sponsorship (W4)*
+- **`SponsorshipCampaign` replaces `SponsoredPlace`**; the rows are moved, those set by staff have no business and no price. `/sponsored-places` keeps its answer, so installed apps go on working.
+- **`SponsorshipPackage`** (name, placement, days, price in toman) is edited in the admin and copied into the campaign when it is bought. No price is seeded: it is the owner's to decide.
+- **`draft → pending_review → active ⇄ paused → ended`, or `rejected`.** Payment comes before review, through `PaymentProvider=mock|none`; Zarinpal comes later. The mock says that no money moves and is refused in production. What happens to the money of a rejected campaign is decided with the real provider.
+- **Caps:** how many places in one answer may carry the mark, and how many campaigns may run in one region. Whoever is over the first cap is an ordinary result then: no mark, no count, never a paid place without its label.
+- **`BusinessDailyStat`**: views, opens, calls and directions per place and Tehran day. Totals only, like `AdCount`.
+- **Paying never changes** the facts of a place, `verified`, its stars, the difficulty of a route or the order of results.
+
 ## Before store upload (checklist)
 Don't ship any of these by accident:
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.

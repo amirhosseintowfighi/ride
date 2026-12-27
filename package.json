@@ -6,12 +6,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "turbo run dev --filter=@ride/api --filter=@ride/admin",
+    "dev": "turbo run dev --filter=@ride/api --filter=@ride/admin --filter=@ride/web",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:integration": "pnpm --filter @ride/api test:integration && pnpm --filter @ride/admin test:e2e",
+    "test:integration": "pnpm --filter @ride/api test:integration && pnpm --filter @ride/admin test:e2e && pnpm --filter @ride/web test:e2e",
     "format": "prettier --write .",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",

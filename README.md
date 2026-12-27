@@ -4,14 +4,14 @@ Source is public for viewing only; see LICENSE.
 
 Third-party material keeps its own terms: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-Monorepo: Expo mobile app, Next.js admin panel, Fastify API, shared TypeScript packages.
+Monorepo: Expo mobile app, Next.js admin panel and public web, Fastify API, shared TypeScript packages.
 The plan and milestones are in [`docs/PLAN.md`](docs/PLAN.md), the decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md), and every env var in [`docs/ENV.md`](docs/ENV.md).
 
 **Everything runs on mock providers by default.** You don't need any API keys.
 
 ---
 
-## Quick start on Windows (API + admin, ~10 minutes)
+## Quick start on Windows (API + admin + web, ~10 minutes)
 
 ### 1. Install once
 | Tool | How |
@@ -43,6 +43,7 @@ pnpm dev
 
 - API: http://localhost:4000/health · API docs (OpenAPI UI): http://localhost:4000/docs
 - Admin: http://localhost:3000. It should say «همه‌چیز سالم است» and list every provider as `mock`.
+- Public web: http://localhost:3001. The map has no background until you build one (`data/README.md`, section 3); everything else works.
 
 To sign in to the admin, make your phone a superadmin (written to the audit log), then open http://localhost:3000/login. In dev the code is printed in the API console, or open `http://localhost:4000/dev/otp?phone=%2B989121234567`:
 ```bash
@@ -57,7 +58,7 @@ pnpm check
 ```
 This runs lint, typecheck and unit tests for every package, plus the admin Playwright smoke test. Playwright needs its browser once: `pnpm --filter @ride/admin exec playwright install chromium`.
 
-The integration tests need Docker running (`pnpm infra:up`). They cover the API against real Postgres and Redis, plus the admin Playwright E2E against a real API:
+The integration tests need Docker running (`pnpm infra:up`). They cover the API against real Postgres and Redis, plus Playwright for the admin and the public web against a real API:
 ```bash
 pnpm test:integration
 ```
@@ -94,10 +95,12 @@ Device-only checks for M0 (RTL, fonts, FTS5, PMTiles) are in [`docs/manual-tests
 ```
 apps/api        Fastify + Prisma 7 + PostGIS. Providers live in src/providers (mock + real, chosen by env)
 apps/admin      Next.js App Router + Tailwind, RTL, bundled Vazirmatn font
+apps/web        Next.js: the public site (map, search, places, routes, shared trips), port 3001
 apps/mobile     Expo SDK 58 + React Native, RTL forced natively, Vazirmatn embedded
 packages/shared Persian digits/normalisation, Jalali dates, Iranian phone numbers, i18n, Zod schemas
 packages/geo    distance/bearing/geometry helpers (pure TS, used by mobile and API)
 packages/models fuel, difficulty, speed and weather models (pure TS, used by mobile and API)
+packages/webmap MapLibre GL JS on our own tiles, for the admin and the web
 infra/          docker-compose: PostGIS 16 + Redis 7 + versitygw (S3-compatible, D-032)
 data/           OSM import (osm2pgsql) and offline pack pipeline (optional, see data/README.md)
 docs/           plan, decisions, env reference, manual device checklists

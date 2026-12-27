@@ -43,6 +43,11 @@ const baseSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().default(''),
   S3_SECRET_ACCESS_KEY: z.string().default(''),
 
+  /** address of apps/web; links shared from a phone are sent on to it. Empty = the plain page here */
+  WEB_URL: z.url().or(z.literal('')).default(''),
+  /** shared with apps/web only, which then may say for which visitor it asks (rate limits) */
+  WEB_API_KEY: z.string().min(32).or(z.literal('')).default(''),
+
   HAZARD_CHECKPOINT_ENABLED: bool,
 
   // ── auth ──
@@ -107,10 +112,13 @@ export function productionViolations(env: Env): { path: string[]; message: strin
   if (env.STORAGE_PROVIDER === 's3' && /dev_only|change_me/i.test(env.S3_SECRET_ACCESS_KEY)) {
     out.push({ path: ['S3_SECRET_ACCESS_KEY'], message: 'development secret used in production' });
   }
-  for (const key of ['JWT_SECRET', 'OTP_PEPPER'] as const) {
+  for (const key of ['JWT_SECRET', 'OTP_PEPPER', 'WEB_API_KEY'] as const) {
     if (/dev_only|change_me/i.test(env[key]))
       out.push({ path: [key], message: 'development secret used in production' });
   }
+  // without the key all visitors of the web panel would share one limit
+  if (env.WEB_URL && !env.WEB_API_KEY)
+    out.push({ path: ['WEB_API_KEY'], message: 'required with WEB_URL' });
   return out;
 }
 

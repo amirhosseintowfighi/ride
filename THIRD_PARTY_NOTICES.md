@@ -3,7 +3,7 @@
 `LICENSE` covers this project's own source code. The material below belongs to others and keeps its own terms.
 
 ## Font
-**Vazirmatn**: Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn). SIL Open Font License 1.1, full text in `apps/mobile/assets/fonts/OFL.txt` and `apps/admin/src/fonts/OFL.txt`. The map glyphs in `apps/mobile/assets/map/glyphs/` are generated from it and stay under the same licence.
+**Vazirmatn**: Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn). SIL Open Font License 1.1, full text in `apps/mobile/assets/fonts/OFL.txt` and `apps/admin/src/fonts/OFL.txt`, also in `apps/web/src/fonts/` and `apps/api/assets/fonts/`. The map glyphs in `apps/mobile/assets/map/glyphs/` are generated from it and stay under the same licence.
 
 ## Map data
 - **OpenStreetMap**: © OpenStreetMap contributors, Open Database License 1.0 (https://www.openstreetmap.org/copyright, https://opendatacommons.org/licenses/odbl/1-0/). It covers the places in `data/osm/`, the seeded places and routes, the offline packs and the map tiles. Data derived from it stays under the ODbL.
@@ -20,7 +20,7 @@
 | React, React Native, Expo and its modules | MIT |
 | MapLibre React Native | MIT |
 | MapLibre Native | BSD 2-Clause |
-| MapLibre GL JS, PMTiles (admin map) | BSD 3-Clause |
+| MapLibre GL JS, PMTiles (admin and web map) | BSD 3-Clause |
 | Terra Draw and its MapLibre adapter (admin map) | MIT |
 | op-sqlite (SQLite itself is public domain) | MIT |
 | zustand, TanStack Query, react-native-svg, react-native-view-shot, jalaali-js, Zod | MIT |

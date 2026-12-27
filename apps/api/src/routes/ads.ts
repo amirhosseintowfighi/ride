@@ -5,6 +5,7 @@ import {
   sponsoredEventBodySchema,
   sponsoredPlaceSchema,
 } from '@ride/shared';
+import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { count, directAd, liveSponsors, PLACES, slotEnabled } from '../ads/repo';
@@ -17,18 +18,20 @@ const ONCE_PER_S = 60;
 
 /**
  * Ads for the static pages. The app asks us, never an ad network, and says only which slot it is.
- * We store totals per day; who saw what is not written down (a counter in Redis forgets it after
- * a minute).
+ * We store totals per day; who saw what is not written down (a counter in Redis, by rider or by
+ * address, forgets it after a minute).
  */
 export const adsRoutes =
   ({ prisma, limiter, providers: { ads } }: AppDeps): FastifyPluginAsyncZod =>
   async (app) => {
-    app.addHook('preHandler', app.authenticate);
+    // the web shows them to visitors without an account too
+    app.addHook('preHandler', app.identify);
     const networkId = `network:${ads.name}`;
 
     /** staff looking at the app are not an audience */
-    const fresh = async (who: { userId: string; role: string }, key: string) =>
-      who.role === 'rider' && (await limiter.hit(`ad:${key}:${who.userId}`, 1, ONCE_PER_S)).allowed;
+    const fresh = async ({ auth, visitorIp }: FastifyRequest, key: string) =>
+      (!auth || auth.role === 'rider') &&
+      (await limiter.hit(`ad:${key}:${auth?.userId ?? visitorIp}`, 1, ONCE_PER_S)).allowed;
 
     app.get(
       '/ads/:slot',
@@ -68,8 +71,7 @@ export const adsRoutes =
           (z.uuid().safeParse(id).success &&
             (await prisma.ad.count({ where: { id, slots: { has: slot } } })) > 0);
         if (!known) throw notFound();
-        if (await fresh(req.auth!, `${slot}:${id}:${event}`))
-          await count(prisma, slot, [id], event);
+        if (await fresh(req, `${slot}:${id}:${event}`)) await count(prisma, slot, [id], event);
         return reply.code(204).send(null);
       },
     );
@@ -95,7 +97,7 @@ export const adsRoutes =
         const { event, ids } = req.body;
         const counted: string[] = [];
         for (const { placeId } of await liveSponsors(prisma, ids))
-          if (await fresh(req.auth!, `${PLACES}:${placeId}:${event}`)) counted.push(placeId);
+          if (await fresh(req, `${PLACES}:${placeId}:${event}`)) counted.push(placeId);
         await count(prisma, PLACES, counted, event);
         return reply.code(204).send(null);
       },

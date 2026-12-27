@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+/* The colours of an Iranian road: green direction signs, white letters, a yellow line on asphalt.
+   Orange is the app's own and marks only what can be pressed. */
+@theme {
+  --font-sans: var(--font-vazirmatn), system-ui, sans-serif;
+  --color-sign: #0a6647;
+  --color-sign-deep: #084f38;
+  --color-line: #ffc531;
+  --color-asphalt: #26302c;
+  --color-dust: #5b6660;
+  --color-verge: #edf2ef;
+  --color-edge: #c9d3cd;
+  --color-go: #c2410c;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-asphalt antialiased;
+    line-height: 1.8;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-go);
+    outline-offset: 2px;
+  }
+  h1,
+  h2 {
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+
+/* a road sign: the white line runs inside the edge of the plate */
+@utility sign {
+  background: var(--color-sign);
+  color: #fff;
+  border: 6px solid var(--color-sign);
+  border-radius: 18px;
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+}
+
+/* MapLibre lays its controls out for left-to-right pages */
+.maplibregl-map {
+  font-family: inherit !important;
+}

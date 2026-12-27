@@ -57,15 +57,19 @@ export const PACK_INDEX_SCHEMA_VERSION = 3;
 /** v3 only dropped a column (`premium`), so a map downloaded before it still opens */
 export const READABLE_PACK_INDEX_VERSIONS = [2, 3];
 
+/** What was typed, as normalised words. The web's `search_words` in SQL splits names the same way. */
+export const searchWords = (input: string): string[] =>
+  normalizeFa(input)
+    .replace(/["*^():{}[\]\\+\-.,،؛;!?؟/«»]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+
 /**
  * Turn what a rider typed into an FTS5 MATCH expression for the pack index: the same
  * `normalizeFa` the builder used, every word a prefix ("ماسو" finds «ماسوله»), all words required.
  * Returns null when nothing searchable is left.
  */
 export function ftsPrefixQuery(input: string): string | null {
-  const words = normalizeFa(input)
-    .replace(/["*^():{}[\]\\+\-.,،؛;!?؟]/g, ' ')
-    .split(' ')
-    .filter(Boolean);
+  const words = searchWords(input);
   return words.length ? words.map((w) => `"${w}"*`).join(' ') : null;
 }
