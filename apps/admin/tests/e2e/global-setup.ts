@@ -27,6 +27,7 @@ export default function globalSetup() {
     'E2E_ROUTES_EDITOR3_PHONE',
     'E2E_ADS_EDITOR_PHONE',
     'E2E_ADS_EDITOR2_PHONE',
+    'E2E_BUSINESS_EDITOR_PHONE',
   ]) {
     const p = phone();
     api('user:role', p, 'editor');
@@ -40,6 +41,7 @@ export default function globalSetup() {
     'E2E_ROUTES_MOD_PHONE',
     'E2E_HAZARD_MOD_PHONE',
     'E2E_ANALYTICS_MOD_PHONE',
+    'E2E_REPLIES_MOD_PHONE',
   ]) {
     const p = phone();
     api('user:role', p, 'moderator');
@@ -51,6 +53,8 @@ export default function globalSetup() {
   process.env.E2E_HAZARD_RIDER_PHONE = phone();
   process.env.E2E_BANNED_RIDER_PHONE = phone();
   process.env.E2E_RIDER_PHONE = phone();
+  process.env.E2E_OWNER_PHONE = phone();
+  process.env.E2E_OWNER_REVIEWER_PHONE = phone();
   process.env.E2E_ADS_RIDER_PHONE = phone();
   process.env.E2E_ADS_RIDER2_PHONE = phone();
   process.env.E2E_ROUTES_RIDER_PHONE = phone();

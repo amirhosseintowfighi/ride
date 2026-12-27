@@ -66,6 +66,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               رکاب رایگان است. هزینه‌اش از تبلیغ و مکان‌های سپانسری می‌آید که همیشه برچسب دارند.
             </p>
             <p>
+              تعمیرگاه، اقامتگاه یا رستوران داری؟{' '}
+              <Link className="underline" href="/business">
+                کسب‌وکارت را ثبت کن
+              </Link>
+            </p>
+            <p>
               داده‌ی نقشه: ©{' '}
               <a className="underline" href="https://www.openstreetmap.org/copyright">
                 مشارکت‌کنندگان OpenStreetMap

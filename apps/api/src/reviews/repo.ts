@@ -65,6 +65,12 @@ export async function saveReview(
     ON CONFLICT (${subject}, "userId") DO UPDATE SET stars = EXCLUDED.stars, text = EXCLUDED.text,
       moderation = 'pending', "rejectReason" = NULL, "moderatedAt" = NULL, "moderatedBy" = NULL,
       "updatedAt" = clock_timestamp()`;
+  // the owner's answer was to the words before
+  if (kind === 'places')
+    await db.reviewReply.updateMany({
+      where: { review: { placeId: r.subjectId, userId: r.userId } },
+      data: { moderation: 'pending' },
+    });
 }
 
 export async function setReviewPhoto(db: Db, kind: ReviewKind, id: string, key: string | null) {
@@ -116,7 +122,22 @@ export async function approvedReviews(db: Db, kind: ReviewKind, id: string): Pro
     FROM ${TABLE[kind].review} r JOIN "User" u ON u.id = r."userId"
     WHERE r.${TABLE[kind].subject} = ${id}::uuid AND r.moderation = 'approved'
     ORDER BY r."createdAt" DESC, r.id LIMIT 100`;
-  return rows.map((r) => ({ ...shown(r), author: r.author }));
+  const replies =
+    kind === 'places'
+      ? await db.reviewReply.findMany({
+          where: {
+            moderation: 'approved',
+            // only of who has the place now
+            business: { status: 'approved', places: { some: { id } } },
+            review: { placeId: id },
+          },
+          select: { reviewId: true, text: true },
+        })
+      : [];
+  return rows.map((r) => {
+    const reply = replies.find((x) => x.reviewId === r.id);
+    return { ...shown(r), author: r.author, reply: reply ? { text: reply.text } : null };
+  });
 }
 
 const queued = (kind: ReviewKind, moderation: Moderation) => Prisma.sql`

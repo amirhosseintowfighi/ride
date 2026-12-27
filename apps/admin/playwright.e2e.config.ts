@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
 const API_PORT = 4100;
 const ADMIN_PORT = 3200;
 export const API_URL = `http://127.0.0.1:${API_PORT}`;
+/** riders in these tests come through the web panel, each from an address of their own */
+export const WEB_API_KEY = 'dev_only_e2e_web_key_0123456789abcdef';
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -26,6 +28,7 @@ export default defineConfig({
         API_PORT: String(API_PORT),
         NODE_ENV: 'test',
         LOG_LEVEL: 'warn',
+        WEB_API_KEY,
         CORS_ORIGINS: `http://localhost:${ADMIN_PORT}`,
       },
     },

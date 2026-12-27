@@ -129,7 +129,12 @@ const reviewFields = {
   createdAt: z.string(),
 };
 /** `author` is the display name; null = the rider hasn't chosen one. Never a phone number. */
-export const reviewSchema = z.object({ ...reviewFields, author: z.string().nullable() });
+export const reviewSchema = z.object({
+  ...reviewFields,
+  author: z.string().nullable(),
+  /** the owner of the place answers, after moderation; it changes nothing about the review */
+  reply: z.object({ text: z.string() }).nullable().default(null),
+});
 export type Review = z.infer<typeof reviewSchema>;
 
 export const reviewListSchema = z.object({ rating: ratingSchema, items: z.array(reviewSchema) });
@@ -143,7 +148,7 @@ export const myReviewSchema = z.object({
 });
 export type MyReview = z.infer<typeof myReviewSchema>;
 
-export const adminReviewSchema = reviewSchema.extend({
+export const adminReviewSchema = reviewSchema.omit({ reply: true }).extend({
   kind: reviewKindSchema,
   subjectId: z.string().uuid(),
   subjectName: z.string(),

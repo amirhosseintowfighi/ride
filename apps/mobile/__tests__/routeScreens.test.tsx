@@ -131,16 +131,22 @@ describe('reviews', () => {
   });
 
   it('shows approved reviews of others, without a name when there is none', async () => {
-    const item = { ...mine, author: 'سارا', photoUrl: '/media/reviews/x' };
+    const item = { ...mine, author: 'سارا', photoUrl: '/media/reviews/x', reply: null };
+    const reply = { text: 'ممنون از نظرت' };
     await show({
       reviews: jest.fn(async () => ({
         rating: { avg: 4, count: 2 },
-        items: [item, { ...item, id: `${mine.id.slice(0, -1)}2`, author: null, photoUrl: null }],
+        items: [
+          item,
+          { ...item, id: `${mine.id.slice(0, -1)}2`, author: null, photoUrl: null, reply },
+        ],
       })),
     });
     expect(await screen.findByTestId('reviews-rating')).toHaveTextContent(/۴ از ۵ · ۲ نظر/);
     expect(screen.getAllByTestId('review')).toHaveLength(2);
     expect(screen.getAllByTestId('review')[1]).toHaveTextContent(/یک موتورسوار/);
+    expect(screen.getAllByTestId('review-reply')).toHaveLength(1);
+    expect(text('review-reply')).toHaveTextContent('پاسخ صاحب مکانممنون از نظرت');
     expect(screen.getByLabelText('عکس نظر').props.source).toEqual({
       uri: 'http://api/media/reviews/x',
     });

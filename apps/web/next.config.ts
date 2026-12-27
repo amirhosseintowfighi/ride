@@ -19,6 +19,8 @@ const csp = [
 const config: NextConfig = {
   transpilePackages: ['@ride/bff', '@ride/models', '@ride/shared', '@ride/webmap'],
   poweredByHeader: false,
+  // photos go through a Server Action; the API takes up to 10 MB (PHOTO_MAX_BYTES)
+  experimental: { serverActions: { bodySizeLimit: '11mb' } },
   headers: async () => [
     {
       source: '/:path*',

@@ -37,7 +37,7 @@ export const FUEL_FA: Record<string, string> = {
   diesel: 'گازوئیل',
 };
 
-const DAYS_FA: Record<string, string> = {
+export const DAYS_FA: Record<string, string> = {
   Mo: 'دوشنبه',
   Tu: 'سه‌شنبه',
   We: 'چهارشنبه',
@@ -167,6 +167,16 @@ export const ERRORS_FA: Record<string, string> = {
   too_far: 'رأی فقط وقتی حساب می‌شود که نزدیک همان خطر باشی (تا یک کیلومتر).',
   own_hazard: 'این گزارش خودت است.',
   hazard_gone: 'این خطر دیگر روی نقشه نیست.',
+  no_business: 'اول کسب‌وکارت را ثبت کن.',
+  business_pending: 'کسب‌وکارت هنوز تأیید نشده. بعد از تأیید می‌شود.',
+  business_rejected: 'کسب‌وکارت تأیید نشده. اول مشخصاتش را درست کن.',
+  business_suspended: 'کسب‌وکارت تعلیق شده است.',
+  business_approved: 'کسب‌وکارت تأیید شده و دیگر از اینجا عوض نمی‌شود.',
+  not_your_place: 'این مکان به نام کسب‌وکار تو نیست.',
+  claim_decided: 'این درخواست بررسی شده و دیگر عوض نمی‌شود.',
+  too_many_claims: 'پنج درخواست باز داری. صبر کن تا یکی بررسی شود.',
+  too_many_photos: 'به این درخواست بیشتر از ۶ عکس نمی‌شود اضافه کرد.',
+  own_place: 'این مکان خودت است و نمی‌توانی به آن امتیاز بدهی.',
   not_found: 'پیدا نشد. شاید برداشته شده باشد.',
   validation_error: 'یکی از مقادیر نامعتبر است.',
 };

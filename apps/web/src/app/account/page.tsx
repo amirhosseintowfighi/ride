@@ -47,6 +47,11 @@ export default async function AccountPage() {
           همین سفرها در برنامه‌ی گوشی هم هست. آنجا یک بار بازشان کن تا بدون اینترنت هم کار کنند.
         </p>
       </section>
+      <p>
+        <Link href="/business" className="text-go underline">
+          کسب‌وکار من
+        </Link>
+      </p>
       <div className="flex justify-between border-t border-edge pt-4">
         <form action={logoutAction}>
           <button type="submit" className={button.quiet}>

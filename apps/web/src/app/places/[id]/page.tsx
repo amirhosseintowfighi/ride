@@ -100,9 +100,15 @@ export default async function PlacePage({ params }: Props) {
           باز کردن در مسیریاب گوشی
         </a>
       </p>
-      {p.source !== 'admin' && (
+      {p.source === 'osm' && (
         <p className="text-sm text-dust">این مشخصات از OpenStreetMap آمده و ممکن است قدیمی باشد.</p>
       )}
+      <p className="text-sm text-dust">
+        صاحب این مکانی؟{' '}
+        <a href={`/business/claim?place=${p.id}`} rel="nofollow" className="text-go underline">
+          مدیریتش را بگیر
+        </a>
+      </p>
       <Reviews kind="places" id={p.id} />
       <AdSlot slot="place_detail" />
     </Page>

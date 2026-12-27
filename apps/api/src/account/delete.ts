@@ -36,7 +36,10 @@ export async function deleteAccount(
       UNION ALL
       SELECT "photoKey" FROM "PlaceReview" WHERE "userId" = ${userId}::uuid AND "photoKey" IS NOT NULL
       UNION ALL
-      SELECT "audioKey" FROM "HazardReport" WHERE "reporterId" = ${userId}::uuid AND "audioKey" IS NOT NULL`;
+      SELECT "audioKey" FROM "HazardReport" WHERE "reporterId" = ${userId}::uuid AND "audioKey" IS NOT NULL
+      UNION ALL
+      SELECT p."storageKey" FROM "PlaceClaimPhoto" p JOIN "PlaceClaim" c ON c.id = p."claimId"
+        JOIN "BusinessMember" m ON m."businessId" = c."businessId" WHERE m."userId" = ${userId}::uuid`;
     if (files.length) await enqueue(tx, DELETE_FILES_JOB, { keys: files.map((f) => f.key) });
 
     // the log of moderation keeps what was decided and by whom, not the rider's text or position
@@ -44,7 +47,13 @@ export async function deleteAccount(
       UPDATE "AuditLog" SET before = NULL, after = NULL
       WHERE ("entityType" = 'User' AND "entityId" = ${userId})
         OR ("entityType" = 'Review' AND before->>'userId' = ${userId})
-        OR ("entityType" = 'HazardReport' AND before->>'reporterId' = ${userId})`;
+        OR ("entityType" = 'HazardReport' AND before->>'reporterId' = ${userId})
+        OR ("entityType" = 'BusinessAccount' AND "entityId" IN
+          (SELECT "businessId"::text FROM "BusinessMember" WHERE "userId" = ${userId}::uuid))
+        OR ("entityType" IN ('PlaceClaim', 'ReviewReply') AND before->>'businessId' IN
+          (SELECT "businessId"::text FROM "BusinessMember" WHERE "userId" = ${userId}::uuid))`;
+    // one owner per business today, so it closes with the account; its places stay, without an owner
+    await tx.businessAccount.deleteMany({ where: { members: { some: { userId } } } });
     await tx.otpChallenge.deleteMany({ where: { phoneE164: user.phoneE164 } });
     // everything else hangs on this row and goes with it (ON DELETE CASCADE)
     await tx.user.delete({ where: { id: userId } });

@@ -18,8 +18,8 @@ import { FuelLevel, TripView } from '@/components/TripView';
 import { button, input, Page, Problem } from '@/components/ui';
 import { saveTripAction, type Outcome } from '../account/actions';
 import { dropDraft, EMPTY, keepDraft, loadDraft, type Draft, type DraftPoint } from './draft';
-import { PointMap } from './PointMap';
-import { PointSearch } from './PointSearch';
+import { PointMap } from '@/components/PointMap';
+import { PointSearch } from '@/components/PointSearch';
 
 export interface Bike {
   key: string;
@@ -244,7 +244,7 @@ function Points({ d, set, basemaps }: Edit & { basemaps: Basemap[] }) {
           </ol>
         )
       )}
-      {!full && <PointSearch onPick={add} />}
+      {!full && <PointSearch label="نقطه‌ی بعدی" onPick={add} />}
       <PointMap
         points={points}
         basemaps={basemaps}

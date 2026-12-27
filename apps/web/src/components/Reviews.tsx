@@ -28,6 +28,12 @@ export async function Reviews({ kind, id }: { kind: ReviewKind; id: string }) {
                 className="max-h-72 rounded"
               />
             )}
+            {r.reply && (
+              <div className="border-s-4 border-edge ps-3" data-testid="reply">
+                <p className="text-sm font-bold text-dust">پاسخ صاحب مکان</p>
+                <p className="whitespace-pre-line">{r.reply.text}</p>
+              </div>
+            )}
           </li>
         ))}
       </ul>

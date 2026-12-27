@@ -13,6 +13,7 @@ import {
 } from '@ride/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { DELETE_FILES_JOB } from '../../account/delete';
 import type { AppDeps } from '../../deps';
 import type { Prisma } from '../../generated/prisma/client';
 import { enqueue } from '../../jobs/queue';
@@ -268,6 +269,11 @@ export const adminPlaceRoutes =
           const before = await adminPlace(tx, req.params.id);
           if (!before) throw notFound();
           const photos = await tx.placePhoto.findMany({ where: { placeId: before.id } });
+          const claimed = await tx.placeClaimPhoto.findMany({
+            where: { claim: { placeId: before.id } },
+          });
+          if (claimed.length)
+            await enqueue(tx, DELETE_FILES_JOB, { keys: claimed.map((p) => p.storageKey) });
           await tx.place.delete({ where: { id: before.id } }); // photos/fuel row cascade
           return { result: photos, entityId: before.id, before };
         });
