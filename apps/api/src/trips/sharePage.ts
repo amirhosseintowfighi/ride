@@ -1,26 +1,16 @@
-import { formatDecimalFa, formatNumberFa, planCreditsFa, type SharedTrip } from '@ride/shared';
+import {
+  formatDecimalFa,
+  formatNumberFa,
+  planCreditsFa,
+  svgPath,
+  type SharedTrip,
+} from '@ride/shared';
 
 const esc = (s: string) =>
   s
     .replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
     .replace(/&#60;/g, '&lt;')
     .replace(/&#62;/g, '&gt;');
-
-/** SVG path of values scaled into a box; y grows downwards. */
-function path(xs: readonly number[], ys: readonly number[], w: number, h: number, square: boolean) {
-  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-  const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-  const sx = w / Math.max(x1 - x0, 1e-9);
-  const sy = h / Math.max(y1 - y0, 1e-9);
-  const [kx, ky] = square ? [Math.min(sx, sy), Math.min(sx, sy)] : [sx, sy];
-  const [dx, dy] = [(w - (x1 - x0) * kx) / 2, (h - (y1 - y0) * ky) / 2];
-  return xs
-    .map(
-      (x, i) =>
-        `${i ? 'L' : 'M'}${(dx + (x - x0) * kx).toFixed(1)} ${(h - dy - (ys[i]! - y0) * ky).toFixed(1)}`,
-    )
-    .join('');
-}
 
 const every = <T>(list: readonly T[], max: number) => {
   const step = Math.ceil(list.length / max);
@@ -56,7 +46,7 @@ export function sharePage(t: SharedTrip): string {
     );
   const title = esc(t.title);
   const chart = t.profile.elevationM
-    ? `<h2>نیمرخ ارتفاع</h2><svg viewBox="0 0 600 140" role="img" aria-label="نیمرخ ارتفاع"><path d="${path(
+    ? `<h2>نیمرخ ارتفاع</h2><svg viewBox="0 0 600 140" role="img" aria-label="نیمرخ ارتفاع"><path d="${svgPath(
         t.profile.distM.map((d) => -d),
         t.profile.elevationM,
         600,
@@ -81,7 +71,7 @@ footer{margin-top:2rem;color:#555;font-size:.85rem}
 </style></head><body>
 <h1>${title}</h1>
 ${t.warnings.includes('mock_geometry') ? '<p class="note">مسیر نمایشی است و از جاده‌های واقعی نمی‌گذرد. با آن سفر نکنید.</p>' : ''}
-<svg viewBox="-10 -10 620 420" role="img" aria-label="شکل مسیر"><path d="${path(
+<svg viewBox="-10 -10 620 420" role="img" aria-label="شکل مسیر"><path d="${svgPath(
     line.map((p) => p[0] * shrink),
     line.map((p) => p[1]),
     600,

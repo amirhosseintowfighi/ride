@@ -237,6 +237,9 @@ export const tripRoutes =
       '/t/:slug',
       { schema: { tags: ['trips'], summary: 'Share page (HTML)', params: slugParams } },
       async (req, reply) => {
+        // phones share this address; the web panel has the better page for it
+        if (deps.config.WEB_URL)
+          return reply.redirect(new URL(`/t/${req.params.slug}`, deps.config.WEB_URL).href, 302);
         const trip = await findShared(req.params.slug);
         return reply
           .type('text/html; charset=utf-8')

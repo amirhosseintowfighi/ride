@@ -12,7 +12,7 @@ import {
 import { AuthService } from './auth/service';
 import type { AppDeps } from './deps';
 import { AppError } from './lib/errors';
-import { authPlugin } from './plugins/auth';
+import { authPlugin, visitorPlugin } from './plugins/auth';
 import { MockNotificationProvider } from './providers/notification';
 import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
@@ -31,6 +31,7 @@ import { placeRoutes } from './routes/places';
 import { geocodeRoutes } from './routes/geocode';
 import { tripRoutes } from './routes/trips';
 import { usageRoutes } from './routes/usage';
+import { webRoutes } from './routes/web';
 
 export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   const app = Fastify({
@@ -88,6 +89,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   // UI assets are served from the npm package — no CDN, works during internet shutdowns.
   await app.register(swaggerUi, { routePrefix: '/docs' });
 
+  await app.register(visitorPlugin, { key: deps.config.WEB_API_KEY });
   await app.register(authPlugin, { deps });
 
   const auth = new AuthService({
@@ -113,6 +115,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(hazardRoutes(deps));
   await app.register(usageRoutes(deps));
   await app.register(adsRoutes(deps));
+  await app.register(webRoutes(deps));
   await app.register(packRoutes(deps));
   await app.register(tripRoutes(deps));
   await app.register(geocodeRoutes(deps));

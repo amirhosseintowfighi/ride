@@ -38,6 +38,17 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `HAZARD_CHECKPOINT_ENABLED` | `false` | api | D-011 — keep `false` in v1 |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | admin | read at build/dev time |
 | `API_URL` | falls back to `NEXT_PUBLIC_API_URL` | admin | server-side API base for the BFF (useful when the admin reaches the API on an internal address) |
+| `WEB_URL` | empty | api | address of the public web. Set: `<API>/t/<slug>` redirects there. Empty: the API shows its own plain page |
+| `WEB_API_KEY` | empty | api, web | **secret**, ≥32 chars, the same value in both. Lets the web say for which visitor it asks, so limits count visitors (D-058). Production refuses `WEB_URL` without it |
+
+**Public web**: put these in `apps/web/.env.local` (Next doesn't read the root `.env`). In development none is needed.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `API_URL` | `http://localhost:4000` | the API, reached by the server only |
+| `SITE_URL` | `http://localhost:3001` | public address: canonical links, sitemap, previews. Without `https://` the site tells search engines to stay out |
+| `WEB_API_KEY` | empty | as above |
+| `WEB_PROXY_HOPS` | `1` | how many proxies of ours stand in front and add to `x-forwarded-for`. Too high lets visitors invent their address; the web must not be reachable around the proxy |
 
 **Mobile-only (spike, optional)**: put these in `apps/mobile/.env` (Expo reads `EXPO_PUBLIC_*`):
 

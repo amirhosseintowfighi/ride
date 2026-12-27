@@ -1,4 +1,6 @@
 import jwt from '@fastify/jwt';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import type { AccessClaims } from '../auth/service';
@@ -29,6 +31,11 @@ export const authPlugin = fp(async (app: FastifyInstance, { deps }: { deps: AppD
     }
   };
 
+  // for what is public but knows its riders: no token is fine, a bad one is not
+  app.decorate('identify', async (req: FastifyRequest) => {
+    if (req.headers.authorization) await app.authenticate(req);
+  });
+
   app.decorate('authenticate', async (req: FastifyRequest) => {
     let claims: AccessClaims;
     try {
@@ -45,6 +52,22 @@ export const authPlugin = fp(async (app: FastifyInstance, { deps }: { deps: AppD
     assertActive(user);
     req.auth = { userId: user.id, role: user.role };
     await countDay(user.id);
+  });
+});
+
+/**
+ * `req.visitorIp`: who a public limit counts. All visitors of the web panel arrive with the address
+ * of its server, so it names the visitor in a header, which is believed only together with our key.
+ */
+export const visitorPlugin = fp(async (app: FastifyInstance, { key }: { key: string }) => {
+  const expected = createHash('sha256').update(key).digest();
+  app.decorateRequest('visitorIp', '');
+  app.addHook('onRequest', async (req) => {
+    const said = String(req.headers['x-visitor-ip'] ?? '');
+    const given = createHash('sha256')
+      .update(String(req.headers['x-web-key'] ?? ''))
+      .digest();
+    req.visitorIp = key && timingSafeEqual(given, expected) && isIP(said) ? said : req.ip;
   });
 });
 

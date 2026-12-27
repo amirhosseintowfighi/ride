@@ -1,0 +1,262 @@
+'use client';
+import { formatNumberFa, type MapPlaces, type PlaceCategory } from '@ride/shared';
+import { createMap, nameLabels, type Basemap, type maplibregl } from '@ride/webmap';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { countSponsored } from '@/components/CountSponsored';
+import { PaidBadge } from '@/components/ui';
+
+type Dot = MapPlaces['places'][number];
+const CLOSE_ZOOM = 9;
+const dots = (places: Dot[]) => ({
+  type: 'FeatureCollection' as const,
+  features: places.map((p) => ({
+    type: 'Feature' as const,
+    properties: p,
+    geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
+  })),
+});
+const inside = ([a, b, c, d]: readonly number[], { lng, lat }: maplibregl.LngLat) =>
+  lng >= a! && lng <= c! && lat >= b! && lat <= d!;
+
+export function MapView({
+  basemaps,
+  categories,
+  category: first,
+  place,
+  start,
+}: {
+  basemaps: Basemap[];
+  categories: PlaceCategory[];
+  category: string | null;
+  place: string | null;
+  start: { center: [number, number]; zoom: number } | null;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<maplibregl.Map | null>(null);
+  const [category, setCategory] = useState(first);
+  const [open, setOpen] = useState<Dot | null>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'more' | 'error'>('loading');
+  /** close to the ground, but only the small map of the country lies there */
+  const [rough, setRough] = useState(false);
+  const wanted = useRef(place);
+  const initial = useRef({ basemaps, start });
+
+  useEffect(() => {
+    const { basemaps, start } = initial.current;
+    const m = createMap(box.current!, basemaps, { ...start }, (ready) => {
+      ready.addSource('places', {
+        type: 'geojson',
+        data: dots([]),
+        cluster: true,
+        clusterMaxZoom: 11,
+        clusterRadius: 45,
+      });
+      const single: maplibregl.FilterSpecification = ['!', ['has', 'point_count']];
+      ready.addLayer({
+        id: 'clusters',
+        type: 'circle',
+        source: 'places',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': '#0a6647',
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+          'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 100, 26],
+        },
+      });
+      ready.addLayer({
+        id: 'places',
+        type: 'circle',
+        source: 'places',
+        filter: single,
+        paint: {
+          'circle-color': [
+            'match',
+            ['get', 'category'],
+            'fuel',
+            '#15803d',
+            'hospital',
+            '#b91c1c',
+            '#1d4ed8',
+          ],
+          'circle-stroke-color': ['case', ['get', 'verified'], '#f59e0b', '#ffffff'],
+          'circle-stroke-width': 2.5,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 6, 14, 10],
+        },
+      });
+      // nothing to see: it only finds the paid ones, which must carry their label at every zoom
+      ready.addLayer({
+        id: 'paid',
+        type: 'circle',
+        source: 'places',
+        filter: ['all', single, ['get', 'sponsored']],
+        paint: { 'circle-radius': 1, 'circle-opacity': 0 },
+      });
+      nameLabels(ready, ['clusters'], (p) => formatNumberFa(Number(p.point_count)), {
+        key: (p) => String(p.cluster_id),
+        max: 200,
+        anchor: 'center',
+        css: 'color:#fff;font-weight:700;font-size:14px',
+      });
+      nameLabels(ready, ['paid'], () => 'سپانسری', {
+        key: (p) => String(p.id),
+        max: 200,
+        anchor: 'top',
+        offset: [0, 12],
+        css: 'background:#fff;color:#26302c;border:1px solid #26302c;border-radius:6px;padding:0 6px;font-size:13px',
+      });
+      nameLabels(ready, ['places'], (p) => String(p.name), { minZoom: 13 });
+      setMap(ready);
+    });
+    const look = () =>
+      setRough(
+        m.getZoom() >= CLOSE_ZOOM && !basemaps.some((b) => b.bbox && inside(b.bbox, m.getCenter())),
+      );
+    look();
+    m.on('moveend', look);
+    m.on('click', 'places', (e) => {
+      const p = e.features?.[0]?.properties as Dot | undefined;
+      if (!p) return;
+      setOpen(p);
+      if (p.sponsored) countSponsored('click', [p.id]);
+    });
+    m.on('click', 'clusters', (e) => {
+      const f = e.features?.[0];
+      if (!f) return;
+      void (m.getSource('places') as maplibregl.GeoJSONSource)
+        .getClusterExpansionZoom(Number(f.properties.cluster_id))
+        .then((zoom) =>
+          m.easeTo({ center: (f.geometry as { coordinates: [number, number] }).coordinates, zoom }),
+        );
+    });
+    for (const layer of ['places', 'clusters']) {
+      m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
+      m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''));
+    }
+    return () => m.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!map) return;
+    let stop = new AbortController();
+    const load = async () => {
+      stop.abort();
+      stop = new AbortController();
+      const { signal } = stop;
+      const b = map.getBounds();
+      const query = new URLSearchParams({
+        bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]
+          .map((v) => v.toFixed(4))
+          .join(),
+        ...(category && { category }),
+      });
+      try {
+        const res = await fetch(`/api/places?${query}`, { signal });
+        if (!res.ok) throw new Error(String(res.status));
+        const { places, more } = (await res.json()) as MapPlaces;
+        (map.getSource('places') as maplibregl.GeoJSONSource).setData(dots(places));
+        setState(more ? 'more' : 'ok');
+        const asked = places.find((p) => p.id === wanted.current);
+        if (asked) setOpen(asked);
+        wanted.current = null;
+      } catch {
+        if (!signal.aborted) setState('error');
+      }
+    };
+    void load();
+    map.on('moveend', load);
+    return () => {
+      stop.abort();
+      map.off('moveend', load);
+    };
+  }, [map, category]);
+
+  const choose = (key: string | null) => {
+    setCategory(key);
+    setOpen(null);
+    window.history.replaceState(null, '', key ? `/map?category=${key}` : '/map');
+  };
+  const chip = (on: boolean) =>
+    `min-h-12 shrink-0 rounded-lg border-2 px-4 font-medium ${on ? 'border-sign bg-sign text-white' : 'border-edge bg-white'}`;
+  const note =
+    state === 'error'
+      ? 'مکان‌ها نیامدند. اینترنت را ببین و نقشه را کمی جابه‌جا کن.'
+      : state === 'more'
+        ? 'مکان‌ها زیادند و همه نشان داده نمی‌شوند. نزدیک‌تر برو یا یک دسته انتخاب کن.'
+        : !basemaps.length
+          ? 'نقشه‌ی زمینه هنوز آماده نیست. فقط جای مکان‌ها را می‌بینی.'
+          : rough
+            ? 'نقشه‌ی دقیق این منطقه را هنوز نداریم. راه‌ها اینجا تقریبی‌اند.'
+            : null;
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex gap-2 overflow-x-auto p-2" role="group" aria-label="دسته‌ی مکان">
+        <button
+          type="button"
+          aria-pressed={!category}
+          className={chip(!category)}
+          onClick={() => choose(null)}
+        >
+          همه
+        </button>
+        {categories.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            aria-pressed={category === c.key}
+            className={chip(category === c.key)}
+            onClick={() => choose(c.key)}
+          >
+            {c.nameFa}
+          </button>
+        ))}
+      </div>
+      <div className="relative min-h-[60dvh] flex-1">
+        <div
+          ref={box}
+          dir="ltr"
+          data-testid="map"
+          data-state={state}
+          className="absolute! inset-0"
+        />
+        {note && (
+          <p
+            role="status"
+            className="absolute inset-x-14 top-2 rounded-lg bg-white/95 px-3 py-1 text-center shadow"
+          >
+            {note}
+          </p>
+        )}
+        {open && (
+          <div
+            data-testid="place-card"
+            className="absolute inset-x-2 bottom-8 mx-auto max-w-md space-y-2 rounded-xl bg-white p-4 shadow-lg"
+          >
+            <button
+              type="button"
+              aria-label="بستن"
+              className="absolute end-1 top-1 size-12 text-2xl"
+              onClick={() => setOpen(null)}
+            >
+              ×
+            </button>
+            <p className="pe-10 text-xl font-bold">{open.name}</p>
+            <p className="flex items-center gap-2 text-dust">
+              {open.sponsored && <PaidBadge>سپانسری</PaidBadge>}
+              {categories.find((c) => c.key === open.category)?.nameFa}،{' '}
+              {open.verified ? 'تأییدشده' : 'تأییدنشده'}
+            </p>
+            <Link
+              href={`/places/${open.id}`}
+              className="flex min-h-12 items-center justify-center rounded-lg bg-go font-bold text-white"
+            >
+              مشخصات و نظرها
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

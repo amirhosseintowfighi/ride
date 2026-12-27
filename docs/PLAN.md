@@ -245,6 +245,14 @@ Built as **M8** (D-057), asked for by Google Play. The list for a phone is in `d
 - `DELETE /me`, a page in the app, and the web page `/account/delete` for who has no app.
 - **Accept:** after deleting, no table holds the rider's id, number or name except the scrubbed audit log, the files are gone, and the emulator ends at sign-in with only the maps left.
 
+### M9: web panels (W1–W5)
+Built as **M9** (D-058), one branch and one PR per slice. Mocks until the Neshan key arrives; what needs it is marked unverified.
+- **W1, public web:** `apps/web`, map, search, places, curated routes, shared trips, SEO, labelled ads and sponsors.
+- **W2, planner and riders:** trip planner without an account, sign-in by SMS, saved trips and sharing, the same slugs as the phone.
+- **W3, businesses:** account, claim or add a place with evidence, answers to reviews; the queues in the admin.
+- **W4, sponsorship:** packages, campaigns, test payment, daily numbers, review and caps in the admin.
+- **W5:** documents, a full Playwright pass, the verification checklist.
+
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 
 ---

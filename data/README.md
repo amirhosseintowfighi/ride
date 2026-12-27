@@ -76,3 +76,10 @@ real province boundary has been measured yet, because there was no extract (D-03
 ## Fixtures
 - `data/osm/test/fixture.osm` is **synthetic** (province IR-99 «استان آزمون», which does not exist).
 - `data/osm/test/basemap-fixture.pmtiles` is a real 4-tile cut (z9–10, 116 KB) of Protomaps build 20261220 over the fixture square (50.0–50.2 E, 36.0–36.2 N). © OpenStreetMap contributors (ODbL), tiles by Protomaps.
+
+## 3. The country at a glance, for the public web
+The web map draws the packs over one small map of all Iran (zoom 0–7, about 3 MB). Build it once, and again when the basemap should be newer:
+```bash
+PMTILES_BIN=go-pmtiles pnpm --filter @ride/api basemap:build --build 20261225
+```
+It goes to storage (`basemap/`). The web sees it within five minutes.

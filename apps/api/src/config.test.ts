@@ -50,6 +50,20 @@ describe('production boot guard (D-022)', () => {
     ).toThrow(/JWT_SECRET/);
   });
 
+  it('refuses the web panel without a real key', () => {
+    const web = {
+      ...TEST_ENV,
+      NODE_ENV: 'production',
+      ...realProviders,
+      WEB_URL: 'https://a.example',
+    };
+    expect(() => loadConfig(web)).toThrow(/WEB_API_KEY/);
+    expect(() => loadConfig({ ...web, WEB_API_KEY: `dev_only_${'x'.repeat(32)}` })).toThrow(
+      /WEB_API_KEY/,
+    );
+    expect(() => loadConfig({ ...web, WEB_API_KEY: 'r'.repeat(40) })).not.toThrow();
+  });
+
   it('requires secrets of at least 32 chars and distinct', () => {
     expect(() => loadConfig({ ...TEST_ENV, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
     expect(() => loadConfig({ ...TEST_ENV, OTP_PEPPER: TEST_ENV.JWT_SECRET })).toThrow(

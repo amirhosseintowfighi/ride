@@ -9,6 +9,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import {
   formatNumberFa,
+  FUEL_FA,
   packCategories,
   packIndexReadable,
   packPlaces,
@@ -32,13 +33,6 @@ import { activePack } from '../packs/store';
 import { colors, fonts, touch, type } from '../theme';
 import { BigButton, Screen } from '../ui';
 import { kindFa, PlaceSearch } from './PlaceSearch';
-
-const FUEL_FA: Record<string, string> = {
-  regular: 'معمولی',
-  super: 'سوپر',
-  cng: 'گاز (CNG)',
-  diesel: 'گازوئیل',
-};
 
 /** `initialQuery` opens search straight away: rekab://map?q=ماسوله */
 export function MapScreen({ initialQuery }: { initialQuery?: string }) {

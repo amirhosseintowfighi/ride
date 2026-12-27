@@ -96,6 +96,16 @@ export async function searchPack(run: RunSql, query: string, limit = 20): Promis
      WHERE search MATCH ? AND search.kind = 'place' ORDER BY rank LIMIT 300`,
     [match],
   );
+  return rankHits(query, settlements, places, limit);
+}
+
+/** The rows of either database (names as in `index.sqlite`), in the order `searchPack` promises. */
+export function rankHits(
+  query: string,
+  settlements: Record<string, unknown>[],
+  places: Record<string, unknown>[],
+  limit: number,
+): PackHit[] {
   const q = normalizeFa(query);
   const closeness = (name: string) => {
     const n = normalizeFa(name);
