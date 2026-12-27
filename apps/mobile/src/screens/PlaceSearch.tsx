@@ -163,6 +163,7 @@ const styles = StyleSheet.create({
   result: {
     minHeight: touch.primary,
     justifyContent: 'center',
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
