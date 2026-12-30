@@ -48,10 +48,11 @@ frames() { # <name> <ui|map> <ms per swipe> <x1> <y1> <x2> <y2>
   p90["$version$1"]="$(grep -oE '[0-9]+\]' <<<"$all" | tr -d ']' | sort -n | sed -n 2p)"
 }
 measure() {
+  # an app that has just started gets faster while Android compiles it: scroll first, without counting
   open_url 'rekab://gallery?theme=light'
   wait_for 120 "gallery" on_screen '"gallery"' || fail "no gallery"
   sleep 3
-  frames gallery ui 300 25 1700 25 900
+  adb shell "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input swipe 25 1700 25 900 300; input swipe 25 900 25 1700 300; done"
   open_url 'rekab://map'
   wait_for 60 'map' on_screen filter-fuel || fail "no map screen"
   sleep 5
@@ -61,6 +62,10 @@ measure() {
   wait_for 30 'saved trip' on_screen trip-screen || fail "the saved trip does not open"
   sleep 2
   frames trip ui 300 25 1700 25 900
+  open_url 'rekab://gallery?theme=light'
+  wait_for 60 "gallery" on_screen '"gallery"' || fail "no gallery"
+  sleep 3
+  frames gallery ui 300 25 1700 25 900
 }
 restart_with() { # <port of the Metro on this machine>
   adb reverse tcp:8081 "tcp:$1"
