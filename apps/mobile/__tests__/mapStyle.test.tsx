@@ -35,8 +35,12 @@ it('the bitmaps are made from the drawings of today', () => {
 it('the emulator looks for the colours that the map has', () => {
   const text = readFileSync(lib, 'utf8');
   expect(text).toContain(
-    `symbol='${mark.symbol}' danger='${mark.danger}' name_dark='${mapColours.dark.name}'`,
+    `symbol='${mark.symbol}' danger='${mark.danger}' name_dark='${mapColours.dark.name}' land_dark='${mapColours.dark.land}'`,
   );
+});
+it('the phone passes its theme on to the app', () => {
+  const { expo } = JSON.parse(readFileSync(join(__dirname, '../app.json'), 'utf8'));
+  expect(expo.userInterfaceStyle).toBe('automatic');
 });
 it('riding is night for the map, and only a light theme is day', async () => {
   const Name = () => <Text>{useMapTheme()}</Text>;

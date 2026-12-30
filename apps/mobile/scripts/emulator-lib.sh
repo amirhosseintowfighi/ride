@@ -108,10 +108,13 @@ type_into() { # <testID> <ascii text>
 label_ink() {
   not_places "$1" "$2" -separate -evaluate-sequence max -threshold 25% -negate
 }
+# Water by day is close to that colour, so a map that isn't dark counts as one without names.
 label_light() {
+  local size="${2%%+*}"
+  (($(colour_px "$1" "$2" "$land_dark") > ${size%x*} * ${size#*x} / 4)) || { echo 0; return; }
   not_places "$1" "$2" -fill black -opaque white -fuzz 8% -fill white -opaque "$name_dark" -fuzz 0 -fill black +opaque white
 }
-symbol='#FFB020' danger='#FF5C5C' name_dark='#C7D0D8' # packages/ui/src/map.ts
+symbol='#FFB020' danger='#FF5C5C' name_dark='#C7D0D8' land_dark='#0F1418' # packages/ui/src/map.ts
 not_places() { # <screenshot> <crop> <convert arguments that turn text white and the rest black>
   local img=("$out/$1.png" -alpha off -resize 540x -crop "$2" +repage)
   shift 2

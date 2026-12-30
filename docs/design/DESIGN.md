@@ -141,9 +141,9 @@ One definition of colours in `packages/ui/src/map.ts`, used by both styles. Sour
 - «سپانسری» keeps its solid label at every zoom, unchanged.
 - "Dark terrain" means the land colour. We have no hillshade data and don't pretend to.
 
-**Theme:** the app follows the phone at once, also with the map open. The browser is asked when a map is made; a change shows with the next page.
+**Theme:** the app follows the phone at once, also with the map open (`userInterfaceStyle` in `app.json` is `automatic` since D2; the old screens have fixed light colours until D3). The browser is asked when a map is made; a change shows with the next page.
 
-**Checks:** the label check counts near-black pixels on the light map, and has a twin for the dark one that counts pixels near `#C7D0D8`. The discs are near-black too, so whatever lies around a symbol doesn't count. The fuel filter check counts the amber pixels of the petrol station with the most room around it, because from afar every place is an amber dot. Thresholds are as before.
+**Checks:** the label check counts near-black pixels on the light map, and has a twin for the dark one that counts pixels near `#C7D0D8`. The discs are near-black too, so whatever lies around a symbol doesn't count. The fuel filter check counts the amber pixels of the petrol station with the most room around it, because from afar every place is an amber dot. Thresholds are as before. The dark check first makes sure that the land is dark: the water of the light map is close to the colour of the names, and in its first run the check passed on a light map.
 
 Shown once, on 30 December 2026, with the app's style, fonts and the Gilan tiles drawn by MapLibre in a browser and measured by the functions of `emulator-lib.sh`:
 
