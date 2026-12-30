@@ -1,6 +1,6 @@
 import { glass, themes } from '@ride/ui';
 import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Platform, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, PixelRatio, Platform, StyleSheet, Text } from 'react-native';
 import Gallery from '../src/app/gallery';
 import { Icon, Illustration } from '../src/design/art';
 import { Glass, GlassScene } from '../src/design/Glass';
@@ -58,6 +58,21 @@ test('the phone decides the theme; dark when it has no opinion', () => {
 test('glass over a drawing blurs it', async () => {
   expect(await fillOf(overArt)).toBe(glass.dark.fill);
   expect(screen.getByTestId('blur').props.blurTarget).toBeTruthy();
+});
+
+test('Android hears the strength of the blur again once its target is known', async () => {
+  let next: FrameRequestCallback = () => {};
+  jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => {
+    next = f;
+    return 1;
+  });
+  await fillOf(overArt);
+  const before = screen.getByTestId('blur').props.intensity;
+  await act(async () => next(0));
+  const { intensity, blurReductionFactor } = screen.getByTestId('blur').props;
+  expect(intensity).not.toBe(before);
+  // what CSS calls 24 px is a radius of 42 dp here
+  expect(intensity / blurReductionFactor).toBeCloseTo(24 * 1.75 * PixelRatio.get(), 5);
 });
 
 test('Android before 12 has no blur: nearly solid instead', async () => {

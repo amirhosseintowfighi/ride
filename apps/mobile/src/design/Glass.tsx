@@ -10,7 +10,14 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  AccessibilityInfo,
+  PixelRatio,
+  Platform,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { useTheme } from './theme';
 
 type Target = RefObject<ComponentRef<typeof View> | null>;
@@ -57,6 +64,34 @@ function usePlain(): boolean {
   return plain;
 }
 
+const INTENSITY = 60;
+/** Android's blur radius for a `blur()` of 1 px in CSS, which counts the standard deviation */
+const RADIUS_PER_PX = 1.75;
+
+function Blur({ radius, day, target }: { radius: number; day: boolean; target: Target | null }) {
+  // expo-blur 58 sets up its target after the strength, which then is the default. Only a changed
+  // value reaches it, so the right one comes a frame later.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const look = {
+    style: StyleSheet.absoluteFill,
+    tint: day ? ('light' as const) : ('dark' as const),
+  };
+  if (Platform.OS === 'ios') return <BlurView {...look} intensity={INTENSITY} />;
+  return (
+    <BlurView
+      {...look}
+      intensity={ready ? INTENSITY : INTENSITY - 1}
+      blurReductionFactor={INTENSITY / (radius * RADIUS_PER_PX * PixelRatio.get())}
+      blurMethod="dimezisBlurViewSdk31Plus"
+      blurTarget={target ?? undefined}
+    />
+  );
+}
+
 /**
  * For what floats: search, chips, the head of a sheet. Text on it is `ink` only. `over="map"` is for
  * the live map, which Android can't blur in its fast drawing mode, and for riding screens; `over="art"`
@@ -94,18 +129,7 @@ export function Glass({
           style,
         ]}
       >
-        {blurs && (
-          <BlurView
-            style={StyleSheet.absoluteFill}
-            tint={day ? 'light' : 'dark'}
-            // not pixels: chosen by eye to look like the CSS
-            intensity={g.blur * 2.5}
-            blurReductionFactor={1}
-            {...(Platform.OS === 'android' && target
-              ? { blurTarget: target, blurMethod: 'dimezisBlurViewSdk31Plus' as const }
-              : {})}
-          />
-        )}
+        {blurs && <Blur radius={g.blur} day={day} target={target} />}
         <View
           style={[StyleSheet.absoluteFill, { backgroundColor: fill }]}
           testID={testID && `${testID}-fill`}

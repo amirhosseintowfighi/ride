@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reads frame times out of Android's own reports.
   frame-times.py ui  < `dumpsys gfxinfo <pkg> framestats`         the interface
-  frame-times.py map < `dumpsys SurfaceFlinger --timestats -dump`  the map: it draws on a surface of
+  frame-times.py map < `dumpsys SurfaceFlinger --latency <layer>`   the map: it draws on a surface of
                                                                   its own, which gfxinfo doesn't see
 Prints «frames p50 p90» (ms), or fails when there is nothing to read."""
 import re
@@ -30,20 +30,15 @@ def ui(text):
 
 
 def on_map(text):
-    best = None
-    for layer in text.split("layerName = ")[1:]:
-        name = layer.split("\n", 1)[0]
-        hist = re.search(r"present2present histogram is as below:\s*\n(.*)", layer)
-        if "SurfaceView" not in name or not hist:
-            continue
-        counts = [(int(a), int(b)) for a, b in re.findall(r"(\d+)ms=(\d+)", hist[1])]
-        counts = [(ms, n) for ms, n in counts if ms < PAUSE_MS]
-        total = sum(n for _, n in counts)
-        if total and (best is None or total > best[0]):
-            best = (total, *(percentile(counts, total * q) for q in (0.5, 0.9)))
-    if not best:
-        sys.exit("no frames of the map surface:\n" + text[:6000])
-    return best
+    """--latency: the refresh time, then wished, real and ready time of the last 128 frames (ns)."""
+    never = 2**63 - 1
+    rows = [[int(v) for v in line.split()] for line in text.splitlines()[1:]]
+    shown = sorted(r[1] for r in rows if len(r) == 3 and 0 < r[1] < never)
+    gaps = [(round((b - a) / 1e6), 1) for a, b in zip(shown, shown[1:])]
+    gaps = [g for g in gaps if g[0] < PAUSE_MS]
+    if len(gaps) < 20:
+        sys.exit(f"only {len(gaps)} frames of the map in:\n{text[:1500]}")
+    return len(gaps), percentile(gaps, len(gaps) * 0.5), percentile(gaps, len(gaps) * 0.9)
 
 
 def percentile(counts, rank):

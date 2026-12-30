@@ -20,34 +20,36 @@ until on_screen gallery-end; do
 done
 result gallery ok "$page more screens"
 
-back_and_forth() { # <x1> <y1> <x2> <y2>: eight swipes in one call, adb needs too long in between
-  adb shell "for i in 1 2 3 4; do input swipe $1 $2 $3 $4 300; input swipe $3 $4 $1 $2 300; done"
-}
-frames() { # <name> <ui|map> <x1> <y1> <x2> <y2>
-  local round line all=""
+map_layer() { adb shell dumpsys SurfaceFlinger --list | tr -d '\r' | grep -oE "SurfaceView\[$pkg[^ ]*\(BLAST\)#[0-9]+" | tail -1; }
+frames() { # <name> <ui|map> <ms per swipe> <x1> <y1> <x2> <y2>
+  local round line layer all="" there="$4 $5 $6 $7 $3" back="$6 $7 $4 $5 $3"
   for round in 1 2 3; do
-    adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
-    adb shell dumpsys SurfaceFlinger --timestats -clear -enable >/dev/null
-    back_and_forth "${@:3}"
+    # eight swipes in one call: adb needs too long in between
     if [[ $2 == ui ]]; then
+      adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
+      adb shell "for i in 1 2 3 4; do input swipe $there; input swipe $back; done"
       adb shell dumpsys gfxinfo "$pkg" framestats >"$out/frames-$1-$round.txt"
     else
-      adb shell dumpsys SurfaceFlinger --timestats -dump >"$out/frames-$1-$round.txt"
+      layer="$(map_layer)"
+      adb shell "dumpsys SurfaceFlinger --latency-clear '$layer'" >/dev/null
+      adb shell "for i in 1 2 3 4; do input swipe $there; input swipe $back; done"
+      adb shell "dumpsys SurfaceFlinger --latency '$layer'" >"$out/frames-$1-$round.txt"
     fi
-    line="$(python3 scripts/frame-times.py "$2" <"$out/frames-$1-$round.txt" 2>&1)" ||
-      { soft "frames-$1" FAIL "$line"; return; }
+    line="$(python3 scripts/frame-times.py "$2" <"$out/frames-$1-$round.txt" 2>&1)" || {
+      soft "frames-$1" FAIL "$layer $line"
+      return
+    }
     all+=" [$line]"
   done
-  adb shell dumpsys SurfaceFlinger --timestats -disable >/dev/null
   soft "frames-$1" ok "[frames p50 p90] in ms:$all"
 }
-frames gallery ui 25 1700 25 900
+frames gallery ui 300 25 1700 25 900
 open_url 'rekab://map'
 wait_for 60 'map' on_screen filter-fuel || fail "no map screen"
 sleep 5
-frames map map 300 1000 700 1300
+frames map map 2000 300 900 700 1400
 open_url 'rekab://trips'
 tap 'trip-[0-9a-f-]{36}'
 wait_for 30 'saved trip' on_screen trip-screen || fail "the saved trip does not open"
 sleep 2
-frames trip ui 25 1700 25 900
+frames trip ui 300 25 1700 25 900
