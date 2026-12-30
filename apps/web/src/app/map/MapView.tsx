@@ -1,6 +1,7 @@
 'use client';
 import { formatNumberFa, type MapPlaces, type PlaceCategory } from '@ride/shared';
-import { createMap, nameLabels, type Basemap, type maplibregl } from '@ride/webmap';
+import { mark, placeColour, placeImage, SYMBOL_ZOOM } from '@ride/ui';
+import { addPlaceImages, createMap, nameLabels, type Basemap, type maplibregl } from '@ride/webmap';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { countSponsored } from '@/components/CountSponsored';
@@ -8,6 +9,8 @@ import { PaidBadge } from '@/components/ui';
 
 type Dot = MapPlaces['places'][number];
 const CLOSE_ZOOM = 9;
+/** one place: a dot from afar, a symbol from near */
+const PLACE_LAYERS = ['places', 'place-symbols'];
 const dots = (places: Dot[]) => ({
   type: 'FeatureCollection' as const,
   features: places.map((p) => ({
@@ -59,8 +62,8 @@ export function MapView({
         source: 'places',
         filter: ['has', 'point_count'],
         paint: {
-          'circle-color': '#0a6647',
-          'circle-stroke-color': '#ffffff',
+          'circle-color': mark.disc,
+          'circle-stroke-color': mark.rim,
           'circle-stroke-width': 2,
           'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 100, 26],
         },
@@ -70,21 +73,34 @@ export function MapView({
         type: 'circle',
         source: 'places',
         filter: single,
+        maxzoom: SYMBOL_ZOOM,
         paint: {
-          'circle-color': [
-            'match',
-            ['get', 'category'],
-            'fuel',
-            '#15803d',
-            'hospital',
-            '#b91c1c',
-            '#1d4ed8',
-          ],
-          'circle-stroke-color': ['case', ['get', 'verified'], '#f59e0b', '#ffffff'],
+          'circle-color': placeColour,
+          'circle-stroke-color': mark.disc,
           'circle-stroke-width': 2.5,
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 6, 14, 10],
+          'circle-radius': 5,
         },
       });
+      addPlaceImages(ready);
+      const symbol = (
+        id: string,
+        image: maplibregl.DataDrivenPropertyValueSpecification<string>,
+        filter: maplibregl.FilterSpecification,
+      ) =>
+        ready.addLayer({
+          id,
+          type: 'symbol',
+          source: 'places',
+          filter,
+          minzoom: SYMBOL_ZOOM,
+          layout: {
+            'icon-image': image,
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          },
+        });
+      symbol('place-symbols', placeImage, single);
+      symbol('place-verified', 'verified', ['all', single, ['get', 'verified']]);
       // nothing to see: it only finds the paid ones, which must carry their label at every zoom
       ready.addLayer({
         id: 'paid',
@@ -97,16 +113,19 @@ export function MapView({
         key: (p) => String(p.cluster_id),
         max: 200,
         anchor: 'center',
-        css: 'color:#fff;font-weight:700;font-size:14px',
+        css: `color:${mark.symbol};font-weight:700;font-size:14px`,
       });
       nameLabels(ready, ['paid'], () => 'سپانسری', {
         key: (p) => String(p.id),
         max: 200,
         anchor: 'top',
-        offset: [0, 12],
+        offset: [0, 17],
         css: 'background:#fff;color:#26302c;border:1px solid #26302c;border-radius:6px;padding:0 6px;font-size:13px',
       });
-      nameLabels(ready, ['places'], (p) => String(p.name), { minZoom: 13 });
+      nameLabels(ready, ['place-symbols'], (p) => String(p.name), {
+        minZoom: 13,
+        offset: [0, -16],
+      });
       setMap(ready);
     });
     const look = () =>
@@ -115,7 +134,7 @@ export function MapView({
       );
     look();
     m.on('moveend', look);
-    m.on('click', 'places', (e) => {
+    m.on('click', PLACE_LAYERS, (e) => {
       const p = e.features?.[0]?.properties as Dot | undefined;
       if (!p) return;
       setOpen(p);
@@ -130,7 +149,7 @@ export function MapView({
           m.easeTo({ center: (f.geometry as { coordinates: [number, number] }).coordinates, zoom }),
         );
     });
-    for (const layer of ['places', 'clusters']) {
+    for (const layer of [...PLACE_LAYERS, 'clusters']) {
       m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''));
     }

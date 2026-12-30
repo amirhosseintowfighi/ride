@@ -3,7 +3,8 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useStore } from 'zustand';
 import { usePacks } from '../AppContext';
-import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
+import { useMapTheme } from '../design/theme';
+import { MAP_ATTRIBUTION, mapStyle, routePaint } from '../map/style';
 import { activePack } from '../packs/store';
 import { colors, type } from '../theme';
 
@@ -15,7 +16,12 @@ export function RouteMap({ lines }: { lines: readonly [number, number][][] }) {
   useEffect(reload, [reload]);
   const first = lines[0]![0]!;
   const pack = activePack({ installed, activeRegion: null }, { lon: first[0], lat: first[1] });
-  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null), [pack]);
+  const theme = useMapTheme();
+  const style = useMemo(
+    () => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null, theme),
+    [pack, theme],
+  );
+  const route = routePaint(theme);
   const line = useMemo(
     () => ({
       type: 'Feature' as const,
@@ -45,13 +51,13 @@ export function RouteMap({ lines }: { lines: readonly [number, number][][] }) {
             id="route-casing"
             type="line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#FFFFFF', 'line-width': 9 }}
+            paint={route.casing}
           />
           <Layer
             id="route-line"
             type="line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#1D4ED8', 'line-width': 5 }}
+            paint={route.line}
           />
         </GeoJSONSource>
       </Map>

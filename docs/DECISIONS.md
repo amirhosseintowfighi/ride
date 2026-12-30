@@ -535,6 +535,15 @@ _Sponsorship (W4)_
 - **`expo-blur` is in, `expo-linear-gradient` is not:** the design has no gradient. Lucide is copied (45 paths), not a dependency.
 - **Glass over the live map is a .85 fill without blur on Android.** Real blur only over drawings and photos, from Android 12.
 
+### D-066: the map by day and by night (D2)
+Colours and reasons are in [DESIGN.md §3](./design/DESIGN.md). What it left open:
+- **The shoreline is an outline of the water** we already have. Our tiles have no coast layer, and new tiles for a line would be new data.
+- **Places have one dark disc in both themes**, because amber on a light disc can't be seen.
+- **Every place stays visible**, symbols may overlap as the dots did. Names of towns are not pushed away by them.
+- **The app's symbols are committed PNGs** drawn from the SVGs. They need no change to the APK and no new dependency.
+- **The label checks leave out what lies around a symbol**, or the dark discs would count as text and hide a map without names.
+- **A branch is compared with `main` on the same emulator** and fails when the map is more than 10% slower. Only where the emulator runs anyway.
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:

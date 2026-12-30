@@ -72,6 +72,11 @@ hide_keyboard() {
   adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4 && sleep 1
   return 0
 }
+# the phone turns dark (yes) or light (no), and with it a map that is open
+night() {
+  adb shell cmd uimode night "$1" >/dev/null
+  sleep 6
+}
 # in the empty side padding, so that a map or a button under the finger can't take the swipe
 scroll_down() { adb shell input swipe 25 1700 25 $((1700 - $1)) 400; }
 # tap <testID regex> [seconds to wait for it]. uiautomator answers only when the screen is still, so
@@ -96,10 +101,23 @@ type_into() { # <testID> <ascii text>
 
 # MapLibre reports labels as rendered even when the GPU draws nothing, so look at the pixels.
 # -alpha off: ImageMagick 7 counts the (always full) alpha channel as a colour otherwise
-# label_ink <screenshot> <crop on the 540 px wide image>: near-black pixels, which only text has here
+# label_ink <screenshot> <crop on the 540 px wide image>: near-black pixels, which only text has on a
+# light map. label_light: the same for a dark map, pixels close to the colour of its names.
+# The discs of places are dark as well: whatever lies around a symbol's amber or red doesn't count.
 label_ink() {
-  convert "$out/$1.png" -alpha off -resize 540x -crop "$2" +repage -separate -evaluate-sequence max \
-    -threshold 25% -negate -format '%[fx:int(mean*w*h)]' info:
+  not_places "$1" "$2" -separate -evaluate-sequence max -threshold 25% -negate
+}
+label_light() {
+  not_places "$1" "$2" -fuzz 8% -fill white -opaque "$name_dark" -fuzz 0 -fill black +opaque white
+}
+symbol='#FFB020' danger='#FF5C5C' name_dark='#C7D0D8' # packages/ui/src/map.ts
+not_places() { # <screenshot> <crop> <convert arguments that turn text white and the rest black>
+  local img=("$out/$1.png" -alpha off -resize 540x -crop "$2" +repage)
+  shift 2
+  convert \( "${img[@]}" "$@" -colorspace Gray \) \
+    \( "${img[@]}" -fuzz 20% -fill white -opaque "$symbol" -opaque "$danger" -fuzz 0 -fill black +opaque white \
+    -colorspace Gray -morphology Dilate Disk:14 -negate \) \
+    -compose Multiply -composite -format '%[fx:int(mean*w*h)]' info:
 }
 # colour_px <screenshot> <crop> <colour>: pixels close to that colour
 colour_px() {

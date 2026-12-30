@@ -113,30 +113,45 @@ Persian digits, line length at most 72ch, no letter-spacing (it breaks joined le
 - **Route strip:** the real line of the route over its real heights. Without heights only the line; a height profile is never invented. Real approved photos come first.
 - **Icons:** one set, 24 grid, 1.5 px, round. It replaces today's characters `★ × + −` and the text-only buttons get an icon beside the word, never instead of it. Direction icons are not mirrored; back and next are.
 - **Source:** path data in `packages/ui/src`, drawn by `react-native-svg` in the app and inline on the web. The `.svg` files in `docs/design/svg` are generated from it.
-- **Raster exception:** the native map can only take bitmaps for its symbols. They are generated from our SVGs at build time, like the launcher icon and the splash.
+- **Raster exception:** the native map can only take bitmaps for its symbols. They are generated from our SVGs and committed, like the launcher icon and the splash; a test keeps them in step.
 
 ## 3. Map
 
-One definition of colours in `packages/ui`, used by both styles. Source, layer names and filters stay.
+One definition of colours in `packages/ui/src/map.ts`, used by both styles. Source, layer names and filters stay.
 
 | | Dark | Light |
 | --- | --- | --- |
 | Land | `#0F1418` | `#EFE8DA` |
 | Water | `#0B1B22` | `#C9D9DC` |
-| Shoreline (new layer, same source) | `#2B4A57` | `#9DB4B9` |
-| Minor / major / motorway | `#2A3138` / `#4A555F` / `#5F6B76` | `#DDD3C0` / `#FFFFFF` with casing / `#B9AC94` |
+| Shoreline, 1 px (new layer, same source) | `#2B4A57` | `#9DB4B9` |
+| Minor / major / motorway | `#2A3138` / `#4A555F` / `#5F6B76` | `#DDD3C0` / `#FFFFFF` with casing `#CBBFA8` / `#B9AC94` |
 | Border | `#5F6B76`, dashed | `#8C8371`, dashed |
 | Town names | `#C7D0D8`, halo land | `#12171C`, halo land |
 | Route, 5 px | `#FFB020`, casing `#0B0E11` 9 px | `#B86A00`, casing `#12171C` 9 px |
-| Other places | ink disc, accent symbol | ink disc, accent symbol |
+| Places, both themes | disc `#12171C`, rim `#8A94A0`, symbol `#FFB020`, 30 px | the same |
 
-- Dark land and water differ by only 1.05:1, so the Caspian would vanish. The shoreline makes it visible. If our tiles lack the data for it, a thin outline of the existing water layer takes its place, and that is written down here.
-- **Places lose their colours** (today fuel is green, hospitals red, the rest blue). In duotone the symbol must carry the meaning: pump, cross, wrench, bed and so on, visible from zoom 11; below that dots. Hospital keeps `danger`: it is safety, not decoration.
-- "Verified" is today's amber ring. It becomes a small tick on the disc, so it can't be mistaken for "selected".
+- Dark land and water differ by only 1.05:1, so the Caspian would vanish. The shoreline makes it visible. **Our tiles have no layer for coasts**, so it is a 1 px outline of the polygons of the existing water layer: sea, lakes and wide rivers. No new data, no new tiles.
+- **The disc is the same by day and by night.** Amber on the light `ink` of the dark theme would reach only 1.7:1; on `#12171C` it is 9.9. The rim makes the disc visible on dark land.
+- **Places lose their colours** (before D2 fuel was green, hospitals red, the rest blue). In duotone the symbol carries the meaning: pump, wrench, bed and so on, from zoom 11; below that small dots. A category that staff add later gets a pin. Hospital keeps `danger` (`#FF5C5C`), with a plain cross: it is safety, not decoration.
+- "Verified" was an amber ring. It is a small tick on the edge of the disc, so it can't be mistaken for "selected". Dots have no room for it.
+- Groups of places on the web and the numbered points of a trip are the same disc with an amber number.
+- A reported hazard is the disc turned inside out: amber with a dark ring. It was yellow; the design has one accent.
+- While riding the route stays twice as wide as elsewhere (10 px, casing 16), and the map is always the dark one.
+- Nothing downloaded: land in the colour of the theme, with the route on it.
 - «سپانسری» keeps its solid label at every zoom, unchanged.
 - "Dark terrain" means the land colour. We have no hillshade data and don't pretend to.
 
-**Checks:** the label check counts near-black pixels, which exist only on a light map. It stays as it is for light, and gets a twin for dark that counts pixels near `#C7D0D8`. The fuel filter check counts green pixels; it will count those of the new symbol. Thresholds stay, both must fail when labels are switched off, and we show that once.
+**Theme:** the app follows the phone at once, also with the map open. The browser is asked when a map is made; a change shows with the next page.
+
+**Checks:** the label check counts near-black pixels on the light map, and has a twin for the dark one that counts pixels near `#C7D0D8`. The discs are near-black too, so whatever lies around a symbol doesn't count. The fuel filter check counts the amber pixels of one petrol station that stands alone, because from afar every place is an amber dot. Thresholds are as before.
+
+Shown once, on 30 December 2026, with the app's style, fonts and the Gilan tiles drawn by MapLibre in a browser and measured by the functions of `emulator-lib.sh`:
+
+| Label pixels | light | dark | names off, both |
+| --- | --- | --- | --- |
+| zoom 8 | 5127 | 4719 | 0 |
+| zoom 12 | 1520 | 5180 | 0 |
+| zoom 14 | 1717 | 1917 | 0 |
 
 ## 4. Screens
 
@@ -198,7 +213,7 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 - Emulator: photographs in both themes, right-to-left and overlap checks as today.
 - **Frame time:** baseline from `main` first, then after D2 and D3, in the same run on the same machine: frames of the interface (`dumpsys gfxinfo`) and of the map (its own render events, because Android doesn't count them). Allowed: the 90th percentile at most 10% worse. The emulator draws in software, so this shows a regression but not how smooth a phone is. That goes into the phone checklist.
   - **Baseline (D1, today's screens, 30 December 2026)**, three rounds, median and 90th percentile in ms: map while dragging 152/168, 153/171, 156/170; a saved trip while scrolling 196/219, 197/227, 197/217; the gallery with real blur 193/226, 195/217, 181/212.
-  - Rounds on one machine differ by about 6% at most. Another CI machine needed 1.6 times as long for the same screens, so **old numbers can't be compared with new ones**: D2 and D3 measure `main` and the branch one after the other on the same emulator (`apps/mobile/scripts/emulator-design.sh`; only the JavaScript differs).
+  - Rounds on one machine differ by about 6% at most. Another CI machine needed 1.6 times as long for the same screens, so **old numbers can't be compared with new ones**: a branch measures the map of `main` and its own one after the other on the same emulator (`apps/mobile/scripts/emulator-design.sh`; only the JavaScript differs), and fails above 10%.
 - Evidence: small JPEGs in `docs/evidence/design/`.
 
 ## 6. Milestones
@@ -206,7 +221,7 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 | | Contents | Done when |
 | --- | --- | --- |
 | D1 (built) | `packages/ui`: tokens, glass, type, icons, 12 drawings, gallery (admin and app, development only), frame-time baseline | nothing changes for users yet |
-| D2 | map colours light and dark, symbols, both label checks | labels proven on the emulator in both themes |
+| D2 (built) | map colours light and dark, symbols, both label checks | labels proven on the emulator in both themes |
 | D3 | app | emulator photographs, frame time |
 | D4 | web, business panel | Playwright, photographs |
 | D5 | admin, contrast audit, speed | everything measured again |
@@ -227,6 +242,7 @@ D2 changes the map while the screens around it are still old, for as long as D3 
 
 - Look at everything: `/gallery` in the admin (`pnpm --filter @ride/admin dev`, also `?theme=light`), `rekab://gallery` in a development build of the app. Released builds have neither.
 - A token, icon or drawing changed: `pnpm --filter @ride/ui exec vitest run -u` writes `theme.css` and `docs/design/svg` again. CI fails when they are out of date.
+- A colour or symbol of the map changed: also `pnpm --filter @ride/api exec tsx ../mobile/scripts/map-images.mts`, which draws the app's bitmaps again. A test fails when they are out of date.
 - Another Lucide icon: add its name in `packages/ui/scripts/icons.mjs` and run it as its first lines say.
 - Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. App: `src/design`.
 

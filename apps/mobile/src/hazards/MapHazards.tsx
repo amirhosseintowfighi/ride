@@ -1,10 +1,12 @@
 import { GeoJSONSource, Layer } from '@maplibre/maplibre-react-native';
 import { HAZARDS_FA, type Hazard } from '@ride/shared';
+import { mapColours, mark } from '@ride/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
+import { useMapTheme } from '../design/theme';
 import { useSession } from '../session/session';
 import { agoFa, peopleFa } from '../trips/format';
 import { colors, type } from '../theme';
@@ -50,6 +52,7 @@ export function HazardLayer({
   hazards: readonly Pick<Hazard, 'id' | 'type' | 'lat' | 'lon'>[];
   onPress: (id: string) => void;
 }) {
+  const c = mapColours[useMapTheme()];
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -77,8 +80,9 @@ export function HazardLayer({
         type="circle"
         paint={{
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 6, 12, 14],
-          'circle-color': '#FACC15',
-          'circle-stroke-color': '#0A0A0A',
+          // a place turned inside out
+          'circle-color': mark.symbol,
+          'circle-stroke-color': mark.disc,
           'circle-stroke-width': 3,
         }}
       />
@@ -93,7 +97,7 @@ export function HazardLayer({
           'text-anchor': 'top',
           'text-offset': [0, 1],
         }}
-        paint={{ 'text-halo-color': '#ffffff', 'text-halo-width': 2 }}
+        paint={{ 'text-color': c.name, 'text-halo-color': c.halo, 'text-halo-width': 2 }}
       />
     </GeoJSONSource>
   );

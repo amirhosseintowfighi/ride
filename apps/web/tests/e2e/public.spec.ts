@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { tehranDay, type AdsOverview, type Place } from '@ride/shared';
+import { mapColours } from '@ride/ui';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL, SITE_URL } from '../../playwright.config';
 import { ok, asStaff, watch } from './helpers';
@@ -165,6 +166,24 @@ test('the map: categories, a card, the sponsor label, and no ad', async ({ page 
   await card.getByRole('link', { name: 'مشخصات و نظرها' }).click();
   await expect(page).toHaveURL(new RegExp(`/places/${id.paid}`));
   expect(bad).toEqual([]);
+});
+
+test('the map follows the browser: dark names on a light map, light names on a dark one', async ({
+  page,
+}) => {
+  const { lat, lon } = await ok<Place>(await staff.get(`/places/${id.paid}`));
+  for (const [colorScheme, colour] of [
+    ['light', mapColours.light.name],
+    ['dark', mapColours.dark.name],
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(`/map?at=${lat},${lon},14`);
+    const rgb = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)).join(', ');
+    await expect(page.getByTestId('map').getByText(`${word} الف`)).toHaveCSS(
+      'color',
+      `rgb(${rgb})`,
+    );
+  }
 });
 
 test('a curated route: difficulty with its source, the line, reviews, preview', async ({

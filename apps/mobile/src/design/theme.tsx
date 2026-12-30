@@ -22,6 +22,9 @@ export function useTheme(): { name: ThemeName; t: Theme } {
   return { name: n, t: themes[n] };
 }
 
+/** The map knows only day and night. */
+export const useMapTheme = () => (useTheme().name === 'light' ? 'light' : 'dark');
+
 const FONT = { 400: 'Vazirmatn-Regular', 500: 'Vazirmatn-Medium', 700: 'Vazirmatn-Bold' } as const;
 
 /** Riding text also needs `maxFontSizeMultiplier={RIDE_TEXT_MAX}`. */

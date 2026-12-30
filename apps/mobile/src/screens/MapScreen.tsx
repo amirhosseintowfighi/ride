@@ -1,6 +1,7 @@
 import {
   Camera,
   GeoJSONSource,
+  Images,
   Layer,
   Map,
   useCurrentPosition,
@@ -18,6 +19,7 @@ import {
   type PackPlace,
   type PlaceCategory,
 } from '@ride/shared';
+import { mapColours, mark, placeColour, placeImage, SYMBOL_ZOOM } from '@ride/ui';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,8 +27,10 @@ import { useStore } from 'zustand';
 import { SponsoredMark } from '../ads/SponsoredMark';
 import { useSponsors } from '../ads/sponsors';
 import { getAppDeps, usePacks } from '../AppContext';
+import { useMapTheme } from '../design/theme';
 import { HazardCard, HazardLayer, useHazards } from '../hazards/MapHazards';
 import { firstFix } from '../nav/firstFix';
+import { MAP_IMAGES } from '../map/images';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
 import type { InstalledPack } from '../packs/disk';
 import { activePack } from '../packs/store';
@@ -113,7 +117,9 @@ function PackMap({
   const [hazardId, setHazardId] = useState<string | null>(null);
   const hazard = hazards.find((h) => h.id === hazardId);
 
-  const style = useMemo(() => mapStyle(`${path}/tiles.pmtiles`), [path]);
+  const theme = useMapTheme();
+  const c = mapColours[theme];
+  const style = useMemo(() => mapStyle(`${path}/tiles.pmtiles`, theme), [path, theme]);
   const pois = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -172,6 +178,7 @@ function PackMap({
             if (!e.nativeEvent.trackUserLocation) setFollow(false);
           }}
         />
+        <Images images={MAP_IMAGES} />
         <GeoJSONSource
           id="pois"
           data={pois}
@@ -193,34 +200,49 @@ function PackMap({
           <Layer
             id="poi-dots"
             type="circle"
+            maxzoom={SYMBOL_ZOOM}
             paint={{
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 14, 10],
-              'circle-color': [
-                'match',
-                ['get', 'category'],
-                'fuel',
-                '#15803D',
-                'hospital',
-                '#B91C1C',
-                '#1D4ED8',
-              ],
-              'circle-stroke-color': ['case', ['get', 'verified'], '#F59E0B', '#FFFFFF'],
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 11, 5],
+              'circle-color': placeColour,
+              'circle-stroke-color': mark.disc,
               'circle-stroke-width': 2,
+            }}
+          />
+          <Layer
+            id="poi-symbols"
+            type="symbol"
+            minzoom={SYMBOL_ZOOM}
+            layout={{
+              'icon-image': placeImage,
+              // every place stays in sight, and none of them drives away the name of a town
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            }}
+          />
+          <Layer
+            id="poi-verified"
+            type="symbol"
+            minzoom={SYMBOL_ZOOM}
+            filter={['get', 'verified']}
+            layout={{
+              'icon-image': 'verified',
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
             }}
           />
           <Layer
             id="poi-names"
             type="symbol"
-            minzoom={11}
+            minzoom={SYMBOL_ZOOM}
             layout={{
               'text-field': ['get', 'name'],
               'text-font': ['Vazirmatn-Regular'],
               'text-size': 15,
               'text-anchor': 'top',
-              'text-offset': [0, 0.8],
+              'text-offset': [0, 1.1],
               'text-optional': true,
             }}
-            paint={{ 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }}
+            paint={{ 'text-color': c.name, 'text-halo-color': c.halo, 'text-halo-width': 1.5 }}
           />
         </GeoJSONSource>
         <HazardLayer

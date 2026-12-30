@@ -1,7 +1,15 @@
 # The map, search and planning screens on the emulator, driven by taps, with the real API and the real Gilan rectangle
 # pack. Sourced by emulator-check.sh. adb can't type Persian, so search is opened with a link.
 map_area=540x640+0+300 # 540 px wide image: below the filter chips, above the bottom controls
-fuel='#15803D'
+# A petrol station by itself: its symbol is the only amber thing in the middle of the map.
+station="$(psql "${DATABASE_URL%%\?*}" -qAt -F $'\t' -c "
+  SELECT p.id, p.name FROM \"Place\" p, \"Province\" r
+  WHERE r.key = '$region' AND p.\"categoryKey\" = 'fuel' AND ST_Intersects(p.point, r.geom)
+    AND (SELECT count(*) FROM \"Place\" o WHERE o.name = p.name) = 1
+    AND NOT EXISTS (SELECT 1 FROM \"Place\" o WHERE o.id <> p.id
+      AND ST_DWithin(o.point::geography, p.point::geography, 1500))
+  ORDER BY length(p.name) DESC, p.id LIMIT 1")"
+[[ -n $station ]] || fail "no petrol station that stands alone"
 
 open_url 'rekab://spike?auto=3'
 wait_for 240 checksum logged 'RIDE_CHECK checksum ' || fail "no checksum result"
@@ -76,11 +84,23 @@ sleep 8
 shot 6-map
 ink="$(label_ink 6-map "$map_area")"
 result map-labels "$([[ $ink -ge 300 ]] && echo ok || echo FAIL)" "$ink label pixels"
-on="$(colour_px 6-map "$map_area" "$fuel")"
+night yes
+shot 6-map-dark
+light="$(label_light 6-map-dark "$map_area")"
+soft map-labels-dark "$([[ $light -ge 300 ]] && echo ok || echo FAIL)" "$light label pixels"
+night no
+
+open_url "rekab://map?q=$(jq -rn --arg n "${station#*$'\t'}" '$n | @uri')"
+tap "hit-${station%%$'\t'*}"
+tap close-card
+sleep 5
+middle=160x160+190+520
+shot 7-fuel-on
+on="$(colour_px 7-fuel-on "$middle" "$symbol")"
 tap filter-fuel
 sleep 3
 shot 7-fuel-off
-off="$(colour_px 7-fuel-off "$map_area" "$fuel")"
+off="$(colour_px 7-fuel-off "$middle" "$symbol")"
 result fuel-filter "$([[ $on -ge 60 && $off -lt $((on / 10)) ]] && echo ok || echo FAIL)" "fuel pixels: on=$on off=$off"
 
 open_url 'rekab://map?q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87' # ماسوله
@@ -95,6 +115,14 @@ sleep 5
 shot 9-place
 ink="$(label_ink 9-place "$map_area")"
 result place-labels "$([[ $ink -ge 100 ]] && echo ok || echo FAIL)" "$ink label pixels at street level"
+
+night yes
+shot 9-place-dark
+light="$(label_light 9-place-dark "$map_area")"
+soft place-labels-dark "$([[ $light -ge 100 ]] && echo ok || echo FAIL)" "$light label pixels at street level"
+amber="$(colour_px 9-place-dark "$map_area" "$symbol")"
+soft place-symbols-dark "$([[ $amber -ge 60 ]] && echo ok || echo FAIL)" "$amber symbol pixels, drawn again after the change"
+night no
 tap close-card
 sleep 2
 tap app-root # its middle is the middle of the map, where the chosen place is

@@ -1,4 +1,5 @@
 /** The map in the browser, for the admin and the public web: our own tiles, no font or tile server. */
+import { mapColours, mapImages, mark, type MapColours } from '@ride/ui';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { FetchSource, PMTiles, Protocol } from 'pmtiles';
@@ -22,9 +23,13 @@ maplibregl.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', impor
 
 type Layer = maplibregl.LayerSpecification;
 
-function layersOf(source: string): Layer[] {
-  const line = (kind: string, color: string, w: [number, number]): Layer => ({
-    id: `${source}-${kind}`,
+/** What the browser asks for when the map is made; dark unless it says light. */
+export const mapTheme = (): MapColours =>
+  mapColours[window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'];
+
+function layersOf(source: string, c: MapColours): Layer[] {
+  const line = (kind: string, color: string, w: [number, number], id = kind): Layer => ({
+    id: `${source}-${id}`,
     type: 'line',
     source,
     'source-layer': 'roads',
@@ -40,7 +45,7 @@ function layersOf(source: string): Layer[] {
       type: 'fill',
       source,
       'source-layer': 'earth',
-      paint: { 'fill-color': '#f6f3ec' },
+      paint: { 'fill-color': c.land },
     },
     {
       id: `${source}-water`,
@@ -48,11 +53,20 @@ function layersOf(source: string): Layer[] {
       source,
       'source-layer': 'water',
       filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: { 'fill-color': '#a9cfe4' },
+      paint: { 'fill-color': c.water },
     },
-    line('minor_road', '#b8b0a2', [0.3, 5]),
-    line('major_road', '#e09a3e', [0.8, 9]),
-    line('highway', '#6b7280', [1.2, 11]),
+    {
+      id: `${source}-shoreline`,
+      type: 'line',
+      source,
+      'source-layer': 'water',
+      filter: ['==', ['geometry-type'], 'Polygon'],
+      paint: { 'line-color': c.shore, 'line-width': 1 },
+    },
+    line('minor_road', c.minor, [0.3, 5]),
+    ...(c.majorCasing ? [line('major_road', c.majorCasing, [1.8, 11], 'major_casing')] : []),
+    line('major_road', c.major, [0.8, 9]),
+    line('highway', c.motorway, [1.2, 11]),
     {
       // drawn as text by the browser (nameLabels): it shapes Persian without a plugin or font files
       id: `${source}-places`,
@@ -60,14 +74,14 @@ function layersOf(source: string): Layer[] {
       source,
       'source-layer': 'places',
       filter: ['==', ['get', 'kind'], 'locality'],
-      paint: { 'circle-radius': 3, 'circle-color': '#1c1917' },
+      paint: { 'circle-radius': 3, 'circle-color': c.name },
     },
   ];
 }
 
 const addressOf = (b: Basemap) => window.location.origin + b.url;
 
-export const mapStyle = (basemaps: Basemap[]): maplibregl.StyleSpecification => ({
+export const mapStyle = (basemaps: Basemap[], c: MapColours): maplibregl.StyleSpecification => ({
   version: 8,
   sources: Object.fromEntries(
     basemaps.map((b, i) => [
@@ -80,8 +94,8 @@ export const mapStyle = (basemaps: Basemap[]): maplibregl.StyleSpecification => 
     ]),
   ),
   layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#eef0f2' } },
-    ...basemaps.flatMap((_, i) => layersOf(`base${i}`)),
+    { id: 'background', type: 'background', paint: { 'background-color': c.land } },
+    ...basemaps.flatMap((_, i) => layersOf(`base${i}`, c)),
   ],
 });
 
@@ -115,7 +129,7 @@ export function createMap(
   }
   const map = new maplibregl.Map({
     container,
-    style: mapStyle(basemaps),
+    style: mapStyle(basemaps, mapTheme()),
     ...(options.center ? {} : { bounds: IRAN }),
     attributionControl: { compact: false },
     locale: FA,
@@ -132,6 +146,9 @@ export function createMap(
   return map;
 }
 
+const nameCss = ({ name, halo }: MapColours) =>
+  `color:${name};font-size:12px;text-shadow:${Array(4).fill(`0 0 2px ${halo}`).join()}`;
+
 /** Names of the first features in view, as plain HTML; drawn again whenever the map comes to rest. */
 export function nameLabels(
   map: maplibregl.Map,
@@ -144,7 +161,7 @@ export function nameLabels(
     max = 25,
     anchor = 'bottom',
     offset,
-    css = 'font-size:12px;text-shadow:0 0 3px #fff,0 0 3px #fff',
+    css = nameCss(mapTheme()),
   }: {
     sort?: (p: Record<string, unknown>) => number;
     /** what makes two features the same; by default their name */
@@ -184,12 +201,52 @@ export function nameLabels(
   });
 }
 
+/** The symbols of places, for `icon-image`. They are empty until the browser has drawn them. */
+export function addPlaceImages(map: maplibregl.Map) {
+  const pixelRatio = 2;
+  const size = mark.size * pixelRatio;
+  for (const [name, svg] of Object.entries(mapImages)) {
+    map.addImage(
+      name,
+      { width: size, height: size, data: new Uint8Array(size * size * 4) },
+      { pixelRatio },
+    );
+    const img = new Image(size, size);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const g = canvas.getContext('2d')!;
+      g.drawImage(img, 0, 0, size, size);
+      // the page may have closed the map by now
+      if (map.hasImage(name)) map.updateImage(name, g.getImageData(0, 0, size, size));
+    };
+    img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
+}
+
 type Line = readonly (readonly [number, number])[];
 export const lineFeature = (line: Line) => ({
   type: 'Feature' as const,
   properties: {},
   geometry: { type: 'LineString' as const, coordinates: line as [number, number][] },
 });
+
+/** The two layers of a route, the lower one first. */
+export function routeLayers(source: string): maplibregl.LineLayerSpecification[] {
+  const c = mapTheme();
+  return (
+    [
+      ['casing', c.routeCasing, 9],
+      ['line', c.route, 5],
+    ] as const
+  ).map(([id, color, width]) => ({
+    id: `${source}-${id}`,
+    type: 'line',
+    source,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': color, 'line-width': width },
+  }));
+}
 
 export function boundsOf(points: Line): maplibregl.LngLatBounds {
   const bounds = new maplibregl.LngLatBounds();
@@ -206,7 +263,7 @@ export function numberPoints(
     const el = document.createElement('span');
     el.textContent = (i + 1).toLocaleString('fa-IR');
     el.style.cssText =
-      'background:#0a6647;color:#fff;border:2px solid #fff;border-radius:50%;width:28px;height:28px;' +
+      `background:${mark.disc};color:${mark.symbol};border:2px solid ${mark.rim};border-radius:50%;width:28px;height:28px;` +
       'display:grid;place-items:center;font-weight:700;line-height:1;pointer-events:none';
     return new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map);
   });

@@ -9,7 +9,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi, usePacks } from '../AppContext';
-import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
+import { MAP_ATTRIBUTION, mapStyle, routePaint } from '../map/style';
 import { createNavigator, type Navigator, type NavigatorState } from '../nav/navigator';
 import { TurnArrow } from '../nav/TurnArrow';
 import { activePack } from '../packs/store';
@@ -334,7 +334,8 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
   const [follow, setFollow] = useState(true);
   const [lon, lat] = geometry[0]!;
   const pack = activePack({ installed, activeRegion: null }, { lon, lat });
-  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null), [pack]);
+  // riding screens are dark by day too
+  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null, 'dark'), [pack]);
   const line = useMemo(
     () => ({
       type: 'Feature' as const,
@@ -363,13 +364,13 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
             id="route-casing"
             type="line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#FFFFFF', 'line-width': 16 }}
+            paint={ROUTE.casing}
           />
           <Layer
             id="route-line"
             type="line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#1D4ED8', 'line-width': 10 }}
+            paint={ROUTE.line}
           />
         </GeoJSONSource>
         {located && <UserLocation heading />}
@@ -389,6 +390,7 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
   );
 }
 
+const ROUTE = routePaint('dark', true);
 const white = { color: '#FFFFFF' } as const;
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
