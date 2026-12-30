@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { tehranDay, type AdsOverview, type Place } from '@ride/shared';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL, SITE_URL } from '../../playwright.config';
-import { ok, signIn, watch } from './helpers';
+import { ok, asStaff, watch } from './helpers';
 
 const today = tehranDay(Date.now());
 const word = `آزمون${String(Date.now()).replace(/\d/g, (d) => 'ابپتجچدرزس'[Number(d)]!)}`;
@@ -12,7 +12,7 @@ const id = { paid: '', free: '' };
 let trip = '';
 
 test.beforeAll(async () => {
-  staff = await signIn(process.env.E2E_EDITOR_PHONE!);
+  staff = await asStaff('EDITOR');
   // far from the seeded places, in the desert, so the map shows these two and nothing else
   const at = { lat: 33.5 + Math.random() / 10, lon: 55 + Math.random() / 10 };
   const place = async (name: string, dLat: number, over = {}) =>
@@ -194,6 +194,19 @@ test('a trip shared from the phone opens here, and says that it is a demo', asyn
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByTestId('ad')).toHaveCount(0);
   expect((await page.goto('/t/nothing-here'))!.status()).toBe(404);
+});
+
+test('the terms are one tap away on every page, and say they are a draft', async ({ page }) => {
+  const paths = ['/', '/map', '/plan', '/routes', '/search?q=x', `/places/${id.free}`];
+  for (const path of [...paths, '/account/login', '/nothing-here']) {
+    await page.goto(path);
+    const link = page.getByRole('contentinfo').getByRole('link', { name: 'شرایط سپانسری' });
+    await expect(link, path).toHaveAttribute('href', '/terms');
+  }
+  await page.goto('/terms');
+  await expect(page.getByText('پیش‌نویس — در حال بازبینی حقوقی')).toBeVisible();
+  await expect(page.getByText('دوازده ماه')).toBeVisible();
+  await expect(page.getByText('خودکار تمدید نمی‌شود')).toBeVisible();
 });
 
 test('sitemap, robots, 404 and what the proxies refuse', async ({ request }) => {

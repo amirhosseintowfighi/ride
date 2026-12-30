@@ -1,7 +1,13 @@
-import type { AdminCampaign, MyBusiness } from '@ride/shared';
+import {
+  formatJalaliDate,
+  jalaliYearLater,
+  tehranDay,
+  type AdminCampaign,
+  type MyBusiness,
+} from '@ride/shared';
 import { expect, request, test, type APIRequestContext } from '@playwright/test';
 import { API_URL } from '../../playwright.config';
-import { logIn, newPhone, ok, signIn, watch } from './helpers';
+import { logIn, newPhone, ok, asStaff, watch } from './helpers';
 
 const run = Date.now().toString(36);
 const NAME = `کافه ${run}`;
@@ -11,7 +17,7 @@ const made = { place: '', package: '', campaign: '' };
 const pack = { name: PACKAGE, days: 7, priceToman: 450_000, active: true };
 
 test.beforeAll(async () => {
-  boss = await signIn(process.env.E2E_BOSS_PHONE2!);
+  boss = await asStaff('BOSS2');
   made.package = (
     await ok<{ id: string }>(await boss.post('/admin/sponsorship/packages', { data: pack }))
   ).id;
@@ -158,7 +164,9 @@ test('an owner buys the mark, sees it live and gets the numbers', async ({ page,
   await expect(page.getByText('پول برنمی‌گردد')).toBeVisible();
   await page.getByRole('button', { name: 'پایان بده' }).click();
   await expect(status).toHaveText('تمام‌شده');
+  const lastDay = formatJalaliDate(new Date(jalaliYearLater(tehranDay(Date.now()))));
   await expect(page.getByTestId('credit')).toContainText('۶ روز از این کمپین مانده');
+  await expect(page.getByTestId('credit')).toContainText(`تا ${lastDay}`);
   await page.getByRole('link', { name: 'استفاده از روزهای مانده' }).click();
   await page.getByLabel('متن کنار نشان').fill('کیک تازه');
   await page.getByRole('button', { name: 'فرستادن برای بررسی' }).click();

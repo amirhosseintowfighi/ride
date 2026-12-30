@@ -34,7 +34,7 @@ test('staff check a business, its new place and its answer to a review', async (
   await login(page, process.env.E2E_BUSINESS_EDITOR_PHONE!);
   const claim = page.getByTestId('claim').filter({ hasText: PLACE });
   await page.getByRole('link', { name: 'درخواست‌های مکان' }).click();
-  await lastPage(page, claim);
+  await lastPage(page, '/claims', claim);
   await expect(claim).toContainText('جواز کسب به نام خودم است.');
   await expect(claim.getByTestId('proof')).toHaveText('مدرک: عکس پروانه‌ی کسب');
   await expect
@@ -47,7 +47,7 @@ test('staff check a business, its new place and its answer to a review', async (
   await expect(claim.getByRole('alert')).toContainText('اول خود کسب‌وکار');
   await claim.getByRole('link', { name: 'در انتظار بررسی' }).click();
   const business = page.getByTestId('business').filter({ hasText: BUSINESS });
-  await lastPage(page, business);
+  await lastPage(page, '/businesses', business);
   await expect(business).toContainText('۰۲۱-۵۵۵۰۱۰۳');
   await business.getByRole('button', { name: 'رد' }).click();
   await expect(business.getByRole('alert')).toContainText('دلیل را بنویس');
@@ -55,7 +55,7 @@ test('staff check a business, its new place and its answer to a review', async (
   await expect(business).toHaveCount(0);
 
   await page.getByRole('link', { name: 'درخواست‌های مکان' }).click();
-  await lastPage(page, claim);
+  await lastPage(page, '/claims', claim);
   await claim.getByRole('button', { name: 'تأیید' }).click();
   await expect(claim).toHaveCount(0);
   const mine = await send('GET', '/business', owner);
@@ -76,7 +76,7 @@ test('staff check a business, its new place and its answer to a review', async (
   await expect(mod.getByText('فقط ویراستارها')).toBeVisible();
   await mod.goto('/moderation/reviews');
   const reviewCard = mod.getByTestId('queue-item').filter({ hasText: run });
-  await lastPage(mod, reviewCard);
+  await lastPage(mod, '/moderation/reviews', reviewCard);
   await reviewCard.getByRole('button', { name: 'تأیید' }).click();
   await expect(reviewCard).toHaveCount(0);
   await send('PUT', `/business/places/${placeId}/reviews/${review.id}/reply`, owner, {
@@ -84,7 +84,7 @@ test('staff check a business, its new place and its answer to a review', async (
   });
   await mod.getByRole('link', { name: 'پاسخ صاحب مکان‌ها' }).click();
   const reply = mod.getByTestId('queue-item').filter({ hasText: `درستش کردیم ${run}` });
-  await lastPage(mod, reply);
+  await lastPage(mod, '/moderation/replies', reply);
   await expect(reply).toContainText(`۲ از ۵: دیر باز کردند ${run}`);
   await reply.getByRole('button', { name: 'تأیید' }).click();
   await expect(reply).toHaveCount(0);
@@ -93,7 +93,7 @@ test('staff check a business, its new place and its answer to a review', async (
 
   // and closed again
   await page.goto('/businesses?state=approved');
-  await lastPage(page, business);
+  await lastPage(page, '/businesses', business);
   await business.getByLabel(`دلیل تعلیق: ${BUSINESS}`).fill('شکایت');
   await business.getByRole('button', { name: 'تعلیق' }).click();
   await expect(business).toHaveCount(0);
@@ -103,8 +103,10 @@ test('staff check a business, its new place and its answer to a review', async (
 });
 
 /** queues are oldest first, and other runs leave things in them */
-async function lastPage(page: Page, item: ReturnType<Page['locator']>) {
-  for (let i = 0; i < 20; i++) {
+async function lastPage(page: Page, path: string, item: ReturnType<Page['locator']>) {
+  // after a tap on a link the page before is still there, and has no «بعدی»
+  await expect(page).toHaveURL(new RegExp(`${path}(\\?|$)`));
+  for (;;) {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     if (await item.count()) return;
     const next = page.getByRole('link', { name: 'بعدی' });

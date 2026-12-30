@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { TERMS_REVIEWED } from '@ride/shared';
+import { NESHAN_TESTED } from './providers/neshan';
 import { ZARINPAL_TESTED } from './providers/zarinpal';
 
 const bool = z
@@ -134,6 +136,15 @@ export function productionViolations(env: Env): { path: string[]; message: strin
       path: ['PAYMENT_PROVIDER'],
       message: 'zarinpal has not been tested live yet (docs/manual-tests/W7.md)',
     });
+  if (env.PAYMENT_PROVIDER === 'zarinpal' && !TERMS_REVIEWED)
+    out.push({ path: ['PAYMENT_PROVIDER'], message: 'a lawyer has not reviewed /terms yet' });
+  for (const key of ['GEOCODING_PROVIDER', 'ROUTING_PROVIDER'] as const) {
+    if (env[key] === 'neshan' && !NESHAN_TESTED)
+      out.push({
+        path: [key],
+        message: 'neshan has not been tested live yet (docs/manual-tests/M3b.md)',
+      });
+  }
   if (env.STORAGE_PROVIDER === 's3' && /dev_only|change_me/i.test(env.S3_SECRET_ACCESS_KEY)) {
     out.push({ path: ['S3_SECRET_ACCESS_KEY'], message: 'development secret used in production' });
   }

@@ -56,6 +56,12 @@ export default async function CampaignPage({
   const what = next(c);
   const started = c.startsOn <= tehranDay(Date.now());
   const running = c.status === 'active' || (c.status === 'paused' && c.pausedByOwner);
+  const lastDay = c.creditExpiresOn && formatJalaliDate(new Date(c.creditExpiresOn));
+  // a campaign paid with such days keeps their date
+  const kept =
+    lastDay && c.creditExpiresOn! < tehranDay(Date.now())
+      ? `از بین می‌رود، چون مهلتش ${lastDay} تمام شد.`
+      : `${lastDay ? `تا ${lastDay}` : 'تا دوازده ماه'} برای یک کمپین دیگر می‌ماند.`;
   return (
     <Page title={c.placeName}>
       <p className="text-lg text-dust" data-testid="campaign-status">
@@ -86,11 +92,16 @@ export default async function CampaignPage({
           {refundFa(c.paid)}
         </p>
       )}
+      {c.creditExpired && lastDay && (
+        <p data-testid="credit-expired">
+          روزهای مانده‌ی این کمپین را تا {lastDay} می‌شد استفاده کرد. این مهلت تمام شده است.
+        </p>
+      )}
       {c.creditDays > 0 && (
         <section className="space-y-3" data-testid="credit">
           <p>
             {formatNumberFa(c.creditDays)} روز از این کمپین مانده و می‌توانی با آن یک کمپین دیگر
-            بسازی.
+            بسازی. {lastDay && `تا ${lastDay} وقت داری.`}
           </p>
           <Link href={`/business/sponsorship/${c.id}/credit`} className={button.main}>
             استفاده از روزهای مانده
@@ -103,11 +114,7 @@ export default async function CampaignPage({
           id={c.id}
           mayPause={c.status === 'active'}
           mayResume={c.status === 'paused'}
-          daysKept={
-            started && running
-              ? 'روزهای بعد از امروز برای یک کمپین دیگر می‌ماند.'
-              : 'همه‌ی روزها برای یک کمپین دیگر می‌ماند.'
-          }
+          daysKept={started && running ? `روزهای بعد از امروز ${kept}` : `همه‌ی روزها ${kept}`}
         />
       )}
       {ran && (

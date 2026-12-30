@@ -277,6 +277,7 @@ Built as **M9** (D-058), one branch and one PR per slice. Mocks until the Neshan
 - **W5:** documents, a full Playwright pass, the verification checklist (`docs/manual-tests/README.md`, tour in `W5.md`).
 - **W6, launch rules:** packages, all limits in the admin, proof of ownership, disputes, SMS after a decision (D-062).
 - **W7, real payment:** Zarinpal adapter, refunds and credit, terms page. Real money stays off in production until it is tested live.
+- **W8, before launch:** days left expire after twelve months, the terms are marked as a draft, Neshan is locked like Zarinpal, the flaky web test is explained and fixed.
 
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 

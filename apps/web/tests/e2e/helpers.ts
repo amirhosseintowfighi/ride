@@ -22,18 +22,28 @@ export async function logIn(page: Page, phone: string) {
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
 }
 
-export async function signIn(phone: string): Promise<APIRequestContext> {
+/** a new session, by SMS code */
+export async function tokenOf(phone: string): Promise<string> {
   const open = await request.newContext({ baseURL: API_URL });
   await open.post('/auth/otp/request', { data: { phone: e164(phone) } });
   const code = await codeFor(open, phone);
   const r = await open.post('/auth/otp/verify', { data: { phone: e164(phone), code } });
-  const { accessToken } = await r.json();
+  const { accessToken } = await ok<{ accessToken: string }>(r);
   await open.dispose();
-  return request.newContext({
-    baseURL: API_URL,
-    extraHTTPHeaders: { authorization: `Bearer ${accessToken}` },
-  });
+  return accessToken;
 }
+const as = (token: string): Promise<APIRequestContext> =>
+  request.newContext({
+    baseURL: API_URL,
+    extraHTTPHeaders: { authorization: `Bearer ${token}` },
+  });
+export const signIn = async (phone: string) => as(await tokenOf(phone));
+/**
+ * As the staff that global-setup has signed in. Not signed in again here: a phone gets one code a
+ * minute, so a repeated test, or the next one after a failure, would stand there without a token.
+ */
+export const asStaff = (who: Staff) => as(process.env[`E2E_${who}_TOKEN`]!);
+export type Staff = 'EDITOR' | 'BOSS' | 'BOSS2';
 export async function ok<T = null>(r: Awaited<ReturnType<APIRequestContext['get']>>): Promise<T> {
   expect(r.ok(), `${r.url()} ${r.status()} ${r.ok() ? '' : await r.text()}`).toBe(true);
   return (r.status() === 204 ? null : await r.json()) as T;
@@ -45,8 +55,12 @@ export function watch(page: Page) {
   page.on('request', (r) => {
     if (!r.url().startsWith(SITE_URL) && !/^(data|blob):/.test(r.url())) bad.push(r.url());
   });
-  page.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
-  page.on('pageerror', (e) => bad.push(String(e)));
+  // with the place it comes from: «Error» alone says nothing when it happens once in ten runs
+  page.on('console', (m) => {
+    if (m.type() === 'error')
+      bad.push(`${m.text()} at ${m.location().url}:${m.location().lineNumber}, on ${page.url()}`);
+  });
+  page.on('pageerror', (e) => bad.push(`${e.stack ?? String(e)}, on ${page.url()}`));
   return bad;
 }
 

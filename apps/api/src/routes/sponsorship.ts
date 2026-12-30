@@ -19,6 +19,7 @@ import {
   asDate,
   campaignsOf,
   checkRoom,
+  creditExpired,
   lockCampaign,
   ownerAction,
   packagesOf,
@@ -261,6 +262,7 @@ export const sponsorshipRoutes =
           const c = await lockCampaign(tx, req.params.id, b.id);
           if (!c) throw notFound();
           if (!c.creditDays) throw conflict('no_credit');
+          if (creditExpired(c)) throw conflict('credit_expired');
           const period = {
             placeId,
             regionKey,
@@ -281,6 +283,7 @@ export const sponsorshipRoutes =
               priceToman: 0,
               label,
               creditFrom: c.id,
+              creditExpiresOn: c.creditExpiresOn,
               status: 'pending_review',
             },
           });

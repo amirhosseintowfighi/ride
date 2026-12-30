@@ -519,6 +519,15 @@ _Sponsorship (W4)_
 - **Revenue** leaves out what goes back.
 - **Terms** are at `/terms`, linked on the sponsorship page and next to the pay button. Not in the footer: a line there makes the map smaller on every phone. They say what was decided here; a lawyer hasn't read them.
 
+### D-064: days left expire, the terms are a draft, two adapters locked (owner's decision; changes D-063)
+- **Days left can be used for twelve months**, counted as the same Jalali day a year later (30 Esfand becomes the 29th). The new campaign has to be sent by that day; it may run beyond it. Nothing renews by itself.
+- **The date stays with the days.** A campaign made from them keeps it when it is stopped again or rejected. Otherwise using and stopping would renew them for ever.
+- **A paused campaign has no such date**: its days are not credited, they wait. Whoever pauses and never goes on keeps them.
+- **`/terms` says «پیش‌نویس — در حال بازبینی حقوقی»** until `TERMS_REVIEWED` (`packages/shared/src/sponsorship.ts`) is true. The same constant keeps real payments out of production, so the note can't go without the lock, or the other way round.
+- **The footer links to `/terms` on every page**, inside a line that had room. The map stays as large as it was.
+- **Neshan is refused in production** like Zarinpal, by `NESHAN_TESTED`, until [M3b](./manual-tests/M3b.md) (c) is done. The mocks are refused too, so **the API can't start in production at all before that**.
+- **One download per map tile.** MapLibre asks twice for the same tile at times, and Chrome's cache broke off one of two identical range requests now and then. Visitors would have seen a hole in the map; we saw a test that failed once in ten runs. See [FLAKES](./FLAKES.md).
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:
@@ -528,6 +537,7 @@ Don't ship any of these by accident:
 - [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).
 - [ ] Real SMS provider configured; boot guard passes with `NODE_ENV=production` (D-022).
 - [ ] `HAZARD_CHECKPOINT_ENABLED=false` (D-011).
+- [ ] `NESHAN_TESTED`, `ZARINPAL_TESTED` and `TERMS_REVIEWED` are true, each in its own reviewed pull request after its checklist (D-064).
 - [ ] A real routing key (Neshan, M4b): until then routes are mock lines and say so. Its terms allow what the app does.
 - [ ] An ad network is chosen and has passed the privacy review in `docs/DATA-SAFETY.md`, or `ADS_PROVIDER=none` (only ads sold directly). The boot guard refuses `mock`.
 - [ ] `PAYMENT_PROVIDER=none` until a real provider is built. The boot guard refuses `mock`.

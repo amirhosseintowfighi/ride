@@ -10,6 +10,7 @@ import {
   formatTehranTime,
   jalaliDayNumeric,
   parseJalaliDay,
+  jalaliYearLater,
   tehranDay,
   iranMobileSchema,
   isInIranBbox,
@@ -123,6 +124,12 @@ describe('Jalali (Tehran time, fixed +03:30)', () => {
     expect(parseJalaliDay('2026-12-20')).toBeNull();
     expect(jalaliDayNumeric('2026-12-20')).toBe('۱۴۰۵/۰۹/۲۹');
     expect(tehranDay(new Date('2026-12-20T20:30:00Z'))).toBe('2026-12-21');
+  });
+
+  it('twelve months later is the same Jalali day', () => {
+    expect(jalaliYearLater('2026-12-30')).toBe('2027-12-30'); // 9 Dey 1405 → 1406
+    expect(jalaliYearLater('2025-03-20')).toBe('2026-03-20'); // 30 Esfand 1403, a leap year → 29
+    expect(jalaliYearLater('2025-03-21')).toBe('2026-03-21'); // 1 Farvardin
   });
 });
 
