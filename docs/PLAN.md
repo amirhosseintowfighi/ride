@@ -278,6 +278,7 @@ Built as **M9** (D-058), one branch and one PR per slice. Mocks until the Neshan
 - **W6, launch rules:** packages, all limits in the admin, proof of ownership, disputes, SMS after a decision (D-062).
 - **W7, real payment:** Zarinpal adapter, refunds and credit, terms page. Real money stays off in production until it is tested live.
 - **W8, before launch:** days left expire after twelve months, the terms are marked as a draft, Neshan is locked like Zarinpal, the flaky web test is explained and fixed.
+- **D1 to D5, one design for all surfaces** ([DESIGN](./design/DESIGN.md), D-065): D1 tokens, glass, icons, drawings and a gallery for developers; D2 the map; D3 the app; D4 web and business panel; D5 admin. The look only.
 
 Rough size: M0 small, M1–M2 medium, M3 large (core value), M4–M5 medium/large, M6 two medium halves.
 

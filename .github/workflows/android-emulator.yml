@@ -14,6 +14,7 @@ on:
       - 'packages/nav/**'
       - 'packages/ride/**'
       - 'packages/models/**'
+      - 'packages/ui/**'
       - 'apps/api/prisma/**' # the runs restore a dump made with these migrations
       - 'pnpm-lock.yaml'
       - '.github/workflows/android-emulator.yml'

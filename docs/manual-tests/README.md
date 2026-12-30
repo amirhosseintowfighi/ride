@@ -21,5 +21,6 @@ Each file says first what runs without a person, then what needs a phone, a brow
 | [W4](W4.md)   | Sponsorship                                      | 6    |
 | [W5](W5.md)   | The three web panels together                    | 18    |
 | [W7](W7.md) | Zarinpal, money back, days left | 14 |
+| [D1](D1.md) | Parts of the new design | 6 |
 
 Start with **M6** (the walkthrough of the app) and **W5** (the tour of the web): they cross most of the others. What has to be settled before the store is at the end of [`../DECISIONS.md`](../DECISIONS.md).

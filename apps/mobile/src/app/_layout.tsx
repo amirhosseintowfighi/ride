@@ -78,6 +78,8 @@ export default function RootLayout() {
             </Stack.Protected>
             {/* device spike (M0) works without an account or an API */}
             <Stack.Screen name="spike" />
+            {/* the parts of the design; sends released apps home */}
+            <Stack.Screen name="gallery" />
           </Stack>
           {/* otherwise scrolled text runs through the clock and the battery (navigation is black up there and doesn't scroll) */}
           {!navigating && (

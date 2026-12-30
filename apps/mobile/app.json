@@ -40,7 +40,11 @@
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/Vazirmatn-Regular.ttf", "./assets/fonts/Vazirmatn-Bold.ttf"]
+          "fonts": [
+            "./assets/fonts/Vazirmatn-Regular.ttf",
+            "./assets/fonts/Vazirmatn-Medium.ttf",
+            "./assets/fonts/Vazirmatn-Bold.ttf"
+          ]
         }
       ],
       [
