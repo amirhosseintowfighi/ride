@@ -1,7 +1,7 @@
 import type { AdminReply, AdminReview, MyBusiness } from '@ride/shared';
 import { expect, request, test, type APIRequestContext } from '@playwright/test';
 import { API_URL } from '../../playwright.config';
-import { logIn, newPhone, ok, PNG, signIn, watch } from './helpers';
+import { asStaff, logIn, newPhone, ok, PNG, signIn, watch } from './helpers';
 
 const run = Date.now().toString(36);
 
@@ -77,7 +77,7 @@ test('an owner registers, adds a place, answers a review and changes the hours',
   const claimId = page.url().split('/').at(-1)!;
 
   // what staff do in their panel (tested there)
-  const boss = await signIn(process.env.E2E_BOSS_PHONE!);
+  const boss = await asStaff('BOSS');
   const approve = async (id: string) => {
     const { items } = await ok<{ items: { version: string; business: { id: string } }[] }>(
       await boss.get(`/admin/place-claims?id=${id}`),

@@ -1,7 +1,8 @@
 /** The map in the browser, for the admin and the public web: our own tiles, no font or tile server. */
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Protocol } from 'pmtiles';
+import { FetchSource, PMTiles, Protocol } from 'pmtiles';
+import { shared } from './tiles';
 
 export { maplibregl };
 export type Bounds = [number, number, number, number];
@@ -64,6 +65,8 @@ function layersOf(source: string): Layer[] {
   ];
 }
 
+const addressOf = (b: Basemap) => window.location.origin + b.url;
+
 export const mapStyle = (basemaps: Basemap[]): maplibregl.StyleSpecification => ({
   version: 8,
   sources: Object.fromEntries(
@@ -71,7 +74,7 @@ export const mapStyle = (basemaps: Basemap[]): maplibregl.StyleSpecification => 
       `base${i}`,
       {
         type: 'vector' as const,
-        url: `pmtiles://${window.location.origin}${b.url}`,
+        url: `pmtiles://${addressOf(b)}`,
         attribution: '© مشارکت‌کنندگان OpenStreetMap',
       },
     ]),
@@ -105,6 +108,10 @@ export function createMap(
   if (!protocol) {
     protocol = new Protocol();
     maplibregl.addProtocol('pmtiles', protocol.tile);
+  }
+  for (const b of basemaps) {
+    const url = addressOf(b);
+    if (!protocol.get(url)) protocol.add(new PMTiles(shared(new FetchSource(url))));
   }
   const map = new maplibregl.Map({
     container,

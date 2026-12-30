@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomInt } from 'node:crypto';
+import { newPhone, tokenOf } from './helpers';
 
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
 const api = (...args: string[]) =>
@@ -9,15 +9,15 @@ const api = (...args: string[]) =>
   });
 
 /** Fresh staff per run (random 0999… numbers), and no limits left over. */
-export default function globalSetup() {
+export default async function globalSetup() {
   api('dev:reset-rate-limits');
   for (const [key, role] of [
-    ['E2E_EDITOR_PHONE', 'editor'],
-    ['E2E_BOSS_PHONE', 'superadmin'],
-    ['E2E_BOSS_PHONE2', 'superadmin'],
+    ['EDITOR', 'editor'],
+    ['BOSS', 'superadmin'],
+    ['BOSS2', 'superadmin'],
   ] as const) {
-    const phone = `0999${String(randomInt(0, 1e7)).padStart(7, '0')}`;
+    const phone = newPhone();
     api('user:role', phone, role);
-    process.env[key] = phone;
+    process.env[`E2E_${key}_TOKEN`] = await tokenOf(phone);
   }
 }

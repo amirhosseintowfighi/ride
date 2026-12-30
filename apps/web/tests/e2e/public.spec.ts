@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { tehranDay, type AdsOverview, type Place } from '@ride/shared';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL, SITE_URL } from '../../playwright.config';
-import { ok, signIn, watch } from './helpers';
+import { ok, asStaff, watch } from './helpers';
 
 const today = tehranDay(Date.now());
 const word = `آزمون${String(Date.now()).replace(/\d/g, (d) => 'ابپتجچدرزس'[Number(d)]!)}`;
@@ -12,7 +12,7 @@ const id = { paid: '', free: '' };
 let trip = '';
 
 test.beforeAll(async () => {
-  staff = await signIn(process.env.E2E_EDITOR_PHONE!);
+  staff = await asStaff('EDITOR');
   // far from the seeded places, in the desert, so the map shows these two and nothing else
   const at = { lat: 33.5 + Math.random() / 10, lon: 55 + Math.random() / 10 };
   const place = async (name: string, dLat: number, over = {}) =>

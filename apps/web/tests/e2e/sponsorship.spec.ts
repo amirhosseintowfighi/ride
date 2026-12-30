@@ -1,7 +1,7 @@
 import type { AdminCampaign, MyBusiness } from '@ride/shared';
 import { expect, request, test, type APIRequestContext } from '@playwright/test';
 import { API_URL } from '../../playwright.config';
-import { logIn, newPhone, ok, signIn, watch } from './helpers';
+import { logIn, newPhone, ok, asStaff, watch } from './helpers';
 
 const run = Date.now().toString(36);
 const NAME = `کافه ${run}`;
@@ -11,7 +11,7 @@ const made = { place: '', package: '', campaign: '' };
 const pack = { name: PACKAGE, days: 7, priceToman: 450_000, active: true };
 
 test.beforeAll(async () => {
-  boss = await signIn(process.env.E2E_BOSS_PHONE2!);
+  boss = await asStaff('BOSS2');
   made.package = (
     await ok<{ id: string }>(await boss.post('/admin/sponsorship/packages', { data: pack }))
   ).id;
