@@ -27,10 +27,10 @@ frames() { # <name> <ui|map> <x1> <y1> <x2> <y2>
   local round line all=""
   for round in 1 2 3; do
     adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
-    adb shell dumpsys SurfaceFlinger --timestats -enable -clear >/dev/null
+    adb shell dumpsys SurfaceFlinger --timestats -clear -enable >/dev/null
     back_and_forth "${@:3}"
     if [[ $2 == ui ]]; then
-      adb shell dumpsys gfxinfo "$pkg" >"$out/frames-$1-$round.txt"
+      adb shell dumpsys gfxinfo "$pkg" framestats >"$out/frames-$1-$round.txt"
     else
       adb shell dumpsys SurfaceFlinger --timestats -dump >"$out/frames-$1-$round.txt"
     fi

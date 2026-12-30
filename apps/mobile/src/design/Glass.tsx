@@ -99,7 +99,8 @@ export function Glass({
             style={StyleSheet.absoluteFill}
             tint={day ? 'light' : 'dark'}
             // not pixels: chosen by eye to look like the CSS
-            intensity={g.blur * 2}
+            intensity={g.blur * 2.5}
+            blurReductionFactor={1}
             {...(Platform.OS === 'android' && target
               ? { blurTarget: target, blurMethod: 'dimezisBlurViewSdk31Plus' as const }
               : {})}
