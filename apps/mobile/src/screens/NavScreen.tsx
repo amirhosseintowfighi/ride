@@ -1,4 +1,4 @@
-import { Camera, GeoJSONSource, Layer, Map, UserLocation } from '@maplibre/maplibre-react-native';
+import { Camera, Map, UserLocation } from '@maplibre/maplibre-react-native';
 import { sentence } from '@ride/nav';
 import { formatTehranTime, t, type SavedTrip } from '@ride/shared';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -9,6 +9,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi, usePacks } from '../AppContext';
+import { RouteLine } from '../map/RouteLine';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
 import { createNavigator, type Navigator, type NavigatorState } from '../nav/navigator';
 import { TurnArrow } from '../nav/TurnArrow';
@@ -334,7 +335,7 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
   const [follow, setFollow] = useState(true);
   const [lon, lat] = geometry[0]!;
   const pack = activePack({ installed, activeRegion: null }, { lon, lat });
-  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null), [pack]);
+  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null, 'dark'), [pack]);
   const line = useMemo(
     () => ({
       type: 'Feature' as const,
@@ -358,20 +359,7 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
         ) : (
           <Camera key="start" initialViewState={{ center: [lon, lat], zoom: 15 }} />
         )}
-        <GeoJSONSource id="route" data={line} testID="nav-line">
-          <Layer
-            id="route-casing"
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#FFFFFF', 'line-width': 16 }}
-          />
-          <Layer
-            id="route-line"
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#1D4ED8', 'line-width': 10 }}
-          />
-        </GeoJSONSource>
+        <RouteLine data={line} theme="dark" riding testID="nav-line" />
         {located && <UserLocation heading />}
       </Map>
       {!follow && (

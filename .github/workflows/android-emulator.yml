@@ -125,7 +125,7 @@ jobs:
   check:
     needs: [build, data]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -172,6 +172,14 @@ jobs:
           df -h /
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick postgresql-client libxml2-utils
       - run: cp .env.example .env && pnpm --filter @ride/api generate && apps/mobile/scripts/emulator-data.sh restore gilan-data
+      # The same app with the JavaScript of main, for the frame times (emulator-design.sh)
+      - name: main beside this branch
+        if: startsWith(matrix.run, 'screens') && github.ref_name != 'main'
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add "$RUNNER_TEMP/main" FETCH_HEAD
+          cd "$RUNNER_TEMP/main" && pnpm install --frozen-lockfile
+          echo "BASELINE=$RUNNER_TEMP/main" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

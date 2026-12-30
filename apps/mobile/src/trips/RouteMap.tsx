@@ -1,8 +1,10 @@
-import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
+import { Camera, Map } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useStore } from 'zustand';
 import { usePacks } from '../AppContext';
+import { RouteLine } from '../map/RouteLine';
+import { useMapTheme } from '../map/theme';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
 import { activePack } from '../packs/store';
 import { colors, type } from '../theme';
@@ -15,7 +17,11 @@ export function RouteMap({ lines }: { lines: readonly [number, number][][] }) {
   useEffect(reload, [reload]);
   const first = lines[0]![0]!;
   const pack = activePack({ installed, activeRegion: null }, { lon: first[0], lat: first[1] });
-  const style = useMemo(() => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null), [pack]);
+  const theme = useMapTheme();
+  const style = useMemo(
+    () => mapStyle(pack ? `${pack.path}/tiles.pmtiles` : null, theme),
+    [pack, theme],
+  );
   const line = useMemo(
     () => ({
       type: 'Feature' as const,
@@ -40,20 +46,7 @@ export function RouteMap({ lines }: { lines: readonly [number, number][][] }) {
         <Camera
           initialViewState={{ bounds, padding: { top: 24, right: 24, bottom: 24, left: 24 } }}
         />
-        <GeoJSONSource id="route" data={line} testID="route-line">
-          <Layer
-            id="route-casing"
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#FFFFFF', 'line-width': 9 }}
-          />
-          <Layer
-            id="route-line"
-            type="line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#1D4ED8', 'line-width': 5 }}
-          />
-        </GeoJSONSource>
+        <RouteLine data={line} theme={theme} testID="route-line" />
       </Map>
       {pack && <Text style={styles.attribution}>{MAP_ATTRIBUTION}</Text>}
     </View>

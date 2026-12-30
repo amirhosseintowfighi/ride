@@ -1,7 +1,8 @@
 # The map, search and planning screens on the emulator, driven by taps, with the real API and the real Gilan rectangle
 # pack. Sourced by emulator-check.sh. adb can't type Persian, so search is opened with a link.
 map_area=540x640+0+300 # 540 px wide image: below the filter chips, above the bottom controls
-fuel='#15803D'
+night_names='#C7D0D8' # map.names of the dark map in packages/ui
+fuel='#B86A00' # a dot by day, map.dot in packages/ui
 
 open_url 'rekab://spike?auto=3'
 wait_for 240 checksum logged 'RIDE_CHECK checksum ' || fail "no checksum result"
@@ -76,14 +77,35 @@ sleep 8
 shot 6-map
 ink="$(label_ink 6-map "$map_area")"
 result map-labels "$([[ $ink -ge 300 ]] && echo ok || echo FAIL)" "$ink label pixels"
-on="$(colour_px 6-map "$map_area" "$fuel")"
+# all places share one colour now: hide the others, then only fuel stations are left to count
+chips="$(centre filter-fuel | cut -d' ' -f2)"
+for _ in 1 2 3; do
+  for c in $(dump | grep -oE 'resource-id="filter-[a-z_-]+"' | cut -d'"' -f2 | sort -u); do
+    [[ $c == filter-fuel || " ${hid:-} " == *" $c "* ]] && continue
+    adb shell input tap $(centre "$c") && hid+=" $c"
+  done
+  adb shell input swipe 200 "$chips" 900 "$chips" 400 # right to left: the rest lies on the left
+  sleep 1
+done
+for _ in 1 2 3; do adb shell input swipe 900 "$chips" 200 "$chips" 200; done
+sleep 3
+shot 7-fuel-only
+on="$(colour_px 7-fuel-only "$map_area" "$fuel")"
 tap filter-fuel
 sleep 3
 shot 7-fuel-off
 off="$(colour_px 7-fuel-off "$map_area" "$fuel")"
-result fuel-filter "$([[ $on -ge 60 && $off -lt $((on / 10)) ]] && echo ok || echo FAIL)" "fuel pixels: on=$on off=$off"
+result fuel-filter "$([[ $on -ge 60 && $off -lt $((on / 10)) ]] && echo ok || echo FAIL)" "fuel pixels: on=$on off=$off, hidden before:${hid:-}"
 
-open_url 'rekab://map?q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87' # ماسوله
+# the same map at night; the screens around it turn dark in D3
+open_url 'rekab://map?theme=dark'
+wait_for 60 'dark map' on_screen filter-fuel || fail "no dark map"
+sleep 8
+shot 6-map-dark
+ink="$(colour_px 6-map-dark "$map_area" "$night_names")"
+result map-labels-dark "$([[ $ink -ge 300 ]] && echo ok || echo FAIL)" "$ink label pixels"
+
+open_url 'rekab://map?theme=light&q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87' # ماسوله
 wait_for 60 'search results' on_screen 'hit-node/' || fail "«ماسوله» not found"
 hide_keyboard
 shot 8-search
@@ -100,6 +122,17 @@ sleep 2
 tap app-root # its middle is the middle of the map, where the chosen place is
 wait_for 30 'card from the map' on_screen place-card || fail "tapping the dot opened no card"
 result place-card ok "opened from search and by tapping the dot"
+
+# the same place at night: symbols and names
+open_url 'rekab://map?theme=dark&q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87'
+wait_for 60 'search results' on_screen 'hit-node/' || fail "no results on the dark map"
+hide_keyboard
+tap 'hit-[0-9a-f]{8}-[0-9a-f-]+'
+wait_for 30 'place card' on_screen place-card || fail "no place card on the dark map"
+sleep 5
+shot 9-place-dark
+ink="$(colour_px 9-place-dark "$map_area" "$night_names")"
+result place-labels-dark "$([[ $ink -ge 100 ]] && echo ok || echo FAIL)" "$ink label pixels at street level"
 
 # MapLibre keeps drawing when something fails (a font block, a layer), so ask its log. The app
 # was started again for the offline part; the log still holds the whole sign-in session too.

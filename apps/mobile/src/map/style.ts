@@ -1,4 +1,5 @@
 import type { StyleSpecification } from '@maplibre/maplibre-react-native';
+import { mapColours, type MapTheme } from '@ride/ui';
 
 /** Glyphs generated from Vazirmatn and bundled in the app (assets/map/README.md): no glyph server. */
 const GLYPHS = 'asset://map/glyphs/{fontstack}/{range}.pbf';
@@ -19,21 +20,25 @@ const roads = (id: string, kinds: string[], color: string, width: [number, numbe
   },
 });
 
-const BACKGROUND: LayerSpec = {
-  id: 'background',
-  type: 'background',
-  paint: { 'background-color': '#dfe9ee' },
-};
-
 /**
- * Daylight style over the Protomaps v4 schema. `pmtilesPath` is an absolute path on the device;
- * null = no pack downloaded, an empty map that can still show a route.
+ * Our colours (`@ride/ui`) over the Protomaps v4 schema. `pmtilesPath` is an absolute path on the
+ * device; null = no pack downloaded, an empty map that can still show a route.
  */
-export function mapStyle(pmtilesPath: string | null): StyleSpecification {
-  if (!pmtilesPath) return { version: 8, glyphs: GLYPHS, sources: {}, layers: [BACKGROUND] };
-  return {
-    version: 8,
+export function mapStyle(pmtilesPath: string | null, theme: MapTheme): StyleSpecification {
+  const m = mapColours[theme];
+  const base = {
+    version: 8 as const,
     glyphs: GLYPHS,
+    sprite: `asset://map/sprite-${theme}`,
+  };
+  const background: LayerSpec = {
+    id: 'background',
+    type: 'background',
+    paint: { 'background-color': m.bg },
+  };
+  if (!pmtilesPath) return { ...base, sources: {}, layers: [background] };
+  return {
+    ...base,
     sources: {
       basemap: {
         type: 'vector',
@@ -42,13 +47,13 @@ export function mapStyle(pmtilesPath: string | null): StyleSpecification {
       },
     },
     layers: [
-      BACKGROUND,
+      background,
       {
         id: 'earth',
         type: 'fill',
         source: 'basemap',
         'source-layer': 'earth',
-        paint: { 'fill-color': '#f6f3ec' },
+        paint: { 'fill-color': m.land },
       },
       {
         id: 'water',
@@ -56,17 +61,27 @@ export function mapStyle(pmtilesPath: string | null): StyleSpecification {
         source: 'basemap',
         'source-layer': 'water',
         filter: ['==', ['geometry-type'], 'Polygon'],
-        paint: { 'fill-color': '#a9cfe4' },
+        paint: { 'fill-color': m.water },
       },
-      roads('roads-minor', ['minor_road', 'other', 'path'], '#b8b0a2', [0.3, 5]),
-      roads('roads-major', ['major_road'], '#e09a3e', [0.8, 9]),
-      roads('roads-highway', ['highway'], '#b4432f', [1.2, 11]),
+      {
+        // the tiles have no coast line; the edges where a tile is cut lie outside of what it shows
+        id: 'shore',
+        type: 'line',
+        source: 'basemap',
+        'source-layer': 'water',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'line-color': m.shore, 'line-width': 1 },
+      },
+      roads('roads-minor', ['minor_road', 'other', 'path'], m.minor, [0.3, 5]),
+      ...(m.majorEdge ? [roads('roads-major-edge', ['major_road'], m.majorEdge, [1.8, 11])] : []),
+      roads('roads-major', ['major_road'], m.major, [0.8, 9]),
+      roads('roads-highway', ['highway'], m.motorway, [1.2, 11]),
       {
         id: 'boundaries',
         type: 'line',
         source: 'basemap',
         'source-layer': 'boundaries',
-        paint: { 'line-color': '#7a6f8f', 'line-width': 1, 'line-dasharray': [4, 2] },
+        paint: { 'line-color': m.border, 'line-width': 1, 'line-dasharray': [4, 2] },
       },
       {
         id: 'places',
@@ -80,7 +95,7 @@ export function mapStyle(pmtilesPath: string | null): StyleSpecification {
           'text-size': ['match', ['get', 'kind_detail'], 'city', 22, 'town', 18, 15],
           'symbol-sort-key': ['get', 'sort_key'],
         },
-        paint: { 'text-color': '#1c1917', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+        paint: { 'text-color': m.names, 'text-halo-color': m.halo, 'text-halo-width': 1.5 },
       },
     ],
   };

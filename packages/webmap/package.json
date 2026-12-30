@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ride/ui": "workspace:*",
     "maplibre-gl": "^6.23.1",
     "pmtiles": "^4.5.0"
   }
