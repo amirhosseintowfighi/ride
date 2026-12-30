@@ -1,5 +1,6 @@
 /** W4: packages, campaigns, payment, review by staff, caps and the numbers for owners. */
 import {
+  jalaliYearLater,
   addDays,
   DEFAULT_LIMITS,
   tehranDay,
@@ -465,6 +466,7 @@ describe('a payer who never comes back', () => {
 });
 
 describe('the owner stops early', () => {
+  const inAYear = jalaliYearLater(today);
   const own = (who: Headers, id: string, action: string) =>
     call('POST', `/business/campaigns/${id}/action`, who, { action });
 
@@ -502,7 +504,11 @@ describe('the owner stops early', () => {
     const [place, other] = [await newPlace(b), await newPlace(b)];
     const id = await running(me, place);
     await ok(await own(me, id, 'stop'));
-    expect(await one(me, id)).toMatchObject({ status: 'ended', creditDays: 6 }); // today is used
+    expect(await one(me, id)).toMatchObject({
+      status: 'ended',
+      creditDays: 6,
+      creditExpiresOn: inAYear,
+    }); // today is used
     expect(
       (await h.deps.prisma.sponsorshipPayment.findFirst({ where: { campaignId: id } }))!.refund,
     ).toBeNull();
@@ -526,7 +532,41 @@ describe('the owner stops early', () => {
     expect(refused(await again())).toEqual([409, 'no_credit']);
     // staff say no: the days are back, there is no money to give back
     await ok(await act(next, 'reject', 'متن درست نیست'));
-    expect((await one(me, id)).creditDays).toBe(6);
+    expect(await one(me, id)).toMatchObject({ creditDays: 6, creditExpiresOn: inAYear });
+  });
+
+  it('has twelve months for them, and no more by using and stopping again', async () => {
+    const { me, id: b } = await owner();
+    const place = await newPlace(b);
+    const id = await running(me, place);
+    await ok(await own(me, id, 'stop'));
+    const again = () =>
+      call('POST', `/business/campaigns/${id}/credit`, me, {
+        placeId: place,
+        label: 'دوباره',
+        startsOn: date(1),
+      });
+    const lastDay = (on: string) =>
+      h.deps.prisma.sponsorshipCampaign.update({
+        where: { id },
+        data: { creditExpiresOn: day(on) },
+      });
+    await lastDay(date(-1));
+    expect(await one(me, id)).toMatchObject({
+      creditDays: 0,
+      creditExpired: true,
+      creditExpiresOn: date(-1),
+    });
+    expect(refused(await again())).toEqual([409, 'credit_expired']);
+
+    await lastDay(today); // the last day still counts
+    const { id: next } = await ok<{ id: string }>(await again());
+    await ok(await own(me, next, 'stop'));
+    expect(await one(me, next)).toMatchObject({
+      creditDays: 6,
+      creditExpired: false,
+      creditExpiresOn: today,
+    });
   });
 
   it('before it started or was reviewed all days stay', async () => {

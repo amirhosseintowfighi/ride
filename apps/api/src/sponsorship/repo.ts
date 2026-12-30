@@ -1,5 +1,6 @@
 import {
   addDays,
+  jalaliYearLater,
   EMERGENCY_CATEGORIES,
   isSamplePayment,
   placementSchema,
@@ -95,6 +96,10 @@ type Row = Prisma.SponsorshipCampaignGetPayload<{ include: typeof include }>;
 export const statusOf = (c: { status: CampaignStatus; endsOn: Date }): CampaignStatus =>
   c.status === 'active' && isoDay(c.endsOn) < today() ? 'ended' : c.status;
 
+/** the last day to use them is over */
+export const creditExpired = (c: { creditExpiresOn: Date | null }) =>
+  c.creditExpiresOn !== null && isoDay(c.creditExpiresOn) < today();
+
 const base = (c: Row) => ({
   id: c.id,
   placeId: c.placeId,
@@ -115,7 +120,9 @@ const base = (c: Row) => ({
       }
     : null,
   pausedByOwner: c.pausedByOwner,
-  creditDays: c.creditDays,
+  creditDays: creditExpired(c) ? 0 : c.creditDays,
+  creditExpiresOn: c.creditExpiresOn && isoDay(c.creditExpiresOn),
+  creditExpired: c.creditDays > 0 && creditExpired(c),
   fromCredit: c.creditFrom !== null,
 });
 
@@ -343,6 +350,8 @@ export async function ownerAction(tx: Tx, c: Locked, action: OwnerAction) {
   }
   if (action === 'stop') {
     data.status = 'ended';
+    // days that were credited before keep their date, or using and stopping would renew them
+    data.creditExpiresOn = c.creditExpiresOn ?? asDate(jalaliYearLater(now));
     const startsOn = isoDay(c.startsOn);
     if (status === 'pending_review') data.creditDays = c.days;
     else {

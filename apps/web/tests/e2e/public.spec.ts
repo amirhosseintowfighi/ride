@@ -196,6 +196,19 @@ test('a trip shared from the phone opens here, and says that it is a demo', asyn
   expect((await page.goto('/t/nothing-here'))!.status()).toBe(404);
 });
 
+test('the terms are one tap away on every page, and say they are a draft', async ({ page }) => {
+  const paths = ['/', '/map', '/plan', '/routes', '/search?q=x', `/places/${id.free}`];
+  for (const path of [...paths, '/account/login', '/nothing-here']) {
+    await page.goto(path);
+    const link = page.getByRole('contentinfo').getByRole('link', { name: 'شرایط سپانسری' });
+    await expect(link, path).toHaveAttribute('href', '/terms');
+  }
+  await page.goto('/terms');
+  await expect(page.getByText('پیش‌نویس — در حال بازبینی حقوقی')).toBeVisible();
+  await expect(page.getByText('دوازده ماه')).toBeVisible();
+  await expect(page.getByText('خودکار تمدید نمی‌شود')).toBeVisible();
+});
+
 test('sitemap, robots, 404 and what the proxies refuse', async ({ request }) => {
   const map = await (await request.get('/sitemap.xml')).text();
   expect(map).toContain(`<loc>${SITE_URL}/routes/fuman-masuleh</loc>`);

@@ -113,7 +113,10 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Qu
             )}
             {c.pausedByOwner && <p>صاحبش متوقفش کرده و خودش می‌تواند ادامه بدهد.</p>}
             {c.creditDays > 0 && (
-              <p>صاحبش زودتر پایانش داده و {formatNumberFa(c.creditDays)} روز طلب دارد.</p>
+              <p>
+                صاحبش زودتر پایانش داده و {formatNumberFa(c.creditDays)} روز طلب دارد
+                {c.creditExpiresOn && `، تا ${formatJalaliDate(new Date(c.creditExpiresOn))}`}.
+              </p>
             )}
             {c.status === 'pending_review' && (
               <Decide

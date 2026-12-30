@@ -736,33 +736,35 @@ model SponsorshipPackage {
 /// The «سپانسری» mark on a place for some days. Bought by a business, or set by staff (no price).
 /// The money side outlives the business and the place, so both may become null.
 model SponsorshipCampaign {
-  id            String         @id @default(uuid()) @db.Uuid
-  placeId       String?        @db.Uuid
-  placeName     String
-  businessId    String?        @db.Uuid
-  packageId     String?        @db.Uuid
-  packageName   String?
-  placement     String         @default("results")
-  days          Int
-  priceToman    Int?
-  label         String
-  startsOn      DateTime       @db.Date
-  endsOn        DateTime       @db.Date
-  status        CampaignStatus @default(draft)
-  reason        String?
+  id              String         @id @default(uuid()) @db.Uuid
+  placeId         String?        @db.Uuid
+  placeName       String
+  businessId      String?        @db.Uuid
+  packageId       String?        @db.Uuid
+  packageName     String?
+  placement       String         @default("results")
+  days            Int
+  priceToman      Int?
+  label           String
+  startsOn        DateTime       @db.Date
+  endsOn          DateTime       @db.Date
+  status          CampaignStatus @default(draft)
+  reason          String?
   /// the days lost while paused are added when it goes on
-  pausedOn      DateTime?      @db.Date
-  pausedByOwner Boolean        @default(false)
+  pausedOn        DateTime?      @db.Date
+  pausedByOwner   Boolean        @default(false)
   /// days left when the owner stopped it, for one more campaign
-  creditDays    Int            @default(0)
+  creditDays      Int            @default(0)
+  /// the last day to use them; stays the same when they are used and stopped again
+  creditExpiresOn DateTime?      @db.Date
   /// the campaign whose days pay for this one
-  creditFrom    String?        @db.Uuid
+  creditFrom      String?        @db.Uuid
   /// Province.key, or "" outside the regions we know; for the cap per region
-  regionKey     String         @default("")
-  reviewedBy    String?        @db.Uuid
-  reviewedAt    DateTime?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  regionKey       String         @default("")
+  reviewedBy      String?        @db.Uuid
+  reviewedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   place    Place?                @relation(fields: [placeId], references: [id], onDelete: SetNull)
   business BusinessAccount?      @relation(fields: [businessId], references: [id], onDelete: SetNull)

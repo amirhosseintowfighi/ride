@@ -9,6 +9,12 @@ const day = z.iso.date();
 export const addDays = (isoDay: string, n: number) =>
   new Date(Date.parse(isoDay) + n * 86_400_000).toISOString().slice(0, 10);
 
+/**
+ * Becomes true after a lawyer has read /terms. Until then the page says it is a draft, and
+ * production takes no real payments.
+ */
+export const TERMS_REVIEWED: boolean = false;
+
 /** Where the mark is shown. One choice today: it always goes with the place. */
 export const PLACEMENTS_FA = { results: 'نقشه، جست‌وجو و صفحه‌ی مکان' } as const;
 export const placementSchema = z.enum(['results']);
@@ -98,8 +104,11 @@ const campaignBase = {
   reason: z.string().nullable(),
   /** by the owner, who can go on; otherwise staff have to */
   pausedByOwner: z.boolean(),
-  /** left from stopping early, for one more campaign */
+  /** left from stopping early, for one more campaign; 0 when their time is over */
   creditDays: z.number().int(),
+  /** the last day to use them. A campaign paid with such days keeps it */
+  creditExpiresOn: day.nullable(),
+  creditExpired: z.boolean(),
   /** paid with such days */
   fromCredit: z.boolean(),
   /** `sample`: no money moved. `refund`: null = none */

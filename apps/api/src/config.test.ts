@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from './config';
+import { loadConfig, productionViolations } from './config';
 import { TEST_ENV } from './test/helpers';
 
 const realProviders = {
@@ -19,10 +19,20 @@ const realProviders = {
 };
 
 describe('production boot guard (D-022)', () => {
-  it('accepts a fully real production config', () => {
-    expect(() =>
-      loadConfig({ ...TEST_ENV, NODE_ENV: 'production', ...realProviders }),
-    ).not.toThrow();
+  /** what production would refuse */
+  const refused = (env: NodeJS.ProcessEnv) =>
+    productionViolations(loadConfig({ ...TEST_ENV, ...realProviders, ...env })).map(
+      (v) => `${v.path.join()}: ${v.message}`,
+    );
+  const neshan = ['GEOCODING_PROVIDER', 'ROUTING_PROVIDER'].map(
+    (key) => `${key}: neshan has not been tested live yet (docs/manual-tests/M3b.md)`,
+  );
+
+  it('of a fully real config only refuses Neshan, until it was tried live', () => {
+    expect(refused({})).toEqual(neshan);
+    expect(() => loadConfig({ ...TEST_ENV, NODE_ENV: 'production', ...realProviders })).toThrow(
+      /GEOCODING_PROVIDER: neshan[^]*ROUTING_PROVIDER: neshan/,
+    );
   });
 
   it.each([
@@ -64,7 +74,7 @@ describe('production boot guard (D-022)', () => {
           ...realProviders,
           PAYMENT_PROVIDER: 'zarinpal',
         }),
-      ).toThrow(/PAYMENT_PROVIDER: zarinpal has not been tested/);
+      ).toThrow(/PAYMENT_PROVIDER: zarinpal has not been tested[^]*PAYMENT_PROVIDER: .*lawyer/);
   });
 
   it('refuses the development secrets from .env.example in production', () => {
@@ -89,7 +99,7 @@ describe('production boot guard (D-022)', () => {
     expect(() => loadConfig({ ...web, WEB_API_KEY: `dev_only_${'x'.repeat(32)}` })).toThrow(
       /WEB_API_KEY/,
     );
-    expect(() => loadConfig({ ...web, WEB_API_KEY: 'r'.repeat(40) })).not.toThrow();
+    expect(refused({ WEB_URL: web.WEB_URL, WEB_API_KEY: 'r'.repeat(40) })).toEqual(neshan);
   });
 
   it('requires secrets of at least 32 chars and distinct', () => {

@@ -63,7 +63,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <footer className="border-t border-edge bg-verge text-sm text-dust">
           <div className="mx-auto max-w-5xl space-y-1 px-4 py-6">
             <p>
-              رکاب رایگان است. هزینه‌اش از تبلیغ و مکان‌های سپانسری می‌آید که همیشه برچسب دارند.
+              رکاب رایگان است. هزینه‌اش از تبلیغ و مکان‌های سپانسری می‌آید که همیشه برچسب دارند.{' '}
+              {/* not on a line of its own: that would make the map smaller on every phone */}
+              <Link className="underline" href="/terms">
+                شرایط سپانسری
+              </Link>
             </p>
             <p>
               تعمیرگاه، اقامتگاه یا رستوران داری؟{' '}

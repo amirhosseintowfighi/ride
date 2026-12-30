@@ -1,4 +1,4 @@
-import { formatNumberFa, tehranDay } from '@ride/shared';
+import { formatJalaliDate, formatNumberFa, tehranDay } from '@ride/shared';
 import { redirect } from 'next/navigation';
 import { Page } from '@/components/ui';
 import { DraftForm } from '../../forms';
@@ -15,6 +15,8 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
     <Page title={`نشان با ${formatNumberFa(from.creditDays)} روز مانده`}>
       <p>
         پرداختی ندارد. همه‌ی روزهای مانده یک‌جا استفاده می‌شود و کمپین تازه دوباره بررسی می‌شود.
+        {from.creditExpiresOn &&
+          ` تا ${formatJalaliDate(new Date(from.creditExpiresOn))} وقت داری که بفرستی‌اش.`}
       </p>
       <DraftForm
         places={business.places}

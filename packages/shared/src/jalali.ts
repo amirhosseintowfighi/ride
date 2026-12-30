@@ -100,3 +100,11 @@ export function parseJalaliDay(text: string): string | null {
 /** «2026-12-26» → «۱۴۰۵/۱۰/۰۵» */
 export const jalaliDayNumeric = (isoDay: string): string =>
   formatJalaliNumeric(new Date(`${isoDay}T08:00:00Z`));
+
+/** The same day in the next Jalali year, twelve months on. 30 Esfand becomes the 29th. */
+export function jalaliYearLater(isoDay: string): string {
+  const [y, m, d] = isoDay.split('-').map(Number) as [number, number, number];
+  const { jy, jm, jd } = toJalaali(y, m, d);
+  const { gy, gm, gd } = toGregorian(jy + 1, jm, isValidJalaaliDate(jy + 1, jm, jd) ? jd : jd - 1);
+  return `${gy}-${pad2(gm)}-${pad2(gd)}`;
+}
