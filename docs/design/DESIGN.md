@@ -1,0 +1,225 @@
+# Design of Rekab
+
+**Status: draft, waiting for the owner's approval. Nothing of it is built.**
+
+Visual only: behaviour, API, data, the meaning of texts and the intent of every test stay as they are.
+
+Three pillars: minimalism, vector art, glass where something floats. Dark first ("night ride"), a light "daylight" theme, and a high-contrast riding mode. One accent: saffron amber. Nothing competes with the map.
+
+Never: gradients in purple or blue, glass on glass, glass under long text or tables, heavy shadows, emoji or characters as icons, stock photos, two icon sets, striped dense tables, a second accent hue.
+
+## 1. Tokens
+
+One source, a new package `packages/ui` (`tokens.ts`). Mobile reads it directly. The web and admin get CSS variables from it, and a test fails if the two differ. A second test computes every contrast in this document.
+
+### Colour
+
+"New" = not in the brief. Contrast is measured on `bg` / `surface`.
+
+| Token | Dark | Contrast | Light | Contrast | Use |
+| --- | --- | --- | --- | --- | --- |
+| `bg` | `#0B0E11` | | `#F5F2EC` | | page |
+| `surface` | `#12171C` | | `#FFFFFF` | | cards, sheets, forms, tables |
+| `ink` | `#F2F5F7` | 17.7 / 16.5 | `#12171C` | 16.1 / 18.0 | text |
+| `muted` | `#8A94A0` | 6.3 / 5.9 | `#5B6470` | 5.4 / 6.0 | secondary text, on solid only |
+| `line` | white 10% | | `#0B0E11` 8% | | dividers, never the only edge of a control |
+| `control-line` (new) | white 40% | 3.8 | `#0B0E11` 50% | 3.6 | edge of inputs and outlined buttons (3:1 needed) |
+| `accent` | `#FFB020` | 10.6 / 9.9 | `#B86A00` | **3.7 / 4.1** | fills, icons, lines, selected state |
+| `accent-text` (new) | `#FFB020` | 10.6 / 9.9 | `#965500` | 5.2 / 5.8 | links and accent text |
+| `accent-ink` | `#0B0E11` | 10.6 on accent | `#0B0E11` | 4.7 on accent | text on an accent fill |
+| `success` | `#3DD68C` | 10.3 / 9.6 | `#0B7A45` (new) | 4.8 / 5.4 | |
+| `warning` | `#FFB020` | 10.6 / 9.9 | `#8A5000` (new) | 5.8 / 6.5 | always with an icon and a word |
+| `danger` | `#FF5C5C` | 6.4 / 6.0 | `#C42B2B` (new) | 5.0 / 5.6 | |
+| `info` | `#58B8FF` | 9.0 / 8.3 | `#0B6BB0` (new) | 5.0 / 5.6 | status only, never decoration |
+| on `danger` | `#0B0E11` | 6.4 | `#FFFFFF` | 5.6 | white on `#FF5C5C` is only 3.0 |
+
+**Why the new values:** the brief gives one set of status colours. On the light theme they reach 1.6 to 3.0 as text, and the light accent 3.7. Its own rule asks for 4.5. The brief's values stay for the dark theme and for fills.
+
+Warning and accent are the same colour in the dark theme. So a warning always has the triangle icon and a word, and is never a plain amber button.
+
+### Riding mode (navigation, recording, SOS, crash)
+
+Always dark, in both themes: `#0B0E11`, `#F2F5F7`, accent, danger. No `muted` text: it falls to 4.2 on the HUD over something white. Secondary text is `#C7D0D8`. Off-route and SOS panels are solid.
+
+### Glass
+
+| | `glass-dark` | `glass-light` | `glass-hud` |
+| --- | --- | --- | --- |
+| Fill | `rgba(22,27,32,.55)` | `rgba(255,255,255,.62)` | `rgba(11,14,17,.85)` |
+| Blur | 24 px, saturate 140% | 20 px | 14 px |
+| Border | white 12% | `#0B0E11` 8% | white 16% |
+| Top highlight | white 8% | none | none |
+| Radius | 24 | 24 | 24 |
+| Fallback fill | .92 | .92 | .92 |
+
+Measured on the colour that results, worst case, without counting on the blur:
+
+| Behind the glass | dark: ink | dark: muted | light: ink | light: muted |
+| --- | --- | --- | --- | --- |
+| our own map (land, water) | 16.0 | 5.7 | 15.8 | 5.2 |
+| the amber route line | 5.4 | **1.9** | | |
+| mid-grey photo | 8.4 | **3.0** | 11.6 | **3.9** |
+| white photo (dark) / black photo (light) | **3.5** | **1.3** | 6.7 | **2.2** |
+
+Rules that follow:
+
+1. Text on glass is `ink`. `muted` and accent text only on solid or on the .92 fallback.
+2. Over a photo there is a scrim between photo and glass (`bg`, 60%, no gradient colours). With it the exact recipe holds: 9.5 dark, 12.3 light.
+3. A selected chip is solid accent with `accent-ink`, not tinted glass.
+4. One layer. A sheet inside a modal is solid. A sheet with more than about three lines is solid with a glass head.
+5. Fallback when there is no `backdrop-filter`, with `prefers-reduced-transparency`, `forced-colors`, on Android below 12, and when the phone asks for less transparency.
+
+**On phones the recipe can't be exact.** `expo-blur` takes an intensity from 1 to 100 and a tint, not pixels and saturation. We set the fill, border and highlight ourselves and match the blur by eye. On Android it blurs only a view that is wrapped as its target, and really only from Android 12. See question 2 about the map.
+
+### Type
+
+Vazirmatn everywhere. Web and admin use the variable file they already have. React Native doesn't handle variable fonts reliably on Android, so the app gets static cuts of the same family: Regular, Medium, Bold.
+
+| Style | Size/line | Weight | |
+| --- | --- | --- | --- |
+| `display` | 32/40 | 700 | one per screen |
+| `h1` | 24/32 | 700 | |
+| `h2` | 20/28 | 700 | |
+| `body` | 15/26 | 400 | |
+| `caption` | 13/20 | 500 | the smallest text there is |
+| `ride-huge` (new) | 56/64 | 700 | speed, distance to the turn |
+| `ride-title` (new) | 28/40 | 700 | what to do |
+| `ride-body` (new) | 20/32 | 500 | everything else while riding |
+
+Today the app writes body text at 18. 15 is fine standing still, not on a motorcycle, so riding screens have their own sizes. Text grows with the phone's setting everywhere; riding sizes at most by 1.3.
+
+Persian digits, line length at most 72ch, no letter-spacing (it breaks joined letters).
+
+### Space, shape, motion
+
+| | |
+| --- | --- |
+| Space | 4, 8, 12, 16, 24, 32, 48, 64 |
+| Radius | 12 controls, 20 cards, 24 glass, 28 sheets and pills |
+| Elevation | one: `0 8px 24px rgba(11,14,17,.12)`; dark: a `line` border instead; solid cards only |
+| Touch | 64 dp in the app, primary 80 dp while riding; 48 px on the web; 40 px in the admin on a desktop |
+| Focus | 3 px `accent-text`, 2 px away |
+| Motion | 180 ms (press, chip), 240 ms (sheet), ease-out; none with reduced motion, none in the HUD |
+
+## 2. Vector art
+
+- **Contour motif:** topographic lines at 4 to 6% behind auth, empty states, the landing page and the business forms. Drawn from a formula once and stored as SVG. It is decoration and stands for no real place. Not behind tables, long text or the HUD.
+- **Illustrations (12):** line drawings, `ink` and `accent`, 1.5 to 2 px, round caps, 320 × 240.
+  - Scenes: planning a route, riding, a fuel stop with a companion.
+  - Empty: trips, rides, routes, reviews, hazards, offline map.
+  - Errors: no connection, something broke.
+  - Success: arrived.
+- **Route strip:** the real line of the route over its real heights. Without heights only the line; a height profile is never invented. Real approved photos come first.
+- **Icons:** one set, 24 grid, 1.5 px, round. It replaces today's characters `★ × + −` and the text-only buttons get an icon beside the word, never instead of it. Direction icons are not mirrored; back and next are.
+- **Source:** path data in `packages/ui/art`, drawn by `react-native-svg` in the app and inline on the web. The `.svg` files in `docs/design/svg` are generated from it.
+- **Raster exception:** the native map can only take bitmaps for its symbols. They are generated from our SVGs at build time, like the launcher icon and the splash.
+
+## 3. Map
+
+One definition of colours in `packages/ui`, used by both styles. Source, layer names and filters stay.
+
+| | Dark | Light |
+| --- | --- | --- |
+| Land | `#0F1418` | `#EFE8DA` |
+| Water | `#0B1B22` | `#C9D9DC` |
+| Shoreline (new layer, same source) | `#2B4A57` | `#9DB4B9` |
+| Minor / major / motorway | `#2A3138` / `#4A555F` / `#5F6B76` | `#DDD3C0` / `#FFFFFF` with casing / `#B9AC94` |
+| Border | `#5F6B76`, dashed | `#8C8371`, dashed |
+| Town names | `#C7D0D8`, halo land | `#12171C`, halo land |
+| Route, 5 px | `#FFB020`, casing `#0B0E11` 9 px | `#B86A00`, casing `#12171C` 9 px |
+| Other places | ink disc, accent symbol | ink disc, accent symbol |
+
+- Dark land and water differ by only 1.05:1, so the Caspian would vanish. The shoreline makes it visible.
+- **Places lose their colours** (today fuel is green, hospitals red, the rest blue). In duotone the symbol must carry the meaning: pump, cross, wrench, bed and so on, visible from zoom 11; below that dots. Hospital keeps `danger`: it is safety, not decoration.
+- "Verified" is today's amber ring. It becomes a small tick on the disc, so it can't be mistaken for "selected".
+- «سپانسری» keeps its solid label at every zoom, unchanged.
+- "Dark terrain" means the land colour. We have no hillshade data and don't pretend to.
+
+**Checks:** the label check counts near-black pixels, which exist only on a light map. It stays as it is for light, and gets a twin for dark that counts pixels near `#C7D0D8`. The fuel filter check counts green pixels; it will count those of the new symbol. Thresholds stay, both must fail when labels are switched off, and we show that once.
+
+## 4. Screens
+
+Every `testID`, label and order of actions stays. **S** = solid, **G** = glass.
+
+### App (D3)
+
+| Screen | Plan |
+| --- | --- |
+| Sign in, code | contour motif, scene "planning"; **G** card with one field; accent button. Persian error text under the field, solid |
+| Safety notice | scene "riding", **S** text (it is long) |
+| Home | see question 1. All twelve actions stay: record as the large accent action, SOS always visible in `danger`, the rest as rows with icons in groups |
+| Map | full screen; **G** search pill and category chips, chosen ones accent; **S** accent button for my position, hazard beside it; place in a sheet with **G** head and **S** body |
+| Place search | **S** list, icon per kind, sponsor label as today |
+| Routes, route | rows with route strip; route: strip or photo as hero, **G** stat chips on the scrim, then **S** sections |
+| Reviews | **S**, SVG stars, empty state |
+| Planner, trip | **S** sheet, inputs in one **G** card over the map; height chart in accent |
+| Navigation | riding mode. Solid head with a 120 dp arrow, distance, road; HUD chips for remaining, mute, hazard, end. No ads, no decoration, no motion |
+| Recording | riding mode, speed in `ride-huge`, large stop |
+| Saved ride, rides, share card | **S** cards, the ride's real line; share card in the dark theme always |
+| Fuel, garage, bike form, profile, packs, battery, delete account | **S** cards and forms, steppers with icons, empty states |
+| Hazard | riding mode, six large tiles with today's hazard drawings in the new stroke |
+| SOS, crash | full **S** panel in `danger`, largest targets, no map or glass behind |
+| Device checks (`/spike`) | tokens only, plus the gallery for development builds |
+| Launcher icon, splash | still Expo's default; new from the contour motif, if you agree (question 5) |
+
+### Public web (D4)
+
+| Page | Plan |
+| --- | --- |
+| Frame | slim **G** bar on `/` and `/map`, **S** elsewhere; footer as it is, terms link included, no taller |
+| `/` | today's headline, scene, **G** search, preview of the map drawn from the real lines of our routes (SVG, not a second live map: that would cost about a megabyte), routes with strips |
+| `/map` | full height; **G** search, filters and place panel; the same map colours |
+| `/search`, `/routes` | **S** list with strips and icons |
+| `/places/…`, `/routes/…` | editorial column, 72ch, photo or strip, **G** action bar at the bottom on phones |
+| `/plan`, `/t/…` | map plus **S** panel |
+| `/account`, `/terms`, errors | **S** card, contour motif, drawings for 404 and errors |
+| Link previews (`/og`) | dark theme, route strip |
+
+`sign` green and road-sign look of W1 go away completely.
+
+### Business panel (D4)
+
+As the web. **G** frame around **S** form on the contour motif; campaigns as cards with status chip; numbers and charts **S**. Pay page: **S** only.
+
+### Admin (D5)
+
+Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** bar. Tables: no stripes, 48 px rows, `line` between rows, numbers aligned, header sticks. Status chips: tint plus icon plus word. Charts: accent for the series that matters, neutrals for the others. Same links, same order, same labels.
+
+### Same everywhere
+
+«سپانسری» and «تبلیغ» look alike on all surfaces: solid, bordered, `ink` text, never accent, never glass. Mock data keeps its label «نمایشی».
+
+## 5. How it is checked
+
+- Tokens: contrast test for every pair in this document, glass included, over the worst background.
+- Existing: API, mobile, Playwright, emulator, all green in every milestone. A changed selector is listed in the pull request with the reason.
+- New: Playwright photographs of each page in both themes; axe-like contrast check by our own script, no new dependency; reduced motion and reduced transparency.
+- Emulator: photographs in both themes, right-to-left and overlap checks as today.
+- **Frame time:** baseline from `main` first, then after D2 and D3, in the same run on the same machine: frames of the interface (`dumpsys gfxinfo`) and of the map (its own render events, because Android doesn't count them). Allowed: the 90th percentile at most 10% worse. The emulator draws in software, so this shows a regression but not how smooth a phone is. That goes into the phone checklist.
+- Evidence: small JPEGs in `docs/evidence/design/`.
+
+## 6. Milestones
+
+| | Contents | Done when |
+| --- | --- | --- |
+| D1 | `packages/ui`: tokens, glass, type, icons, 12 drawings, gallery (admin and app, development only), frame-time baseline | nothing changes for users yet |
+| D2 | map colours light and dark, symbols, both label checks | labels proven on the emulator in both themes |
+| D3 | app | emulator photographs, frame time |
+| D4 | web, business panel | Playwright, photographs |
+| D5 | admin, contrast audit, speed | everything measured again |
+
+D2 changes the map while the screens around it are still old, for as long as D3 and D4 take. That is fine on `main` as long as nothing is released in between.
+
+## 7. Questions
+
+Each has a recommendation; "yes to all" is enough.
+
+1. **Home and map in the app.** Today home is a list of twelve actions and the map is its own screen. The brief shows one full-screen map with a sheet. Merging them would change behaviour, and without a downloaded pack home would be an empty map. *Recommended:* two screens stay. Home gets the new look, the map gets the full-screen layout. The "2–3 POI cards" would be new content (which places, in what order?), so the sheet shows only the chosen place, as today.
+2. **Glass over the live map on Android.** The brief asks for glass there and also forbids blur beyond the HUD. In addition, Android can't blur the map in its fast drawing mode; the slower mode would cost frames exactly where riders look. *Recommended:* over the live map, no blur on Android, but the glass look with the .92 fill. Real blur over photos and drawings, on iOS, and on the web.
+3. **Which theme at first start?** *Recommended:* follow the phone or browser, dark if it has no preference. No new switch, because that would be a new setting. Riding screens are always dark. If you want every new visitor to see dark regardless, say so.
+4. **Colours changed for contrast:** `accent-text` and the four light status colours in section 1. *Recommended:* accept.
+5. **Launcher icon and splash** are still Expo's default pictures. *Recommended:* a simple new one in D3; the name «رکاب» is a placeholder anyway.
+6. **Icons.** *Recommended:* take the paths of about 40 icons from Lucide (ISC licence, 24 grid), copy them into the package at 1.5 px, list it in THIRD_PARTY_NOTICES, and draw the motorcycle-specific ones ourselves in the same style. No new dependency. The alternative is drawing all of them, which takes longer and looks less even.
+7. **Places on the map in duotone,** with the hospital kept red. *Recommended:* yes.
+
+**Assumptions, unless you object:** the three "onboarding scenes" go on the sign-in, code and safety screens, since the app has no onboarding slides. "Convoy" is only a drawing; there is no such feature. The app has no separate place page, so "place detail" is the sheet on the map plus the reviews screen; the packs hold no photos, so it has an icon header.
