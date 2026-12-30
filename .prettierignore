@@ -7,3 +7,5 @@ apps/mobile/ios
 **/storage
 docs/**/*.md
 *.md
+packages/ui/theme.css
+docs/design/svg/

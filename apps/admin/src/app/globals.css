@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* only the gallery uses it until D5 */
+@import '@ride/ui/theme.css';
 
 @theme {
   --font-sans: var(--font-vazirmatn), system-ui, sans-serif;

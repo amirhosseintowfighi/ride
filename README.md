@@ -104,6 +104,7 @@ packages/geo    distance/bearing/geometry helpers (pure TS, used by mobile and A
 packages/models fuel, difficulty, speed and weather models (pure TS, used by mobile and API)
 packages/bff    sessions and SMS sign-in of the two Next.js apps
 packages/webmap MapLibre GL JS on our own tiles, for the admin and the web
+packages/ui     the design: tokens, icons, drawings, theme.css (docs/design/DESIGN.md)
 infra/          docker-compose: PostGIS 16 + Redis 7 + versitygw (S3-compatible, D-032)
 data/           OSM import (osm2pgsql) and offline pack pipeline (optional, see data/README.md)
 docs/           plan, decisions, env reference, manual device checklists

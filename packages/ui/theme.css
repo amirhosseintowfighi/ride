@@ -1,0 +1,261 @@
+/* Generated from src/tokens.ts by "vitest run -u". Don't edit. */
+:root {
+  --ui-bg: #0B0E11;
+  --ui-surface: #12171C;
+  --ui-ink: #F2F5F7;
+  --ui-muted: #8A94A0;
+  --ui-line: rgba(255,255,255,0.10);
+  --ui-control-line: rgba(255,255,255,0.40);
+  --ui-accent: #FFB020;
+  --ui-accent-text: #FFB020;
+  --ui-accent-ink: #0B0E11;
+  --ui-success: #3DD68C;
+  --ui-warning: #FFB020;
+  --ui-danger: #FF5C5C;
+  --ui-danger-ink: #0B0E11;
+  --ui-info: #58B8FF;
+  --ui-glass-fill: rgba(22,27,32,0.55);
+  --ui-glass-solid: rgba(22,27,32,0.92);
+  --ui-glass-blur: blur(24px) saturate(140%);
+  --ui-glass-border: rgba(255,255,255,0.12);
+  --ui-glass-top: inset 0 1px 0 rgba(255,255,255,0.08);
+  --ui-map-fill: rgba(11,14,17,0.85);
+  --ui-map-solid: rgba(11,14,17,0.92);
+  --ui-map-blur: blur(14px) saturate(100%);
+  --ui-map-border: rgba(255,255,255,0.16);
+  --ui-map-top: none;
+  --ui-scrim: rgba(11,14,17,0.60);
+  --ui-elevation: 0 0 0 1px rgba(255,255,255,0.10);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --ui-bg: #F5F2EC;
+    --ui-surface: #FFFFFF;
+    --ui-ink: #12171C;
+    --ui-muted: #5B6470;
+    --ui-line: rgba(11,14,17,0.08);
+    --ui-control-line: rgba(11,14,17,0.50);
+    --ui-accent: #B86A00;
+    --ui-accent-text: #965500;
+    --ui-accent-ink: #0B0E11;
+    --ui-success: #0B7A45;
+    --ui-warning: #8A5000;
+    --ui-danger: #C42B2B;
+    --ui-danger-ink: #FFFFFF;
+    --ui-info: #0B6BB0;
+    --ui-glass-fill: rgba(255,255,255,0.62);
+    --ui-glass-solid: rgba(255,255,255,0.92);
+    --ui-glass-blur: blur(20px) saturate(100%);
+    --ui-glass-border: rgba(11,14,17,0.08);
+    --ui-glass-top: none;
+    --ui-map-fill: rgba(255,255,255,0.85);
+    --ui-map-solid: rgba(255,255,255,0.92);
+    --ui-map-blur: blur(14px) saturate(100%);
+    --ui-map-border: rgba(11,14,17,0.16);
+    --ui-map-top: none;
+    --ui-scrim: rgba(245,242,236,0.60);
+    --ui-elevation: 0 8px 24px rgba(11,14,17,0.12);
+  }
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --ui-bg: #F5F2EC;
+  --ui-surface: #FFFFFF;
+  --ui-ink: #12171C;
+  --ui-muted: #5B6470;
+  --ui-line: rgba(11,14,17,0.08);
+  --ui-control-line: rgba(11,14,17,0.50);
+  --ui-accent: #B86A00;
+  --ui-accent-text: #965500;
+  --ui-accent-ink: #0B0E11;
+  --ui-success: #0B7A45;
+  --ui-warning: #8A5000;
+  --ui-danger: #C42B2B;
+  --ui-danger-ink: #FFFFFF;
+  --ui-info: #0B6BB0;
+  --ui-glass-fill: rgba(255,255,255,0.62);
+  --ui-glass-solid: rgba(255,255,255,0.92);
+  --ui-glass-blur: blur(20px) saturate(100%);
+  --ui-glass-border: rgba(11,14,17,0.08);
+  --ui-glass-top: none;
+  --ui-map-fill: rgba(255,255,255,0.85);
+  --ui-map-solid: rgba(255,255,255,0.92);
+  --ui-map-blur: blur(14px) saturate(100%);
+  --ui-map-border: rgba(11,14,17,0.16);
+  --ui-map-top: none;
+  --ui-scrim: rgba(245,242,236,0.60);
+  --ui-elevation: 0 8px 24px rgba(11,14,17,0.12);
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ui-bg: #0B0E11;
+  --ui-surface: #12171C;
+  --ui-ink: #F2F5F7;
+  --ui-muted: #8A94A0;
+  --ui-line: rgba(255,255,255,0.10);
+  --ui-control-line: rgba(255,255,255,0.40);
+  --ui-accent: #FFB020;
+  --ui-accent-text: #FFB020;
+  --ui-accent-ink: #0B0E11;
+  --ui-success: #3DD68C;
+  --ui-warning: #FFB020;
+  --ui-danger: #FF5C5C;
+  --ui-danger-ink: #0B0E11;
+  --ui-info: #58B8FF;
+  --ui-glass-fill: rgba(22,27,32,0.55);
+  --ui-glass-solid: rgba(22,27,32,0.92);
+  --ui-glass-blur: blur(24px) saturate(140%);
+  --ui-glass-border: rgba(255,255,255,0.12);
+  --ui-glass-top: inset 0 1px 0 rgba(255,255,255,0.08);
+  --ui-map-fill: rgba(11,14,17,0.85);
+  --ui-map-solid: rgba(11,14,17,0.92);
+  --ui-map-blur: blur(14px) saturate(100%);
+  --ui-map-border: rgba(255,255,255,0.16);
+  --ui-map-top: none;
+  --ui-scrim: rgba(11,14,17,0.60);
+  --ui-elevation: 0 0 0 1px rgba(255,255,255,0.10);
+}
+[data-theme='ride'] {
+  color-scheme: dark;
+  --ui-bg: #0B0E11;
+  --ui-surface: #12171C;
+  --ui-ink: #F2F5F7;
+  --ui-muted: #8A94A0;
+  --ui-line: rgba(255,255,255,0.10);
+  --ui-control-line: rgba(255,255,255,0.40);
+  --ui-accent: #FFB020;
+  --ui-accent-text: #FFB020;
+  --ui-accent-ink: #0B0E11;
+  --ui-success: #3DD68C;
+  --ui-warning: #FFB020;
+  --ui-danger: #FF5C5C;
+  --ui-danger-ink: #0B0E11;
+  --ui-info: #58B8FF;
+  --ui-glass-fill: rgba(22,27,32,0.55);
+  --ui-glass-solid: rgba(22,27,32,0.92);
+  --ui-glass-blur: blur(24px) saturate(140%);
+  --ui-glass-border: rgba(255,255,255,0.12);
+  --ui-glass-top: inset 0 1px 0 rgba(255,255,255,0.08);
+  --ui-map-fill: rgba(11,14,17,0.85);
+  --ui-map-solid: rgba(11,14,17,0.92);
+  --ui-map-blur: blur(14px) saturate(100%);
+  --ui-map-border: rgba(255,255,255,0.16);
+  --ui-map-top: none;
+  --ui-scrim: rgba(11,14,17,0.60);
+  --ui-elevation: 0 0 0 1px rgba(255,255,255,0.10);
+  --ui-bg: #0B0E11;
+  --ui-surface: #12171C;
+  --ui-ink: #F2F5F7;
+  --ui-muted: #C7D0D8;
+  --ui-line: rgba(255,255,255,0.10);
+  --ui-control-line: rgba(255,255,255,0.40);
+  --ui-accent: #FFB020;
+  --ui-accent-text: #FFB020;
+  --ui-accent-ink: #0B0E11;
+  --ui-success: #3DD68C;
+  --ui-warning: #FFB020;
+  --ui-danger: #FF5C5C;
+  --ui-danger-ink: #0B0E11;
+  --ui-info: #58B8FF;
+}
+
+@theme inline {
+  --color-bg: var(--ui-bg);
+  --color-surface: var(--ui-surface);
+  --color-ink: var(--ui-ink);
+  --color-muted: var(--ui-muted);
+  --color-line: var(--ui-line);
+  --color-control-line: var(--ui-control-line);
+  --color-accent: var(--ui-accent);
+  --color-accent-text: var(--ui-accent-text);
+  --color-accent-ink: var(--ui-accent-ink);
+  --color-success: var(--ui-success);
+  --color-warning: var(--ui-warning);
+  --color-danger: var(--ui-danger);
+  --color-danger-ink: var(--ui-danger-ink);
+  --color-info: var(--ui-info);
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--font-weight: 700;
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 2rem;
+  --text-h1--font-weight: 700;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--font-weight: 700;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.625rem;
+  --text-body--font-weight: 400;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-caption--font-weight: 500;
+  --text-ride-huge: 3.5rem;
+  --text-ride-huge--line-height: 4rem;
+  --text-ride-huge--font-weight: 700;
+  --text-ride-title: 1.75rem;
+  --text-ride-title--line-height: 2.5rem;
+  --text-ride-title--font-weight: 700;
+  --text-ride-body: 1.25rem;
+  --text-ride-body--line-height: 2rem;
+  --text-ride-body--font-weight: 500;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-glass: 24px;
+  --radius-sheet: 28px;
+  --shadow-card: var(--ui-elevation);
+  --ease-ui: ease-out;
+}
+
+@utility glass {
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 24px;
+  background-color: var(--ui-glass-solid);
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background-color: var(--ui-glass-fill);
+    -webkit-backdrop-filter: var(--ui-glass-blur);
+    backdrop-filter: var(--ui-glass-blur);
+    box-shadow: var(--ui-glass-top);
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    background-color: var(--ui-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* over the live map */
+@utility glass-map {
+  border: 1px solid var(--ui-map-border);
+  border-radius: 24px;
+  background-color: var(--ui-map-solid);
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background-color: var(--ui-map-fill);
+    -webkit-backdrop-filter: var(--ui-map-blur);
+    backdrop-filter: var(--ui-map-blur);
+    box-shadow: var(--ui-map-top);
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    background-color: var(--ui-map-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* between a photo and glass */
+@utility scrim {
+  background-color: var(--ui-scrim);
+}
+@utility ui-press {
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
+}
+@utility ui-sheet {
+  transition-duration: 240ms;
+  transition-timing-function: ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
+}

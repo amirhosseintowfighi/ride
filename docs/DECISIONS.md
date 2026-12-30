@@ -528,6 +528,13 @@ _Sponsorship (W4)_
 - **Neshan is refused in production** like Zarinpal, by `NESHAN_TESTED`, until [M3b](./manual-tests/M3b.md) (c) is done. The mocks are refused too, so **the API can't start in production at all before that**.
 - **One download per map tile.** MapLibre asks twice for the same tile at times, and Chrome's cache broke off one of two identical range requests now and then. Visitors would have seen a hole in the map; we saw a test that failed once in ten runs. See [FLAKES](./FLAKES.md).
 
+### D-065: one design for all surfaces (owner's approval)
+- **[docs/design/DESIGN.md](./design/DESIGN.md) decides** colours, type, glass, drawings and what each screen looks like. It replaces the road-sign look of the web (W1) and the orange-on-white of the app, step by step: D1 parts, D2 map, D3 app, D4 web and business panel, D5 admin.
+- **Only the look changes.** Behaviour, API, data, texts and what the tests prove stay.
+- **`packages/ui` is the one source.** The CSS and the SVG files are generated from it; a test fails when they differ, and another computes the contrast of every pair of colours.
+- **`expo-blur` is in, `expo-linear-gradient` is not:** the design has no gradient. Lucide is copied (45 paths), not a dependency.
+- **Glass over the live map is a .85 fill without blur on Android.** Real blur only over drawings and photos, from Android 12.
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:
