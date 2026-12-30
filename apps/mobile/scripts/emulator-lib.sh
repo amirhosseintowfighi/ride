@@ -104,18 +104,19 @@ type_into() { # <testID> <ascii text>
 # label_ink <screenshot> <crop on the 540 px wide image>: near-black pixels, which only text has on a
 # light map. label_light: the same for a dark map, pixels close to the colour of its names.
 # The discs of places are dark as well: whatever lies around a symbol's amber or red doesn't count.
+# White itself is taken out first: the roads of the light map are white.
 label_ink() {
   not_places "$1" "$2" -separate -evaluate-sequence max -threshold 25% -negate
 }
 label_light() {
-  not_places "$1" "$2" -fuzz 8% -fill white -opaque "$name_dark" -fuzz 0 -fill black +opaque white
+  not_places "$1" "$2" -fill black -opaque white -fuzz 8% -fill white -opaque "$name_dark" -fuzz 0 -fill black +opaque white
 }
 symbol='#FFB020' danger='#FF5C5C' name_dark='#C7D0D8' # packages/ui/src/map.ts
 not_places() { # <screenshot> <crop> <convert arguments that turn text white and the rest black>
   local img=("$out/$1.png" -alpha off -resize 540x -crop "$2" +repage)
   shift 2
   convert \( "${img[@]}" "$@" -colorspace Gray \) \
-    \( "${img[@]}" -fuzz 20% -fill white -opaque "$symbol" -opaque "$danger" -fuzz 0 -fill black +opaque white \
+    \( "${img[@]}" -fill black -opaque white -fuzz 8% -fill white -opaque "$symbol" -opaque "$danger" -fuzz 0 -fill black +opaque white \
     -colorspace Gray -morphology Dilate Disk:14 -negate \) \
     -compose Multiply -composite -format '%[fx:int(mean*w*h)]' info:
 }

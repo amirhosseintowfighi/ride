@@ -149,9 +149,9 @@ Shown once, on 30 December 2026, with the app's style, fonts and the Gilan tiles
 
 | Label pixels | light | dark | names off, both |
 | --- | --- | --- | --- |
-| zoom 8 | 5127 | 4719 | 0 |
-| zoom 12 | 1520 | 5180 | 0 |
-| zoom 14 | 1717 | 1917 | 0 |
+| zoom 8 | 5386 | 4719 | 0 |
+| zoom 12 | 6420 | 5181 | 0 |
+| zoom 14 | 2441 | 1927 | 0 |
 
 ## 4. Screens
 
