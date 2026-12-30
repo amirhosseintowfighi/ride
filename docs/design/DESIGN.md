@@ -143,7 +143,7 @@ One definition of colours in `packages/ui/src/map.ts`, used by both styles. Sour
 
 **Theme:** the app follows the phone at once, also with the map open. The browser is asked when a map is made; a change shows with the next page.
 
-**Checks:** the label check counts near-black pixels on the light map, and has a twin for the dark one that counts pixels near `#C7D0D8`. The discs are near-black too, so whatever lies around a symbol doesn't count. The fuel filter check counts the amber pixels of one petrol station that stands alone, because from afar every place is an amber dot. Thresholds are as before.
+**Checks:** the label check counts near-black pixels on the light map, and has a twin for the dark one that counts pixels near `#C7D0D8`. The discs are near-black too, so whatever lies around a symbol doesn't count. The fuel filter check counts the amber pixels of the petrol station with the most room around it, because from afar every place is an amber dot. Thresholds are as before.
 
 Shown once, on 30 December 2026, with the app's style, fonts and the Gilan tiles drawn by MapLibre in a browser and measured by the functions of `emulator-lib.sh`:
 

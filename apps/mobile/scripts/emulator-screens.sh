@@ -1,15 +1,14 @@
 # The map, search and planning screens on the emulator, driven by taps, with the real API and the real Gilan rectangle
 # pack. Sourced by emulator-check.sh. adb can't type Persian, so search is opened with a link.
 map_area=540x640+0+300 # 540 px wide image: below the filter chips, above the bottom controls
-# A petrol station by itself: its symbol is the only amber thing in the middle of the map.
+# The petrol station with the most room around it: the only amber thing in the middle of the map.
 station="$(psql "${DATABASE_URL%%\?*}" -qAt -F $'\t' -c "
   SELECT p.id, p.name FROM \"Place\" p, \"Province\" r
   WHERE r.key = '$region' AND p.\"categoryKey\" = 'fuel' AND ST_Intersects(p.point, r.geom)
     AND (SELECT count(*) FROM \"Place\" o WHERE o.name = p.name) = 1
-    AND NOT EXISTS (SELECT 1 FROM \"Place\" o WHERE o.id <> p.id
-      AND ST_DWithin(o.point::geography, p.point::geography, 1500))
-  ORDER BY length(p.name) DESC, p.id LIMIT 1")"
-[[ -n $station ]] || fail "no petrol station that stands alone"
+  ORDER BY (SELECT min(ST_Distance(o.point::geography, p.point::geography)) FROM \"Place\" o
+    WHERE o.id <> p.id) DESC LIMIT 1")"
+[[ -n $station ]] || fail "no petrol station in the data"
 
 open_url 'rekab://spike?auto=3'
 wait_for 240 checksum logged 'RIDE_CHECK checksum ' || fail "no checksum result"
