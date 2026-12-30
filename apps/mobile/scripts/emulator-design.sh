@@ -3,7 +3,8 @@
 #
 # Frame times: three rounds each, on what riders see today, so that D2 and D3 have something to be
 # compared with (docs/design/DESIGN.md §5). The emulator draws in software: good for finding a
-# regression, no statement about a phone. Nothing fails on a number here yet.
+# regression, no statement about a phone. CI machines differ by more than half, so nothing fails on a
+# number here: a comparison needs both versions in one run.
 for theme in dark light; do
   open_url "rekab://gallery?theme=$theme"
   wait_for 60 "gallery, $theme" on_screen '"gallery"' || fail "no gallery"
