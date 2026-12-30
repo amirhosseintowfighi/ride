@@ -14,6 +14,8 @@ describe.each(Object.entries(mapColours))('%s map', (theme, m) => {
   });
   it('the route stands out from the land', () =>
     expect(contrast(m.route, m.land)).toBeGreaterThan(3));
+  it('main roads can be followed from far away', () =>
+    expect(contrast(m.majorEdge ?? m.major, m.land)).toBeGreaterThan(2.4));
   it('the coast can be seen where land and water look alike', () => {
     for (const side of [m.land, m.water])
       expect(contrast(m.shore, side)).toBeGreaterThan(contrast(m.land, m.water));

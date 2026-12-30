@@ -535,6 +535,13 @@ _Sponsorship (W4)_
 - **`expo-blur` is in, `expo-linear-gradient` is not:** the design has no gradient. Lucide is copied (45 paths), not a dependency.
 - **Glass over the live map is a .85 fill without blur on Android.** Real blur only over drawings and photos, from Android 12.
 
+### D-066: what the map does where the design could not be followed to the letter (D2)
+- **The coast is the outline of the water areas.** The tiles have no coast line; this is the fallback agreed for that case.
+- **Places have a dark disc in both themes,** not an "ink" one: at night ink is nearly white, and amber on it can't be seen (1.7:1).
+- **Hazards became a sign standing on its corner.** Yellow dots beside amber dots for places would have looked the same.
+- **The symbols in the app are one bundled picture for each theme** (`assets/map/sprite-*`), because MapLibre can't read SVG there. A test draws them again and compares.
+- **Frame times are compared with `main` in the same emulator run,** and more than 10% worse fails the run. The extra start of the app costs some minutes on branches, nothing on `main`.
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:

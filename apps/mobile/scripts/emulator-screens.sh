@@ -1,6 +1,7 @@
 # The map, search and planning screens on the emulator, driven by taps, with the real API and the real Gilan rectangle
 # pack. Sourced by emulator-check.sh. adb can't type Persian, so search is opened with a link.
 map_area=540x640+0+300 # 540 px wide image: below the filter chips, above the bottom controls
+place_area=540x300+0+300 # with a card open: the map above it, or the text of the card would count
 night_names='#C7D0D8' # map.names of the dark map in packages/ui
 fuel='#B86A00' # a dot by day, map.dot in packages/ui
 
@@ -115,7 +116,7 @@ tap 'hit-[0-9a-f]{8}-[0-9a-f-]+' # the place, not the village (hit-node/…)
 wait_for 30 'place card' on_screen place-card || fail "no place card"
 sleep 5
 shot 9-place
-ink="$(label_ink 9-place "$map_area")"
+ink="$(label_ink 9-place "$place_area")"
 result place-labels "$([[ $ink -ge 100 ]] && echo ok || echo FAIL)" "$ink label pixels at street level"
 tap close-card
 sleep 2
@@ -131,7 +132,7 @@ tap 'hit-[0-9a-f]{8}-[0-9a-f-]+'
 wait_for 30 'place card' on_screen place-card || fail "no place card on the dark map"
 sleep 5
 shot 9-place-dark
-ink="$(colour_px 9-place-dark "$map_area" "$night_names")"
+ink="$(colour_px 9-place-dark "$place_area" "$night_names")"
 result place-labels-dark "$([[ $ink -ge 100 ]] && echo ok || echo FAIL)" "$ink label pixels at street level"
 
 # MapLibre keeps drawing when something fails (a font block, a layer), so ask its log. The app

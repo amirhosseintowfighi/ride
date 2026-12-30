@@ -57,7 +57,7 @@ const light: MapColours = {
   shore: '#9DB4B9',
   minor: '#DDD3C0',
   major: '#FFFFFF',
-  majorEdge: '#B9AC94',
+  majorEdge: '#978B73',
   motorway: '#B9AC94',
   border: '#8C8371',
   names: '#12171C',

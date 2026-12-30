@@ -2,7 +2,7 @@ const { withDangerousMod } = require('expo/config-plugins');
 const { cpSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
 
-/** Copies assets/map (glyphs) into the APK so MapLibre can read asset://map/... offline. */
+/** Copies assets/map (glyphs and symbols) into the APK so MapLibre can read asset://map/... offline. */
 module.exports = (config) =>
   withDangerousMod(config, [
     'android',
