@@ -22,7 +22,7 @@ import { join, resolve } from 'node:path';
 import { createGunzip } from 'node:zlib';
 import { parseArgs } from 'node:util';
 import { lanAddresses } from '../src/preview/lan';
-import { DEMO_PHONE } from '../src/preview/seed';
+import { DEMO_PHONE } from '../src/preview/demo';
 
 const DATA_URL =
   'https://github.com/amirhosseintowfighi/ride/releases/download/v0.1.0-preview.1/gilan-data.tar.gz';
