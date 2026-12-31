@@ -7,12 +7,11 @@ import {
 } from '@ride/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { space } from '@ride/ui';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useRouter } from 'expo-router';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Field, Screen } from '../ui';
+import { BigButton, Card, ErrorText, Field, Screen, Txt } from '../ui';
 
 interface ContactDraft {
   name: string;
@@ -101,15 +100,15 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
         error={errors.weight}
         testID="weight-input"
       />
-      <Text style={[type.body, { color: colors.muted }]}>وزن برای تخمین مصرف بنزین لازم است.</Text>
+      <Txt tone="muted">وزن برای تخمین مصرف بنزین لازم است.</Txt>
 
-      <Text style={type.title}>همراه‌های اضطراری</Text>
-      <Text style={[type.body, { color: colors.muted }]}>
+      <Txt as="h2">همراه‌های اضطراری</Txt>
+      <Txt tone="muted">
         دکمه‌ی «کمک» پیامک موقعیتت را برای این‌ها آماده می‌کند. فرستادنش با خودت است.
-      </Text>
+      </Txt>
       <ErrorText>{errors.contacts}</ErrorText>
       {contacts.map((c, i) => (
-        <View key={i} style={{ gap: 8 }}>
+        <Card key={i} style={{ gap: space[2] }}>
           <Field
             label={`نام همراه ${toPersianDigits(i + 1)}`}
             value={c.name}
@@ -132,7 +131,7 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
               onPress={() => setContacts((cs) => cs.filter((_, j) => j !== i))}
             />
           )}
-        </View>
+        </Card>
       ))}
       {contacts.length < MAX_EMERGENCY_CONTACTS && (
         <BigButton

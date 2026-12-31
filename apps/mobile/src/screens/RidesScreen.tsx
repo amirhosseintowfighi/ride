@@ -1,14 +1,13 @@
 import { formatJalaliDate } from '@ride/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps } from '../AppContext';
 import { kmExactFa } from '../rides/format';
+import { Track } from '../rides/Track';
 import { flushTotals } from '../rides/totals';
-import { colors, touch, type } from '../theme';
 import { durationFa } from '../trips/format';
-import { BigButton, Screen } from '../ui';
+import { BigButton, Card, EmptyState, LinkCard, Screen, Txt } from '../ui';
 
 export function RidesScreen() {
   const router = useRouter();
@@ -17,24 +16,28 @@ export function RidesScreen() {
   return (
     <Screen title="سفرهای ثبت‌شده" testID="rides-screen">
       {rides.map((r) => (
-        <Pressable
+        <LinkCard
           key={r.id}
           testID={`ride-${r.id}`}
-          accessibilityRole="button"
           onPress={() => router.push({ pathname: '/rides/[id]', params: { id: r.id } })}
-          style={styles.ride}
         >
-          <Text style={type.title}>{kmExactFa(r.distanceM)}</Text>
-          <Text style={[type.body, styles.muted]}>
+          <Track lines={r.lines} height={72} />
+          <Txt as="h2">{kmExactFa(r.distanceM)}</Txt>
+          <Txt tone="muted">
             {formatJalaliDate(new Date(r.startedAt))} · {durationFa(r.movingS)} در حرکت
-          </Text>
-        </Pressable>
+          </Txt>
+        </LinkCard>
       ))}
-      <Text style={[type.body, styles.muted]}>
-        {rides.length
-          ? 'نقشه و جزئیات این سفرها فقط روی همین گوشی است. برای نگه‌داشتن، فایل GPX را جای دیگری ذخیره کن.'
-          : 'هنوز سفری ثبت نکرده‌ای.'}
-      </Text>
+      {rides.length ? (
+        <Txt tone="muted">
+          نقشه و جزئیات این سفرها فقط روی همین گوشی است. برای نگه‌داشتن، فایل GPX را جای دیگری ذخیره
+          کن.
+        </Txt>
+      ) : (
+        <EmptyState art="noRides">
+          <Txt>هنوز سفری ثبت نکرده‌ای.</Txt>
+        </EmptyState>
+      )}
       {rides.length > 0 && <Totals />}
       <BigButton label="ثبت سفر" onPress={() => router.push('/ride')} testID="new-ride" />
       <AdSlot slot="journal" />
@@ -55,11 +58,11 @@ function Totals() {
   };
   if (share === null)
     return (
-      <View style={styles.totals} testID="totals-question">
-        <Text style={type.body}>
+      <Card testID="totals-question">
+        <Txt>
           آمار سفرهایت را برای بهتر شدن رکاب می‌فرستی؟ فقط روز، مسافت و مدت حرکت فرستاده می‌شود، نه
           جای تو و نه خط سفر.
-        </Text>
+        </Txt>
         <BigButton label="می‌فرستم" onPress={() => choose(true)} testID="totals-yes" />
         <BigButton
           label="نه، نفرست"
@@ -67,15 +70,15 @@ function Totals() {
           onPress={() => choose(false)}
           testID="totals-no"
         />
-      </View>
+      </Card>
     );
   return (
     <>
-      <Text style={[type.body, styles.muted]}>
+      <Txt tone="muted">
         {share
           ? 'روز، مسافت و مدت حرکت سفرهایت فرستاده می‌شود.'
           : 'چیزی از سفرهایت فرستاده نمی‌شود.'}
-      </Text>
+      </Txt>
       <BigButton
         label={share ? 'دیگر نفرست و قبلی‌ها را پاک کن' : 'فرستادن آمار سفرها'}
         variant="secondary"
@@ -85,16 +88,3 @@ function Totals() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  totals: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: '#FEF3C7' },
-  ride: {
-    minHeight: touch.primary,
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-  },
-});

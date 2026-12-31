@@ -2,14 +2,16 @@ import { formatJalaliDate, t, type MyReview, type Review, type ReviewKind } from
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { radius, space } from '@ride/ui';
+import { Image, View } from 'react-native';
 import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
-import { colors, type } from '../theme';
+import { Illustration } from '../design/art';
+import { themed } from '../design/theme';
 import { ratingFa } from '../trips/format';
-import { BigButton, ErrorText, Field, Screen } from '../ui';
+import { BigButton, Card, EmptyState, ErrorText, Field, Note, Screen, Txt } from '../ui';
 import { StarPicker, Stars } from '../ui/Stars';
 
 interface Subject {
@@ -35,20 +37,25 @@ export function ReviewsScreen({ name, ...subject }: Subject & { name: string }) 
   if (!online)
     return (
       <Screen title={name} testID="reviews-screen">
-        <Text style={type.body}>دیدن و نوشتن نظر اینترنت می‌خواهد.</Text>
+        <EmptyState art="offline">
+          <Txt>دیدن و نوشتن نظر اینترنت می‌خواهد.</Txt>
+        </EmptyState>
       </Screen>
     );
   const error = list.error ?? mine.error;
   return (
     <Screen title={name} testID="reviews-screen">
       {list.data && (
-        <Text style={type.body} testID="reviews-rating">
+        <Txt as="h2" testID="reviews-rating">
           {ratingFa(list.data.rating)}
-        </Text>
+        </Txt>
       )}
-      {(list.isPending || mine.isPending) && <Text style={type.body}>{t('common.loading')}</Text>}
+      {(list.isPending || mine.isPending) && <Txt>{t('common.loading')}</Txt>}
       <ErrorText>{error ? errorFa(error) : null}</ErrorText>
       {mine.isSuccess && <MyReviewForm {...subject} mine={mine.data} />}
+      {list.data?.items.length === 0 && (
+        <Illustration name="noReviews" style={{ height: 160, alignSelf: 'center' }} />
+      )}
       {list.data?.items.map((r) => (
         <ReviewItem key={r.id} review={r} />
       ))}
@@ -62,6 +69,8 @@ const STATE_FA = {
   approved: () => 'نظرت تأیید شده و همه می‌بینند. اگر عوضش کنی، دوباره بررسی می‌شود.',
   rejected: (reason: string | null) => `نظرت تأیید نشد. دلیل: ${reason ?? 'گفته نشده'}`,
 };
+
+const NOTE = { pending: 'info', approved: 'success', rejected: 'danger' } as const;
 
 function MyReviewForm({ kind, id, mine }: Subject & { mine: MyReview | null }) {
   const api = useApi();
@@ -106,21 +115,18 @@ function MyReviewForm({ kind, id, mine }: Subject & { mine: MyReview | null }) {
       setPhotoError('عکس باز نشد. یکی دیگر انتخاب کن.');
     }
   };
+  const s = useStyles();
   const busy = save.isPending || remove.isPending;
   const uri = photo?.uri ?? null;
 
   return (
-    <View style={styles.form}>
+    <View style={s.form}>
       {mine && (
-        <Text
-          style={[styles.state, mine.moderation === 'rejected' && styles.refused]}
-          accessibilityRole="alert"
-          testID="my-review-state"
-        >
+        <Note kind={NOTE[mine.moderation]} alert testID="my-review-state">
           {STATE_FA[mine.moderation](mine.rejectReason)}
-        </Text>
+        </Note>
       )}
-      <Text style={type.body}>امتیاز تو</Text>
+      <Txt>امتیاز تو</Txt>
       <StarPicker value={stars} onChange={setStars} />
       <Field
         label="نظرت (اختیاری)"
@@ -133,14 +139,12 @@ function MyReviewForm({ kind, id, mine }: Subject & { mine: MyReview | null }) {
       {uri && (
         <Image
           source={{ uri }}
-          style={styles.photo}
+          style={s.photo}
           accessibilityLabel="عکس انتخاب‌شده"
           testID="picked-photo"
         />
       )}
-      {!uri && mine?.photoUrl && (
-        <Text style={[type.body, styles.muted]}>این نظر یک عکس دارد.</Text>
-      )}
+      {!uri && mine?.photoUrl && <Txt tone="muted">این نظر یک عکس دارد.</Txt>}
       <BigButton
         label={uri || mine?.photoUrl ? 'عکس دیگر' : 'افزودن عکس (اختیاری)'}
         variant="secondary"
@@ -171,37 +175,44 @@ function MyReviewForm({ kind, id, mine }: Subject & { mine: MyReview | null }) {
 }
 
 function ReviewItem({ review: r }: { review: Review }) {
+  const s = useStyles();
   return (
-    <View style={styles.review} testID="review">
+    <Card testID="review">
       <Stars value={r.stars} />
-      <Text style={[type.body, styles.muted]}>
+      <Txt tone="muted">
         {/* a Latin name must not turn the line, or the date reads backwards */}
         {`\u200F\u2068${r.author ?? 'یک موتورسوار'}\u2069 · ${formatJalaliDate(new Date(r.createdAt))}`}
-      </Text>
-      {r.text && <Text style={type.body}>{r.text}</Text>}
+      </Txt>
+      {r.text && <Txt>{r.text}</Txt>}
       {r.photoUrl && (
         <Image
           source={{ uri: getAppDeps().baseUrl + r.photoUrl }}
           accessibilityLabel="عکس نظر"
-          style={styles.photo}
+          style={s.photo}
         />
       )}
       {r.reply && (
-        <View style={styles.reply} testID="review-reply">
-          <Text style={[type.body, styles.muted]}>پاسخ صاحب مکان</Text>
-          <Text style={type.body}>{r.reply.text}</Text>
+        <View style={s.reply} testID="review-reply">
+          <Txt tone="muted">پاسخ صاحب مکان</Txt>
+          <Txt>{r.reply.text}</Txt>
         </View>
       )}
-    </View>
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  form: { gap: 12 },
-  state: { ...type.body, padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
-  refused: { backgroundColor: '#FEE2E2' },
-  photo: { width: '100%', aspectRatio: 3 / 2, borderRadius: 12, backgroundColor: colors.border },
-  reply: { gap: 4, paddingStart: 12, borderStartWidth: 4, borderColor: colors.border },
-  review: { gap: 8, paddingTop: 16, borderTopWidth: 1, borderColor: colors.border },
-});
+const useStyles = themed((c) => ({
+  form: { gap: space[2] },
+  photo: {
+    width: '100%',
+    aspectRatio: 3 / 2,
+    borderRadius: radius.control,
+    backgroundColor: c.line,
+  },
+  reply: {
+    gap: space[0],
+    paddingStart: space[2],
+    borderStartWidth: 3,
+    borderColor: c.controlLine,
+  },
+}));

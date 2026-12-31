@@ -7,20 +7,23 @@ import {
   t,
   type CuratedRoute,
 } from '@ride/shared';
+import { radius, space } from '@ride/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { AdSlot } from '../ads/AdSlot';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
-import { colors, type } from '../theme';
+import { RouteStrip } from '../design/art';
+import { Glass, GlassScene } from '../design/Glass';
+import { themed, Txt, useTheme } from '../design/theme';
 import { DifficultyFactors } from '../trips/DifficultyFactors';
 import { useDraft } from '../trips/draft';
 import { kmFa, ratingFa } from '../trips/format';
 import { RouteMap } from '../trips/RouteMap';
-import { BigButton, ErrorText, Row, Screen } from '../ui';
+import { BigButton, Card, ErrorText, Note, Screen } from '../ui';
 import { Fact } from '../ui/Fact';
 
 export function RouteScreen({ id }: { id: string }) {
@@ -34,15 +37,17 @@ export function RouteScreen({ id }: { id: string }) {
   if (route.data) return <Detail route={route.data} />;
   return (
     <Screen title="مسیر" testID="route-screen">
-      <Text style={type.body}>
+      <Txt>
         {!online ? 'این صفحه اینترنت می‌خواهد.' : route.isPending ? t('common.loading') : ''}
-      </Text>
+      </Txt>
       <ErrorText>{route.isError ? errorFa(route.error) : null}</ErrorText>
     </Screen>
   );
 }
 
 function Detail({ route: r }: { route: CuratedRoute }) {
+  const s = useStyles();
+  const { c } = useTheme();
   const api = useApi();
   const router = useRouter();
   const lines = useMemo(() => [r.line], [r.line]);
@@ -55,76 +60,95 @@ function Detail({ route: r }: { route: CuratedRoute }) {
     router.push('/plan');
   };
 
-  return (
-    <Screen title={r.title} testID="route-screen">
-      {r.photos.map(
-        (p) =>
-          p.mediumUrl && (
-            <Image
-              key={p.id}
-              source={{ uri: baseUrl + p.mediumUrl }}
-              accessibilityLabel={p.caption ?? 'عکس مسیر'}
-              style={[
-                styles.photo,
-                p.width && p.height ? { aspectRatio: p.width / p.height } : null,
-              ]}
-            />
-          ),
-      )}
-      {r.summary && <Text style={type.body}>{r.summary}</Text>}
-      <Text style={[type.body, styles.muted]}>
-        {[
-          r.tags.map((x) => ROUTE_TAGS_FA[x]).join('، '),
-          r.seasons.length ? `بهترین فصل: ${r.seasons.map((x) => SEASONS_FA[x]).join('، ')}` : '',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </Text>
-      <RouteMap lines={lines} />
-      <Row>
+  const [first, ...more] = r.photos.filter((p) => p.mediumUrl);
+  /** a photo, or else the road itself; the two numbers float on it */
+  const hero = (
+    <GlassScene
+      style={s.hero}
+      background={
+        first ? (
+          <Image
+            source={{ uri: baseUrl + first.mediumUrl }}
+            accessibilityLabel={first.caption ?? 'عکس مسیر'}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : (
+          <View style={{ flex: 1, padding: space[3], backgroundColor: c.surface }}>
+            <RouteStrip line={r.line} heights={null} label="شکل مسیر" />
+          </View>
+        )
+      }
+    >
+      <Glass over="photo" style={s.chips}>
         <Fact
+          glass
           label="مسافت"
           value={r.distanceM === null ? '—' : kmFa(r.distanceM)}
           testID="route-distance"
         />
         <Fact
+          glass
           label="سختی"
           value={
             difficulty === null ? '—' : `${formatDecimalFa(difficulty)} از ${formatNumberFa(10)}`
           }
           testID="route-difficulty"
         />
-      </Row>
-      <Text style={[type.body, styles.muted]} testID="route-difficulty-note">
-        {r.difficultyOverride === null
-          ? 'سختی خودکار از شکل و ارتفاع جاده حساب شده. فصل و هوا در آن نیست.'
-          : `سختی را تیم رکاب تعیین کرده. ${
-              r.difficultyAuto === null
-                ? ''
-                : `محاسبه‌ی خودکار: ${formatDecimalFa(r.difficultyAuto)}`
-            }`}
-      </Text>
-      <View style={styles.factors}>
-        <DifficultyFactors factors={r.difficultyBreakdown.filter((f) => f.key !== 'season')} />
-      </View>
-      <Text style={type.body} testID="route-heights">
-        {r.elevGainM === null || r.maxAltitudeM === null
-          ? 'ارتفاع این مسیر را نمی‌دانیم.'
-          : `${formatNumberFa(r.elevGainM)} متر سربالایی، بلندترین نقطه ${formatNumberFa(r.maxAltitudeM)} متر`}
-      </Text>
+      </Glass>
+    </GlassScene>
+  );
+  return (
+    <Screen title={r.title} hero={hero} testID="route-screen">
+      {more.map((p) => (
+        <Image
+          key={p.id}
+          source={{ uri: baseUrl + p.mediumUrl }}
+          accessibilityLabel={p.caption ?? 'عکس مسیر'}
+          style={[s.photo, p.width && p.height ? { aspectRatio: p.width / p.height } : null]}
+        />
+      ))}
+      {r.summary && <Txt>{r.summary}</Txt>}
+      <Txt tone="muted">
+        {[
+          r.tags.map((x) => ROUTE_TAGS_FA[x]).join('، '),
+          r.seasons.length ? `بهترین فصل: ${r.seasons.map((x) => SEASONS_FA[x]).join('، ')}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Txt>
+      <RouteMap lines={lines} />
+      <Card>
+        <Txt tone="muted" testID="route-difficulty-note">
+          {r.difficultyOverride === null
+            ? 'سختی خودکار از شکل و ارتفاع جاده حساب شده. فصل و هوا در آن نیست.'
+            : `سختی را تیم رکاب تعیین کرده. ${
+                r.difficultyAuto === null
+                  ? ''
+                  : `محاسبه‌ی خودکار: ${formatDecimalFa(r.difficultyAuto)}`
+              }`}
+        </Txt>
+        <View style={s.factors}>
+          <DifficultyFactors factors={r.difficultyBreakdown.filter((f) => f.key !== 'season')} />
+        </View>
+        <Txt testID="route-heights">
+          {r.elevGainM === null || r.maxAltitudeM === null
+            ? 'ارتفاع این مسیر را نمی‌دانیم.'
+            : `${formatNumberFa(r.elevGainM)} متر سربالایی، بلندترین نقطه ${formatNumberFa(r.maxAltitudeM)} متر`}
+        </Txt>
+      </Card>
       {r.source === 'seed' && (
-        <Text style={styles.note} testID="route-seed-note">
+        <Note testID="route-seed-note">
           این مسیر نمونه از روی جاده‌های OpenStreetMap ساخته شده و تیم رکاب هنوز آن را نرفته است.
           وضع جاده را پیش از رفتن بپرس.
-        </Text>
+        </Note>
       )}
       <BigButton label="این مسیر را برو" onPress={ride} testID="ride-route" />
-      <Text style={[type.body, styles.muted]}>
+      <Txt tone="muted">
         برنامه‌ریز از نقطه‌های همین مسیر رد می‌شود، ولی بین آن‌ها ممکن است راه کمی فرق کند.
-      </Text>
-      <Text style={type.title} testID="route-rating">
+      </Txt>
+      <Txt as="h2" testID="route-rating">
         {ratingFa(r.rating)}
-      </Text>
+      </Txt>
       <BigButton
         label="نظرها و امتیاز دادن"
         variant="secondary"
@@ -141,9 +165,14 @@ function Detail({ route: r }: { route: CuratedRoute }) {
   );
 }
 
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  photo: { width: '100%', aspectRatio: 3 / 2, borderRadius: 12, backgroundColor: colors.border },
-  factors: { gap: 8 },
-  note: { ...type.body, padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
-});
+const useStyles = themed((c) => ({
+  hero: { minHeight: 240, borderRadius: radius.card, justifyContent: 'flex-end' },
+  chips: { flexDirection: 'row', gap: space[2], margin: space[2], padding: space[2] },
+  photo: {
+    width: '100%',
+    aspectRatio: 3 / 2,
+    borderRadius: radius.control,
+    backgroundColor: c.line,
+  },
+  factors: { gap: space[1] },
+}));

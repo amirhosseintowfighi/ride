@@ -64,7 +64,7 @@ Measured on the colour that results, worst case, without counting on the blur:
 Rules that follow:
 
 1. Text on glass is `ink`. `muted` and accent text only on solid or on the .92 fallback.
-2. Over a photo there is a scrim between photo and glass (`bg`, 60%, no gradient colours). With it the exact recipe holds: 9.5 dark, 12.3 light.
+2. Over a photo there is a scrim between photo and glass (`bg`, 60%, no gradient colours). In the app it lies inside the glass, under its fill: the same colour comes out, and no edge shows on the photo. With it the exact recipe holds: 9.5 dark, 12.3 light.
 3. A selected chip is solid accent with `accent-ink`, not tinted glass.
 4. One layer. A sheet inside a modal is solid. A sheet with more than about three lines is solid with a glass head.
 5. Fallback when there is no `backdrop-filter`, with `prefers-reduced-transparency`, `forced-colors`, on Android below 12, and when the phone asks for less transparency. Android has no such setting for apps to read; there high-contrast text counts.
@@ -143,7 +143,7 @@ One definition of colours in `packages/ui`, used by both styles. Source, layer n
 - "Dark terrain" means the land colour. We have no hillshade data and don't pretend to.
 
 - Navigation draws the route twice as wide, as before (10 px, casing 16).
-- Until D3 and D4 the map is light, like the screens around it; navigation is dark already. The web takes the theme from the nearest `data-theme`, the app from `ThemeProvider`; `rekab://map?theme=dark` shows the dark one in development builds.
+- The app takes the theme from the phone, navigation is always dark (D3). On the web the map is light until D4; it takes the theme from the nearest `data-theme`.
 
 **Checks:** the label check counts near-black pixels, which exist only on a light map. It stays as it is for light, and gets a twin for dark that counts pixels near `#C7D0D8`. The fuel filter check counted green pixels. All places have one colour now, so it hides the other categories first and counts the dots of what is left. Thresholds stayed. That the label checks fail without labels was shown once, see [D2](../manual-tests/D2.md).
 
@@ -160,17 +160,26 @@ Every `testID`, label and order of actions stays. **S** = solid, **G** = glass.
 | Home | stays a screen of its own, without places nearby. All twelve actions stay: record as the large accent action, SOS always visible in `danger`, the rest as rows with icons in groups |
 | Map | full screen; **G** search pill and category chips, chosen ones accent; **S** accent button for my position, hazard beside it; place in a sheet with **G** head and **S** body |
 | Place search | **S** list, icon per kind, sponsor label as today |
-| Routes, route | rows with route strip; route: strip or photo as hero, **G** stat chips on the scrim, then **S** sections |
+| Routes, route | cards with photo; route: strip or photo as hero, **G** stat chips on the scrim, then **S** sections |
 | Reviews | **S**, SVG stars, empty state |
-| Planner, trip | **S** sheet, inputs in one **G** card over the map; height chart in accent |
+| Planner, trip | the points in one **G** card over the contour lines, options **S**; height chart in accent |
 | Navigation | riding mode. Solid head with a 120 dp arrow, distance, road; HUD chips for remaining, mute, hazard, end. No ads, no decoration, no motion |
-| Recording | riding mode, speed in `ride-huge`, large stop |
+| Recording | riding mode, distance in `ride-huge`, large stop |
 | Saved ride, rides, share card | **S** cards, the ride's real line; share card in the dark theme always |
 | Fuel, garage, bike form, profile, packs, battery, delete account | **S** cards and forms, steppers with icons, empty states |
 | Hazard | riding mode, six large tiles with today's hazard drawings in the new stroke |
 | SOS, crash | full **S** panel in `danger`, largest targets, no map or glass behind |
 | Device checks (`/spike`) | tokens only, plus the gallery for development builds |
 | Launcher icon, splash | new, from the contour motif |
+
+**Where the built app differs from the first plan** (D3; the table above is already corrected):
+
+- **List of routes without strips.** The list the API sends has no line of the route, only the page of one route has it. A strip there would need a change of the API, and this redesign changes none.
+- **Planner over contour lines, not over the map.** There is no map on that screen today; a live one behind a form would be new behaviour and costs drawing time.
+- **Recording shows the distance large, not the speed.** The recording screen has never shown the speed of the moment. That would be new content.
+- **Chips are 44 dp high to the eye, 64 dp to the finger.** They lie over the map all the time.
+- **Riding sizes come by themselves:** in the `ride` theme `body`, `h2`, `h1` and `display` become the riding styles, so a screen part can be used in both. The largest number of the crash countdown is twice `ride-huge`.
+- **One splash for both themes:** the mark on the dark ground. Android 12 and later show a picture only inside a circle, so it is drawn smaller there. Until the first screen is drawn, the ground is that of the theme.
 
 ### Public web (D4)
 
@@ -216,7 +225,7 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 | --- | --- | --- |
 | D1 (built) | `packages/ui`: tokens, glass, type, icons, 12 drawings, gallery (admin and app, development only), frame-time baseline | nothing changes for users yet |
 | D2 (built) | map colours light and dark, symbols, both label checks | labels proven on the emulator in both themes |
-| D3 | app | emulator photographs, frame time |
+| D3 (built) | app in both themes, launcher icon, splash | emulator photographs, frame time |
 | D4 | web, business panel | Playwright, photographs |
 | D5 | admin, contrast audit, speed | everything measured again |
 
@@ -237,7 +246,8 @@ D2 changes the map while the screens around it are still old, for as long as D3 
 - Look at everything: `/gallery` in the admin (`pnpm --filter @ride/admin dev`, also `?theme=light`), `rekab://gallery` in a development build of the app. Released builds have neither.
 - A token, icon or drawing changed: `pnpm --filter @ride/ui exec vitest run -u` writes `theme.css` and `docs/design/svg` again. CI fails when they are out of date.
 - A map colour or symbol changed (`packages/ui/src/map.ts`): the same command writes the pictures for the app again (`apps/mobile/assets/map/sprite-*`). They are part of the app, so it needs a new build.
+- The mark changed (`packages/ui/src/brand.ts`): the same command writes the launcher icon and the splash.
 - Another Lucide icon: add its name in `packages/ui/scripts/icons.mjs` and run it as its first lines say.
-- Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. App: `src/design`.
+- Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. App: `src/design` (`Txt`, `themed`, `useTheme`, `Glass`) and `src/ui` (cards, buttons, notes, fields). A test refuses colours written into a screen, touch targets below 64 dp and characters used as icons.
 
 **Assumptions:** the three "onboarding scenes" go on the sign-in, code and safety screens, since the app has no onboarding slides. "Convoy" is only a drawing; there is no such feature. The app has no separate place page, so "place detail" is the sheet on the map plus the reviews screen; the packs hold no photos, so it has an icon header.

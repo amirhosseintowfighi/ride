@@ -1,13 +1,13 @@
 import { Camera, Map } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useStore } from 'zustand';
 import { usePacks } from '../AppContext';
 import { RouteLine } from '../map/RouteLine';
 import { useMapTheme } from '../map/theme';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
 import { activePack } from '../packs/store';
-import { colors, type } from '../theme';
+import { Txt } from '../design/theme';
 
 /** Lines on the map of this phone, framed. Also without an installed map: then only the lines. */
 export function RouteMap({ lines }: { lines: readonly [number, number][][] }) {
@@ -42,18 +42,17 @@ export function RouteMap({ lines }: { lines: readonly [number, number][][] }) {
   }, [lines]);
   return (
     <View>
-      <Map style={styles.map} mapStyle={style} attribution={false} logo={false}>
+      <Map style={{ height: 260 }} mapStyle={style} attribution={false} logo={false}>
         <Camera
           initialViewState={{ bounds, padding: { top: 24, right: 24, bottom: 24, left: 24 } }}
         />
         <RouteLine data={line} theme={theme} testID="route-line" />
       </Map>
-      {pack && <Text style={styles.attribution}>{MAP_ATTRIBUTION}</Text>}
+      {pack && (
+        <Txt as="caption" tone="muted">
+          {MAP_ATTRIBUTION}
+        </Txt>
+      )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  map: { height: 260 },
-  attribution: { ...type.body, fontSize: 12, color: colors.muted },
-});

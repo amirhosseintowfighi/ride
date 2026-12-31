@@ -18,23 +18,28 @@ import {
   type PackPlace,
   type PlaceCategory,
 } from '@ride/shared';
-import { mapColours, placeSymbol } from '@ride/ui';
+import { icons, mapColours, placeSymbol, radius, space, target, type IconName } from '@ride/ui';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { SponsoredMark } from '../ads/SponsoredMark';
 import { useSponsors } from '../ads/sponsors';
 import { getAppDeps, usePacks } from '../AppContext';
 import { HazardCard, HazardLayer, useHazards } from '../hazards/MapHazards';
 import { firstFix } from '../nav/firstFix';
-import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
+import { Attribution } from '../map/Attribution';
+import { MapSheet } from '../map/MapSheet';
+import { mapStyle } from '../map/style';
 import { useMapTheme } from '../map/theme';
 import type { InstalledPack } from '../packs/disk';
 import { activePack } from '../packs/store';
-import { colors, fonts, touch, type } from '../theme';
-import { BigButton, Screen } from '../ui';
-import { kindFa, PlaceSearch } from './PlaceSearch';
+import { Icon } from '../design/art';
+import { Glass } from '../design/Glass';
+import { themed, Txt, useTheme } from '../design/theme';
+import { BigButton, EmptyState, Note, Screen } from '../ui';
+import { kindFa, kindIcon, PlaceSearch } from './PlaceSearch';
 
 /** from here on places are symbols with a name, further away dots */
 const SYMBOL_ZOOM = 11;
@@ -52,11 +57,18 @@ export function MapScreen({ initialQuery }: { initialQuery?: string }) {
   if (!pack) {
     return (
       <Screen title="نقشه" testID="map-empty">
-        <Text style={type.body}>
-          هنوز نقشه‌ای روی گوشی نداری. قبل از راه افتادن، نقشه‌ی مسیرت را دانلود کن تا بدون آنتن هم
-          کار کند.
-        </Text>
-        <BigButton label="دانلود نقشه" onPress={() => router.push('/packs')} testID="open-packs" />
+        <EmptyState art="noPack">
+          <Txt>
+            هنوز نقشه‌ای روی گوشی نداری. قبل از راه افتادن، نقشه‌ی مسیرت را دانلود کن تا بدون آنتن
+            هم کار کند.
+          </Txt>
+        </EmptyState>
+        <BigButton
+          label="دانلود نقشه"
+          icon="download"
+          onPress={() => router.push('/packs')}
+          testID="open-packs"
+        />
       </Screen>
     );
   }
@@ -75,6 +87,8 @@ function PackMap({
   installed: InstalledPack;
   initialQuery?: string;
 }) {
+  const s = useStyles();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const camera = useRef<CameraRef>(null);
   const [index, setIndex] = useState<Index | null>(null);
@@ -163,9 +177,9 @@ function PackMap({
 
   const [west, south, east, north] = pack.bbox;
   return (
-    <View style={styles.root} testID="map-screen">
+    <View style={s.root} testID="map-screen">
       <Map
-        style={styles.root}
+        style={s.root}
         mapStyle={style}
         attribution={false}
         logo={false}
@@ -249,32 +263,38 @@ function PackMap({
         {located && <UserLocation accuracy heading />}
       </Map>
 
-      <View style={styles.top} pointerEvents="box-none">
-        <View style={styles.row}>
-          <MapButton label="بازگشت" onPress={() => router.back()} testID="map-back" />
-          <MapButton
+      <View style={[s.top, { top: insets.top + space[1] }]} pointerEvents="box-none">
+        <Glass over="map" style={s.pill}>
+          <PillButton label="بازگشت" icon="back" onPress={() => router.back()} testID="map-back" />
+          <PillButton
+            grow
             label="جست‌وجو"
+            icon="search"
             onPress={() => setSearching(true)}
             testID="open-search"
             disabled={!index}
           />
-          <MapButton label="نقشه‌ها" onPress={() => router.push('/packs')} testID="map-packs" />
-        </View>
+          <PillButton
+            label="نقشه‌ها"
+            icon="download"
+            onPress={() => router.push('/packs')}
+            testID="map-packs"
+          />
+        </Glass>
         {index && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.row}
+            contentContainerStyle={s.row}
           >
             {index.categories.map((c) => {
               const on = !hidden.has(c.key);
               return (
-                <Pressable
+                <FilterChip
                   key={c.key}
-                  testID={`filter-${c.key}`}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={c.nameFa}
+                  label={c.nameFa}
+                  icon={c.icon}
+                  on={on}
                   onPress={() =>
                     setHidden((h) => {
                       const next = new Set(h);
@@ -283,30 +303,31 @@ function PackMap({
                       return next;
                     })
                   }
-                  style={[styles.chip, on && styles.chipOn]}
-                >
-                  <Text style={[type.body, on && styles.chipOnText]}>{c.nameFa}</Text>
-                </Pressable>
+                  testID={`filter-${c.key}`}
+                />
               );
             })}
           </ScrollView>
         )}
         {notice && (
-          <Text style={styles.notice} accessibilityRole="alert">
+          <Note alert style={s.notice}>
             {notice}
-          </Text>
+          </Note>
         )}
       </View>
 
-      <View style={styles.bottom} pointerEvents="box-none">
+      <View style={s.bottom} pointerEvents="box-none">
         {located && <Speed />}
-        <View style={styles.row}>
-          <MapButton
+        <View style={s.row}>
+          <FloatingButton
+            main
+            icon="locate"
             label={follow ? 'دنبالم می‌آید' : 'موقعیت من'}
             onPress={() => (follow ? setFollow(false) : void locate())}
             testID="locate"
           />
-          <MapButton
+          <FloatingButton
+            icon="warning"
             label="گزارش خطر"
             onPress={() => router.push('/hazard')}
             testID="report-hazard"
@@ -314,7 +335,7 @@ function PackMap({
         </View>
         {selected && <PlaceCard hit={selected} index={index} onClose={() => setSelected(null)} />}
         {hazard && <HazardCard key={hazard.id} hazard={hazard} onClose={() => setHazardId(null)} />}
-        <Text style={styles.attribution}>{MAP_ATTRIBUTION}</Text>
+        <Attribution style={s.attribution} />
       </View>
 
       {searching && db && (
@@ -330,17 +351,23 @@ function PackMap({
   );
 }
 
-function MapButton({
+interface MapButton {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  testID: string;
+}
+
+/** a part of the glass pill at the top */
+function PillButton({
   label,
+  icon,
   onPress,
   testID,
   disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  testID: string;
-  disabled?: boolean;
-}) {
+  grow,
+}: MapButton & { disabled?: boolean; grow?: boolean }) {
+  const s = useStyles();
   return (
     <Pressable
       testID={testID}
@@ -348,23 +375,77 @@ function MapButton({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={8}
-      style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dim]}
+      style={({ pressed }) => [s.pillButton, grow && s.grow, (pressed || disabled) && s.dim]}
     >
-      <Text style={styles.buttonText}>{label}</Text>
+      <Icon name={icon} />
+      <Txt>{label}</Txt>
+    </Pressable>
+  );
+}
+
+function FloatingButton({ label, icon, onPress, testID, main }: MapButton & { main?: boolean }) {
+  const s = useStyles();
+  const { c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [s.button, main && s.main, pressed && s.dim]}
+    >
+      <Icon name={icon} color={main ? c.accentInk : c.ink} />
+      <Txt tone={main ? 'accentInk' : 'ink'}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+function FilterChip({
+  label,
+  icon,
+  on,
+  onPress,
+  testID,
+}: Omit<MapButton, 'icon'> & { icon: string; on: boolean }) {
+  const s = useStyles();
+  const { c } = useTheme();
+  const inside = (
+    <>
+      {icon in icons && <Icon name={icon as IconName} size={20} color={on ? c.accentInk : c.ink} />}
+      <Txt tone={on ? 'accentInk' : 'ink'}>{label}</Txt>
+    </>
+  );
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={s.filter}
+    >
+      {on ? (
+        <View style={[s.chip, s.main]}>{inside}</View>
+      ) : (
+        <Glass over="map" style={s.chip}>
+          {inside}
+        </Glass>
+      )}
     </Pressable>
   );
 }
 
 function Speed() {
+  const s = useStyles();
   const speed = useCurrentPosition()?.coords.speed;
   return (
-    <View style={styles.speed} testID="speed">
-      <Text style={type.huge}>
+    <Glass over="map" style={s.speed} testID="speed">
+      <Txt as="rideHuge">
         {speed === null || speed === undefined ? '—' : formatNumberFa(Math.round(speed * 3.6))}
-      </Text>
-      <Text style={type.body}>کیلومتر در ساعت</Text>
-    </View>
+      </Txt>
+      <Txt>کیلومتر در ساعت</Txt>
+    </Glass>
   );
 }
 
@@ -388,24 +469,24 @@ function PlaceCard({
     if (paidId) opened(paidId);
   }, [paidId]);
   return (
-    <View style={styles.card} testID="place-card">
-      <Text style={type.title}>{hit.name}</Text>
+    <MapSheet icon={kindIcon(hit, index?.categories)} title={hit.name} testID="place-card">
       {sponsored && <SponsoredMark label={sponsored} />}
-      <Text style={[type.body, styles.muted]}>
+      <Txt tone="muted">
         {kindFa(hit, index?.categories)}
         {place ? (place.verified ? ' · تأییدشده' : ' · تأییدنشده') : ''}
-      </Text>
+      </Txt>
       {place?.category === 'fuel' && (
-        <Text style={type.body}>
+        <Txt>
           {place.fuelTypes.length
             ? `سوخت: ${place.fuelTypes.map((f) => FUEL_FA[f] ?? f).join('، ')}`
             : 'نوع سوخت معلوم نیست.'}
-        </Text>
+        </Txt>
       )}
-      {place?.openingHours && <Text style={type.body}>ساعت کار: {place.openingHours}</Text>}
+      {place?.openingHours && <Txt>ساعت کار: {place.openingHours}</Txt>}
       {place && (
         <BigButton
           label="امتیاز و نظرها"
+          icon="star"
           variant="secondary"
           onPress={() =>
             router.push({
@@ -419,6 +500,7 @@ function PlaceCard({
       {phone && (
         <BigButton
           label="تماس"
+          icon="phone"
           onPress={() => {
             if (paidId) called(paidId);
             void Linking.openURL(`tel:${phone}`);
@@ -427,68 +509,62 @@ function PlaceCard({
         />
       )}
       <BigButton label="بستن" variant="secondary" onPress={onClose} testID="close-card" />
-    </View>
+    </MapSheet>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  muted: { color: colors.muted },
+const useStyles = themed((c) => ({
+  root: { flex: 1, backgroundColor: c.bg },
   dim: { opacity: 0.6 },
-  top: { position: 'absolute', top: 48, start: 0, end: 0, gap: 8 },
-  bottom: { position: 'absolute', bottom: 16, start: 0, end: 0, gap: 8 },
-  row: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, alignItems: 'center' },
-  button: {
-    minHeight: touch.min,
-    minWidth: touch.min,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+  grow: { flex: 1 },
+  top: { position: 'absolute', start: 0, end: 0, gap: space[1] },
+  bottom: { position: 'absolute', bottom: space[2], start: 0, end: 0, gap: space[1] },
+  row: {
+    flexDirection: 'row',
+    gap: space[1],
+    paddingHorizontal: space[2],
+    alignItems: 'center',
+  },
+  pill: { marginHorizontal: space[2], borderRadius: radius.sheet, flexDirection: 'row' },
+  pillButton: {
+    minHeight: target.app,
+    minWidth: target.app,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
-    borderWidth: 2,
-    borderColor: colors.border,
+    gap: space[1],
+    paddingHorizontal: space[2],
   },
-  buttonText: { ...type.body, fontFamily: fonts.bold, fontSize: 20 },
+  button: {
+    minHeight: target.app,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    borderRadius: radius.sheet,
+    borderWidth: 1,
+    borderColor: c.controlLine,
+    paddingHorizontal: space[3],
+    backgroundColor: c.surface,
+  },
+  main: { backgroundColor: c.accent, borderColor: c.accent },
+  filter: { minHeight: target.app, justifyContent: 'center' },
+  /** the finger has 64 dp, the eye less: these lie over the map all the time */
   chip: {
-    minHeight: touch.min,
-    borderRadius: 32,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    backgroundColor: colors.bg,
-    borderWidth: 2,
-    borderColor: colors.border,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[0],
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingHorizontal: space[2],
   },
-  chipOn: { backgroundColor: colors.text, borderColor: colors.text },
-  chipOnText: { color: colors.primaryText },
-  notice: {
-    ...type.body,
-    marginHorizontal: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#FEF3C7',
-  },
+  notice: { marginHorizontal: space[2] },
   speed: {
     alignSelf: 'flex-start',
-    marginHorizontal: 12,
+    marginHorizontal: space[2],
     alignItems: 'center',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    backgroundColor: colors.bg,
+    paddingHorizontal: space[3],
+    paddingBottom: space[1],
   },
-  card: {
-    marginHorizontal: 12,
-    padding: 16,
-    gap: 8,
-    borderRadius: 16,
-    backgroundColor: colors.bg,
-  },
-  attribution: {
-    ...type.body,
-    fontSize: 12,
-    alignSelf: 'flex-start',
-    marginHorizontal: 12,
-    paddingHorizontal: 6,
-    backgroundColor: '#FFFFFFCC',
-  },
-});
+  attribution: { marginHorizontal: space[2] },
+}));

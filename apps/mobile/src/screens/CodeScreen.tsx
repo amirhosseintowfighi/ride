@@ -1,12 +1,12 @@
 import { otpCodeSchema, toPersianDigits } from '@ride/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Field, Screen } from '../ui';
+import { AuthHero } from '../design/AuthHero';
+import { BigButton, ErrorText, Field, Screen, Txt } from '../ui';
 
 export function CodeScreen({
   phoneE164,
@@ -58,18 +58,20 @@ export function CodeScreen({
 
   const local = toPersianDigits(`0${phoneE164.slice(3)}`);
   return (
-    <Screen title="کد تأیید">
-      <Text style={[type.body, { color: colors.muted }]}>کد پیامک‌شده به {local} را وارد کن.</Text>
-      <Field
-        label="کد ۶ رقمی"
-        value={code}
-        onChangeText={setCode}
-        keyboardType="number-pad"
-        autoComplete="sms-otp"
-        textContentType="oneTimeCode"
-        maxLength={6}
-        testID="code-input"
-      />
+    <Screen>
+      <AuthHero title="کد تأیید">
+        <Txt>کد پیامک‌شده به {local} را وارد کن.</Txt>
+        <Field
+          label="کد ۶ رقمی"
+          value={code}
+          onChangeText={setCode}
+          keyboardType="number-pad"
+          autoComplete="sms-otp"
+          textContentType="oneTimeCode"
+          maxLength={6}
+          testID="code-input"
+        />
+      </AuthHero>
       <ErrorText>{error}</ErrorText>
       <BigButton
         label={busy ? 'در حال بررسی…' : 'ورود'}

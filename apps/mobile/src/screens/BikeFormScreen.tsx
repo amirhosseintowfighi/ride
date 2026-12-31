@@ -1,12 +1,12 @@
 import { formatNumberFa, type MotorcycleModel, type UserMotorcycle } from '@ride/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { space } from '@ride/ui';
+import { View } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useRouter } from 'expo-router';
-import { colors, touch, type } from '../theme';
-import { BigButton, ErrorText, Field, Screen, Stepper } from '../ui';
+import { BigButton, Choice, ErrorText, Field, Screen, Stepper, ToggleRow, Txt } from '../ui';
 
 export function BikeFormScreen({ bikeId }: { bikeId?: string }) {
   const api = useApi();
@@ -16,11 +16,7 @@ export function BikeFormScreen({ bikeId }: { bikeId?: string }) {
   if (!models.data || (bikeId && !bike)) {
     return (
       <Screen title="موتور">
-        {models.isError ? (
-          <ErrorText>{errorFa(models.error)}</ErrorText>
-        ) : (
-          <Text style={type.body}>یک لحظه…</Text>
-        )}
+        {models.isError ? <ErrorText>{errorFa(models.error)}</ErrorText> : <Txt>یک لحظه…</Txt>}
       </Screen>
     );
   }
@@ -75,34 +71,31 @@ function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMoto
   return (
     <Screen title={bike ? 'ویرایش موتور' : 'افزودن موتور'} testID="bike-form">
       {!bike ? (
-        <View style={{ gap: 8 }}>
-          <Text style={type.body}>مدل موتور</Text>
+        <View style={{ gap: space[1] }}>
+          <Txt>مدل موتور</Txt>
           {models.map((m) => (
-            <Pressable
+            <Choice
               key={m.id}
               testID={`model-${m.id}`}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: m.id === modelId }}
-              accessibilityLabel={`${m.make} ${m.model}`}
+              radio
+              on={m.id === modelId}
+              label={`${m.make} ${m.model}`}
               onPress={() => {
                 setModelId(m.id);
                 if (!customTank) setTank(m.tankL);
               }}
-              style={[styles.option, m.id === modelId && styles.optionSelected]}
             >
-              <Text style={[type.body, styles.ltr]}>
+              <Txt style={LTR}>
                 {m.make} {m.model}
-              </Text>
-              <Text style={[type.body, { color: colors.muted }]}>
-                باک {formatNumberFa(m.tankL, { fractionDigits: 1 })} لیتر
-              </Text>
-            </Pressable>
+              </Txt>
+              <Txt tone="muted">باک {formatNumberFa(m.tankL, { fractionDigits: 1 })} لیتر</Txt>
+            </Choice>
           ))}
         </View>
       ) : (
-        <Text style={[type.title, styles.ltr]}>
+        <Txt as="h2" style={LTR}>
           {bike.model.make} {bike.model.model}
-        </Text>
+        </Txt>
       )}
 
       <Field
@@ -122,15 +115,12 @@ function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMoto
         format={(v) => `${formatNumberFa(v)} کیلوگرم`}
       />
 
-      <View style={styles.switchRow}>
-        <Text style={type.body}>باک غیر استاندارد دارم</Text>
-        <Switch
-          value={customTank}
-          onValueChange={setCustomTank}
-          accessibilityLabel="باک غیر استاندارد دارم"
-          testID="custom-tank"
-        />
-      </View>
+      <ToggleRow
+        label="باک غیر استاندارد دارم"
+        value={customTank}
+        onChange={setCustomTank}
+        testID="custom-tank"
+      />
       {customTank && (
         <Stepper
           label="حجم باک"
@@ -156,21 +146,5 @@ function BikeForm({ models, bike }: { models: MotorcycleModel[]; bike?: UserMoto
   );
 }
 
-const styles = StyleSheet.create({
-  option: {
-    minHeight: touch.min,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 12,
-    justifyContent: 'center',
-  },
-  optionSelected: { borderColor: colors.primary, backgroundColor: '#FFF7ED' },
-  ltr: { writingDirection: 'ltr', textAlign: 'right' },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: touch.min,
-  },
-});
+/** «BMW R 1250 GS» stays in one piece, at the right edge */
+const LTR = { writingDirection: 'ltr', textAlign: 'right' } as const;

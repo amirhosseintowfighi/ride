@@ -14,17 +14,20 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { space } from '@ride/ui';
+import { ActivityIndicator, View } from 'react-native';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi, usePacks } from '../AppContext';
 import { errorFa } from '../errors';
 import { activePack } from '../packs/store';
 import { useSession } from '../session/session';
-import { colors, touch, type } from '../theme';
+import { Contour } from '../design/art';
+import { Glass, GlassScene } from '../design/Glass';
+import { themed, Txt, useTheme } from '../design/theme';
 import { useDraft } from '../trips/draft';
 import { eighthsFa } from '../trips/format';
 import { TripView } from '../trips/TripView';
-import { BigButton, ErrorText, Field, Screen, Stepper } from '../ui';
+import { BigButton, Card, Chip, ErrorText, Field, IconButton, Note, Screen, Stepper } from '../ui';
 import { PlaceSearch, type SearchHit } from './PlaceSearch';
 
 const PASSENGER_KG = 70;
@@ -36,6 +39,8 @@ const UNPAVED = [
 
 /** `initialQuery` opens search straight away: rekab://plan?q=رامسر */
 export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
+  const s = useStyles();
+  const { c } = useTheme();
   const api = useApi();
   const router = useRouter();
   const d = useDraft();
@@ -106,7 +111,7 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
           plan={d.plan}
           onPick={online ? (i) => plan.mutate(i) : undefined}
         />
-        {plan.isPending && <ActivityIndicator size="large" color={colors.primary} />}
+        {plan.isPending && <ActivityIndicator size="large" color={c.accent} />}
         <ErrorText>{plan.isError ? errorFa(plan.error) : null}</ErrorText>
         <Field
           label="اسم سفر"
@@ -135,116 +140,121 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
   const folded = d.title !== null && !editPoints;
   const ready = online && d.points.length >= 2 && !plan.isPending && !bikes.isPending;
   return (
-    <View style={styles.root}>
+    <View style={s.root}>
       <Screen title="برنامه‌ریزی سفر" testID="plan-screen">
         {!online && (
-          <Text style={styles.note} accessibilityRole="alert">
+          <Note kind="info" alert>
             مسیر تازه آفلاین ممکن نیست. نقطه‌ها می‌مانند؛ وقتی آنلاین شدی همین‌جا مسیر را بساز.
-          </Text>
+          </Note>
         )}
-        {d.title && <Text style={type.title}>{d.title}</Text>}
-        {folded && (
-          <>
-            <Text style={type.body} testID="route-points">
-              {formatNumberFa(d.points.length)} نقطه از این مسیر، به ترتیب.
-            </Text>
-            <BigButton
-              label="تغییر نقطه‌ها"
-              variant="secondary"
-              onPress={() => setEditPoints(true)}
-              testID="edit-points"
-            />
-          </>
-        )}
-        {!folded &&
-          d.points.map((p, i) => (
-            <View key={`${p.lat},${p.lon},${i}`} style={styles.point}>
-              <Text style={[type.body, styles.muted]}>
-                {i === 0 ? 'شروع' : i === d.points.length - 1 ? 'مقصد' : 'توقف'}
-              </Text>
-              <Text style={[type.title, styles.grow]} numberOfLines={1}>
-                {p.name}
-              </Text>
-              <Pressable
-                testID={`remove-point-${i}`}
-                accessibilityRole="button"
-                accessibilityLabel={`حذف ${p.name}`}
-                onPress={() => d.setPoints(d.points.filter((_, j) => j !== i))}
-                style={styles.small}
-              >
-                <Text style={type.title}>×</Text>
-              </Pressable>
-            </View>
-          ))}
-        {d.points.length < MAX_WAYPOINTS && (
-          <>
-            {!pack && !online && (
-              <Text style={type.body}>
-                شهرها و جاها را از نقشه‌ی روی گوشی پیدا می‌کنیم. اول یک نقشه دانلود کن.
-              </Text>
+        <GlassScene style={s.points} background={<Contour opacity={0.06} />}>
+          <Glass style={s.glass}>
+            {d.title && <Txt as="h2">{d.title}</Txt>}
+            {folded && (
+              <>
+                <Txt testID="route-points">
+                  {formatNumberFa(d.points.length)} نقطه از این مسیر، به ترتیب.
+                </Txt>
+                <BigButton
+                  label="تغییر نقطه‌ها"
+                  variant="secondary"
+                  onPress={() => setEditPoints(true)}
+                  testID="edit-points"
+                />
+              </>
             )}
-            <BigButton
-              label={
-                !pack && !online ? 'دانلود نقشه' : d.points.length ? 'افزودن نقطه' : 'انتخاب شروع'
-              }
-              variant={d.points.length >= 2 ? 'secondary' : undefined}
-              onPress={() => (pack || online ? setSearching(true) : router.push('/packs'))}
-              testID="add-point"
-            />
-            <BigButton
-              label="جای فعلی من"
-              variant="secondary"
-              onPress={() => void addHere()}
-              testID="add-here"
-            />
-          </>
-        )}
-        {d.points.length >= 2 && (
-          <BigButton
-            label="برعکس کردن مسیر"
-            variant="secondary"
-            onPress={() => d.setPoints([...d.points].reverse())}
-            testID="reverse-points"
-          />
-        )}
+            {!folded &&
+              d.points.map((p, i) => (
+                <View key={`${p.lat},${p.lon},${i}`} style={s.point}>
+                  <Txt style={s.role}>
+                    {i === 0 ? 'شروع' : i === d.points.length - 1 ? 'مقصد' : 'توقف'}
+                  </Txt>
+                  <Txt as="h2" style={s.grow} numberOfLines={1}>
+                    {p.name}
+                  </Txt>
+                  <IconButton
+                    icon="close"
+                    label={`حذف ${p.name}`}
+                    onPress={() => d.setPoints(d.points.filter((_, j) => j !== i))}
+                    testID={`remove-point-${i}`}
+                  />
+                </View>
+              ))}
+            {d.points.length < MAX_WAYPOINTS && (
+              <>
+                {!pack && !online && (
+                  <Txt>شهرها و جاها را از نقشه‌ی روی گوشی پیدا می‌کنیم. اول یک نقشه دانلود کن.</Txt>
+                )}
+                <BigButton
+                  label={
+                    !pack && !online
+                      ? 'دانلود نقشه'
+                      : d.points.length
+                        ? 'افزودن نقطه'
+                        : 'انتخاب شروع'
+                  }
+                  variant={d.points.length >= 2 ? 'secondary' : undefined}
+                  onPress={() => (pack || online ? setSearching(true) : router.push('/packs'))}
+                  testID="add-point"
+                />
+                <BigButton
+                  label="جای فعلی من"
+                  variant="secondary"
+                  onPress={() => void addHere()}
+                  testID="add-here"
+                />
+              </>
+            )}
+            {d.points.length >= 2 && (
+              <BigButton
+                label="برعکس کردن مسیر"
+                variant="secondary"
+                onPress={() => d.setPoints([...d.points].reverse())}
+                testID="reverse-points"
+              />
+            )}
+          </Glass>
+        </GlassScene>
         <ErrorText>{notice}</ErrorText>
 
-        <View style={styles.options}>
-          <Option
-            label={t('route.preferCurvy')}
-            on={d.preferCurvy}
-            onPress={() => d.set({ preferCurvy: !d.preferCurvy })}
-            testID="option-curvy"
-          />
-          <Option
-            label={t('route.avoidHighways')}
-            on={d.avoidHighways}
-            onPress={() => d.set({ avoidHighways: !d.avoidHighways })}
-            testID="option-highways"
-          />
-          {UNPAVED.map(([key, label]) => (
-            <Option
-              key={key}
-              radio
-              label={label}
-              on={d.unpaved === key}
-              onPress={() => d.set({ unpaved: key })}
-              testID={`option-unpaved-${key}`}
+        <Card>
+          <View style={s.options}>
+            <Chip
+              label={t('route.preferCurvy')}
+              on={d.preferCurvy}
+              onPress={() => d.set({ preferCurvy: !d.preferCurvy })}
+              testID="option-curvy"
             />
-          ))}
-          <Option
-            label="ترک‌نشین دارم"
-            on={d.passenger}
-            onPress={() => d.set({ passenger: !d.passenger })}
-            testID="option-passenger"
-          />
-        </View>
-        <Text style={[type.body, styles.muted]}>آزادراه همیشه کنار گذاشته می‌شود.</Text>
+            <Chip
+              label={t('route.avoidHighways')}
+              on={d.avoidHighways}
+              onPress={() => d.set({ avoidHighways: !d.avoidHighways })}
+              testID="option-highways"
+            />
+            {UNPAVED.map(([key, label]) => (
+              <Chip
+                key={key}
+                radio
+                label={label}
+                on={d.unpaved === key}
+                onPress={() => d.set({ unpaved: key })}
+                testID={`option-unpaved-${key}`}
+              />
+            ))}
+            <Chip
+              label="ترک‌نشین دارم"
+              on={d.passenger}
+              onPress={() => d.set({ passenger: !d.passenger })}
+              testID="option-passenger"
+            />
+          </View>
+          <Txt tone="muted">آزادراه همیشه کنار گذاشته می‌شود.</Txt>
+        </Card>
 
         {bikes.data && bikes.data.length > 1 && (
-          <View style={styles.options}>
+          <View style={s.options}>
             {bikes.data.map((b) => (
-              <Option
+              <Chip
                 key={b.id}
                 radio
                 label={b.nickname ?? `${b.model.make} ${b.model.model}`}
@@ -255,30 +265,32 @@ export function PlanScreen({ initialQuery }: { initialQuery?: string }) {
             ))}
           </View>
         )}
-        {bike && (
+        <Card>
+          {bike && (
+            <Stepper
+              label="بنزین الان"
+              value={d.eighths}
+              onChange={(eighths) => d.set({ eighths })}
+              step={1}
+              min={0}
+              max={8}
+              format={eighthsFa}
+            />
+          )}
           <Stepper
-            label="بنزین الان"
-            value={d.eighths}
-            onChange={(eighths) => d.set({ eighths })}
+            label="حرکت"
+            value={d.departInH}
+            onChange={(departInH) => d.set({ departInH })}
             step={1}
             min={0}
-            max={8}
-            format={eighthsFa}
+            max={72}
+            format={(h) => {
+              if (h === 0) return 'همین حالا';
+              const at = new Date(now + h * 3_600_000);
+              return `${formatTehranTime(at)}، ${formatJalaliDate(at)}`;
+            }}
           />
-        )}
-        <Stepper
-          label="حرکت"
-          value={d.departInH}
-          onChange={(departInH) => d.set({ departInH })}
-          step={1}
-          min={0}
-          max={72}
-          format={(h) => {
-            if (h === 0) return 'همین حالا';
-            const at = new Date(now + h * 3_600_000);
-            return `${formatTehranTime(at)}، ${formatJalaliDate(at)}`;
-          }}
-        />
+        </Card>
 
         <ErrorText>{plan.isError ? errorFa(plan.error) : null}</ErrorText>
         <BigButton
@@ -376,55 +388,19 @@ function PointSearch({
   );
 }
 
-function Option({
-  label,
-  on,
-  onPress,
-  testID,
-  radio,
-}: {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  testID: string;
-  radio?: boolean;
-}) {
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole={radio ? 'radio' : 'switch'}
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={[styles.option, on && styles.optionOn]}
-    >
-      <Text style={[type.body, on && styles.optionOnText]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
+const useStyles = themed((c) => ({
   root: { flex: 1 },
   grow: { flex: 1 },
-  muted: { color: colors.muted },
-  note: { ...type.body, padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
+  /** the lines show around the glass */
+  points: { margin: -space[2], padding: space[2] },
+  glass: { padding: space[3], gap: space[2] },
+  role: { minWidth: 40 },
   point: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space[2],
     borderBottomWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.line,
   },
-  small: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
-    minHeight: touch.min,
-    borderRadius: 32,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.border,
-  },
-  optionOn: { backgroundColor: colors.text, borderColor: colors.text },
-  optionOnText: { color: colors.primaryText },
-});
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: space[1] },
+}));

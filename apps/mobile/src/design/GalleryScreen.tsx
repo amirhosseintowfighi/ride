@@ -47,18 +47,18 @@ export function GalleryScreen({ theme = 'dark' }: { theme?: ThemeName }) {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { t } = useTheme();
+  const { c } = useTheme();
   return (
     <View style={{ gap: space[3] }}>
-      <Text style={textStyle(t, 'h2')}>{title}</Text>
+      <Text style={textStyle(c, 'h2')}>{title}</Text>
       {children}
     </View>
   );
 }
 
 function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => void }) {
-  const { t } = useTheme();
-  const caption = { ...textStyle(t, 'caption'), color: t.muted };
+  const { c } = useTheme();
+  const caption = { ...textStyle(c, 'caption'), color: c.muted };
   const chips = (
     <View style={styles.wrap}>
       {(['fuel', 'wrench', 'bed'] as const).map((i, n) => (
@@ -66,12 +66,12 @@ function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => v
           key={i}
           style={[
             styles.chip,
-            { borderColor: t.controlLine },
-            n === 0 && { backgroundColor: t.accent, borderColor: t.accent },
+            { borderColor: c.controlLine },
+            n === 0 && { backgroundColor: c.accent, borderColor: c.accent },
           ]}
         >
-          <Icon name={i} size={22} color={n === 0 ? t.accentInk : t.ink} />
-          <Text style={[textStyle(t, 'caption'), n === 0 && { color: t.accentInk }]}>
+          <Icon name={i} size={22} color={n === 0 ? c.accentInk : c.ink} />
+          <Text style={[textStyle(c, 'caption'), n === 0 && { color: c.accentInk }]}>
             {['پمپ‌بنزین', 'تعمیرگاه', 'اقامتگاه'][n]}
           </Text>
         </View>
@@ -80,7 +80,7 @@ function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => v
   );
   return (
     <ScrollView
-      style={{ backgroundColor: t.bg }}
+      style={{ backgroundColor: c.bg }}
       contentContainerStyle={{ padding: space[4], paddingTop: 48, gap: space[5] }}
       testID="gallery"
     >
@@ -93,11 +93,11 @@ function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => v
             accessibilityState={{ selected: n === name }}
             style={[
               styles.theme,
-              { borderColor: t.controlLine, backgroundColor: n === name ? t.accent : t.surface },
+              { borderColor: c.controlLine, backgroundColor: n === name ? c.accent : c.surface },
             ]}
             testID={`theme-${n}`}
           >
-            <Text style={[textStyle(t, 'body'), n === name && { color: t.accentInk }]}>
+            <Text style={[textStyle(c, 'body'), n === name && { color: c.accentInk }]}>
               {THEMES[n]}
             </Text>
           </Pressable>
@@ -108,38 +108,38 @@ function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => v
         <GlassScene
           style={{ borderRadius: radius.card, height: 260, justifyContent: 'flex-end' }}
           background={
-            <View style={{ flex: 1, backgroundColor: t.surface }}>
+            <View style={{ flex: 1, backgroundColor: c.surface }}>
               <Contour opacity={0.06} />
               <Illustration name="ride" on="surface" />
             </View>
           }
         >
           <Glass style={{ margin: space[2], padding: space[3], gap: space[2] }} testID="glass-art">
-            <Text style={textStyle(t, 'h2')}>{SAMPLE}</Text>
+            <Text style={textStyle(c, 'h2')}>{SAMPLE}</Text>
             {chips}
           </Glass>
         </GlassScene>
       </Section>
       <Section title="شیشه روی نقشه (بدون محو)">
-        <View style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: t.bg }}>
+        <View style={{ borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.bg }}>
           <Contour opacity={0.06} />
           <View style={{ padding: space[2] }}>
             <Illustration name="plan" style={{ height: 150, alignSelf: 'center' }} />
           </View>
           <Glass over="map" style={{ ...styles.pill, margin: space[2] }} testID="glass-map">
             <Icon name="search" />
-            <Text style={textStyle(t, 'body')}>جست‌وجوی جا یا نشانی</Text>
+            <Text style={textStyle(c, 'body')}>جست‌وجوی جا یا نشانی</Text>
           </Glass>
         </View>
       </Section>
 
       <Section title="رنگ‌ها و کنتراست">
         <View style={styles.wrap}>
-          {COLOURS.map((c) => (
-            <View key={c} style={[styles.swatch, { backgroundColor: t.surface }]}>
-              <View style={[styles.dot, { backgroundColor: t[c] }]} />
-              <Text style={textStyle(t, 'caption')}>{c}</Text>
-              <Text style={caption}>{contrast(t[c], t.surface).toFixed(1)}</Text>
+          {COLOURS.map((k) => (
+            <View key={k} style={[styles.swatch, { backgroundColor: c.surface }]}>
+              <View style={[styles.dot, { backgroundColor: c[k] }]} />
+              <Text style={textStyle(c, 'caption')}>{k}</Text>
+              <Text style={caption}>{contrast(c[k], c.surface).toFixed(1)}</Text>
             </View>
           ))}
         </View>
@@ -148,7 +148,7 @@ function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => v
         {(Object.keys(type) as TypeName[]).map((n) => (
           <Text
             key={n}
-            style={textStyle(t, n)}
+            style={textStyle(c, n)}
             maxFontSizeMultiplier={n.startsWith('ride') ? RIDE_TEXT_MAX : undefined}
           >
             {n === 'rideHuge' ? '۸۷' : SAMPLE}
@@ -165,7 +165,7 @@ function Page({ name, onTheme }: { name: ThemeName; onTheme: (n: ThemeName) => v
         </View>
       </Section>
       <Section title="نوار مسیر (داده‌ی نمایشی)">
-        <View style={{ backgroundColor: t.surface, borderRadius: radius.card, padding: space[3] }}>
+        <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space[3] }}>
           <RouteStrip line={LINE} heights={HEIGHTS} label="مسیر و ارتفاع نمایشی" />
         </View>
       </Section>

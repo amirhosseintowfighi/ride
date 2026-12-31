@@ -19,6 +19,7 @@ log "android $(adb shell getprop ro.build.version.release), $(adb shell getprop 
 # a slow runner makes Android's own System UI "not respond"; that dialog would cover the app.
 # Crashes of our app still fail the run: the screen or the check result never appears.
 adb shell settings put global hide_error_dialogs 1
+night no
 adb install -r "$apk" >"$out/install.txt" 2>&1 || fail "install: $(tail -1 "$out/install.txt")"
 adb push "$pack" /data/local/tmp/spike.pmtiles >/dev/null
 adb shell "chmod 644 /data/local/tmp/spike.pmtiles; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/spike.pmtiles files/spike.pmtiles" ||
@@ -38,11 +39,31 @@ log "bundle: $(curl -s -m 300 -o /dev/null -w '%{http_code} %{size_download} byt
 adb reverse tcp:8081 tcp:8081
 adb reverse tcp:4000 tcp:4000
 
+# for the eye only: the icon among the other apps, and the first moment of the app
+adb shell input keyevent HOME && sleep 2
+adb shell input swipe 540 1900 540 500 300 && sleep 3
+shot 0-launcher
+adb shell input keyevent HOME && sleep 1
+(for n in {0..7}; do adb exec-out screencap -p >"$out/0-splash-$n.png" && sleep 0.3; done) &
+at="$!"
+adb shell am start -n "$pkg/.MainActivity" 2>&1 | tail -2
+wait "$at"
+# photographs that still show the other apps are left out
+for n in {1..7}; do
+  cmp -s "$out/0-splash-0.png" "$out/0-splash-$n.png" || { shown "0-splash-$n" && break; }
+done
+adb shell am force-stop "$pkg"
+
 adb logcat -c
 launch
 wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did not appear"
 sleep 3
-shot 1-sign-in
+shot_both 1-sign-in
+night yes
+# Android leaves the line out when nothing up or down there is light
+bars="$(adb shell dumpsys window | tr -d '\r' | grep -E 'mNavBarColorWindowCandidate=|mLastAppearance=' || true)"
+night no
+soft buttons-dark "$([[ $bars == *"$pkg"* && $bars != *LIGHT_NAVIGATION_BARS* ]] && echo ok || echo FAIL)" "Android's own buttons at night: $(echo $bars)"
 
 if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh

@@ -1,14 +1,24 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, type } from '../theme';
+import { View } from 'react-native';
+import { Txt } from '../design/theme';
 
-export function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
+/** `glass`: secondary text can't be read there */
+export function Fact({
+  label,
+  value,
+  glass,
+  testID,
+}: {
+  label: string;
+  value: string;
+  glass?: boolean;
+  testID?: string;
+}) {
   return (
-    <View style={styles.fact}>
-      <Text style={[type.body, styles.muted]}>{label}</Text>
-      <Text style={type.title} testID={testID}>
+    <View style={{ flex: 1 }}>
+      <Txt tone={glass ? 'ink' : 'muted'}>{label}</Txt>
+      <Txt as="h2" testID={testID}>
         {value}
-      </Text>
+      </Txt>
     </View>
   );
 }
-const styles = StyleSheet.create({ fact: { flex: 1 }, muted: { color: colors.muted } });

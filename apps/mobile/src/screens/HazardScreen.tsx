@@ -3,10 +3,10 @@ import { HAZARD_VOICE_MAX_S, HAZARDS_FA, SHIPPED_HAZARDS, type HazardType } from
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { radius, space, target } from '@ride/ui';
+import { Linking, Pressable, View } from 'react-native';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
-import { HazardIcon } from '../hazards/HazardIcon';
 import {
   addVoice,
   dropHazard,
@@ -17,14 +17,25 @@ import {
 import { watchGood } from '../nav/firstFix';
 import type { VoiceRecording } from '../hazards/voiceNotes';
 import { useSession } from '../session/session';
-import { colors, touch, type } from '../theme';
-import { BigButton, ErrorText, Screen } from '../ui';
+import { Icon } from '../design/art';
+import { themed, ThemeProvider, Txt, useTheme } from '../design/theme';
+import { BigButton, ErrorText, Note, Screen } from '../ui';
 
 /** a fix older than this is where the bike was, not where it is */
 const FRESH_MS = 5000;
 
 /** One tap on a picture and the hazard is reported. The voice note comes after, if at all. */
 export function HazardScreen() {
+  return (
+    <ThemeProvider name="ride">
+      <Report />
+    </ThemeProvider>
+  );
+}
+
+function Report() {
+  const s = useStyles();
+  const { c } = useTheme();
   const { positions, hazards } = getAppDeps();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [chosen, setChosen] = useState<HazardType | null>(null);
@@ -58,16 +69,14 @@ export function HazardScreen() {
   if (allowed === false)
     return (
       <Screen title="گزارش خطر" testID="hazard-denied">
-        <Text style={type.body}>برای گزارش خطر، اجازه‌ی دسترسی به موقعیت لازم است.</Text>
+        <Txt>برای گزارش خطر، اجازه‌ی دسترسی به موقعیت لازم است.</Txt>
         <BigButton label="تنظیمات گوشی" onPress={() => void Linking.openSettings()} />
       </Screen>
     );
   if (chosen)
     return (
       <Screen title={HAZARDS_FA[chosen]} testID="hazard-locating">
-        <Text style={type.body}>
-          دارم جایت را پیدا می‌کنم. همین که پیدا شد، گزارش خودش ثبت می‌شود.
-        </Text>
+        <Txt>دارم جایت را پیدا می‌کنم. همین که پیدا شد، گزارش خودش ثبت می‌شود.</Txt>
         <BigButton
           label="برگشت"
           variant="secondary"
@@ -80,7 +89,7 @@ export function HazardScreen() {
     );
   return (
     <Screen title="چه خطری؟" testID="hazard-screen">
-      <View style={styles.grid}>
+      <View style={s.grid}>
         {SHIPPED_HAZARDS.map((kind) => (
           <Pressable
             key={kind}
@@ -95,10 +104,10 @@ export function HazardScreen() {
                 setChosen(kind);
               }
             }}
-            style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+            style={({ pressed }) => [s.tile, pressed && s.pressed]}
           >
-            <HazardIcon type={kind} />
-            <Text style={styles.label}>{HAZARDS_FA[kind]}</Text>
+            <Icon name={kind} size={64} color={c.accent} />
+            <Txt style={s.label}>{HAZARDS_FA[kind]}</Txt>
           </Pressable>
         ))}
       </View>
@@ -145,7 +154,7 @@ function Reported({ report }: { report: QueuedHazard }) {
 
   return (
     <Screen title={HAZARDS_FA[report.type]} testID="hazard-reported">
-      <Text style={styles.done} testID="hazard-done" accessibilityRole="alert">
+      <Note kind="success" alert testID="hazard-done">
         {
           {
             sending: 'ثبت شد. دارم می‌فرستم…',
@@ -154,7 +163,7 @@ function Reported({ report }: { report: QueuedHazard }) {
             waiting: 'ثبت شد. اینترنت که وصل شد، خودش فرستاده می‌شود.',
           }[state]
         }
-      </Text>
+      </Note>
       <ErrorText>{error}</ErrorText>
       {state !== 'known' && <Voice report={report} />}
       <BigButton label="تمام" onPress={() => router.back()} testID="hazard-close" />
@@ -214,6 +223,7 @@ function Voice({ report }: { report: QueuedHazard }) {
   if (state === 'recording')
     return (
       <BigButton
+        icon="stop"
         label="دارم ضبط می‌کنم. تمام شد؟ بزن"
         variant="danger"
         onPress={() => void stop(true)}
@@ -221,16 +231,13 @@ function Voice({ report }: { report: QueuedHazard }) {
       />
     );
   if (state === 'saved')
-    return (
-      <Text style={type.body} testID="voice-sent">
-        صدایت ثبت شد. بقیه بعد از بررسی آن را می‌شنوند.
-      </Text>
-    );
+    return <Txt testID="voice-sent">صدایت ثبت شد. بقیه بعد از بررسی آن را می‌شنوند.</Txt>;
   return (
     <>
       {state === 'denied' && <ErrorText>اجازه‌ی میکروفون داده نشده. گزارشت ثبت است.</ErrorText>}
       {state === 'failed' && <ErrorText>صدا ضبط نشد. گزارشت ثبت است.</ErrorText>}
       <BigButton
+        icon="mic"
         label="توضیح با صدا (اختیاری)"
         variant="secondary"
         onPress={() => void start()}
@@ -240,22 +247,21 @@ function Voice({ report }: { report: QueuedHazard }) {
   );
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+const useStyles = themed((c) => ({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   tile: {
     flexBasis: '45%',
     flexGrow: 1,
-    minHeight: touch.primary * 1.75,
-    padding: 12,
-    gap: 8,
+    minHeight: target.ride * 1.75,
+    padding: space[2],
+    gap: space[1],
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
-    borderWidth: 3,
-    borderColor: colors.text,
-    backgroundColor: '#FACC15',
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: c.controlLine,
+    backgroundColor: c.surface,
   },
   pressed: { opacity: 0.6 },
-  label: { ...type.title, fontSize: 22, textAlign: 'center' },
-  done: { ...type.body, padding: 12, borderRadius: 12, backgroundColor: '#DCFCE7' },
-});
+  label: { textAlign: 'center' },
+}));

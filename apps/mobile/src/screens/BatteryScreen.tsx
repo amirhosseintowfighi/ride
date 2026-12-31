@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Linking, Platform, Text } from 'react-native';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Screen } from '../ui';
+import { Linking, Platform } from 'react-native';
+import { BigButton, ErrorText, Screen, Txt } from '../ui';
 
 /** From general knowledge of these phones; menu names differ by version and are not checked here. */
 const MAKERS = [
@@ -48,20 +47,20 @@ export function BatteryScreen() {
   };
   return (
     <Screen title="اگر ثبت سفر قطع می‌شود" testID="battery-screen">
-      <Text style={type.body}>
+      <Txt>
         بعضی گوشی‌ها برای صرفه‌جویی، برنامه‌ها را با صفحه‌ی خاموش می‌بندند. آن وقت وسط سفر جای خالی
         می‌افتد.
-      </Text>
+      </Txt>
       {[mine, ...MAKERS.filter((m) => m !== mine)].map((m, i) => (
-        <Text
+        <Txt
           key={m.name}
-          style={[type.body, i > 0 && { color: colors.muted }]}
+          tone={i > 0 ? 'muted' : 'ink'}
           testID={i === 0 ? 'battery-mine' : undefined}
         >
           {m.name}: {m.steps.join(' ')}
-        </Text>
+        </Txt>
       ))}
-      <Text style={type.body}>اسم گزینه‌ها در هر گوشی و هر نسخه کمی فرق می‌کند.</Text>
+      <Txt>اسم گزینه‌ها در هر گوشی و هر نسخه کمی فرق می‌کند.</Txt>
       <BigButton
         label="باز کردن اطلاعات برنامه"
         onPress={() => open(() => Linking.openSettings())}
@@ -78,9 +77,7 @@ export function BatteryScreen() {
         />
       )}
       <ErrorText>{error}</ErrorText>
-      <Text style={type.body}>
-        بعد یک سفر کوتاه با صفحه‌ی خاموش ثبت کن و ببین خط مسیر کامل است یا نه.
-      </Text>
+      <Txt>بعد یک سفر کوتاه با صفحه‌ی خاموش ثبت کن و ببین خط مسیر کامل است یا نه.</Txt>
     </Screen>
   );
 }

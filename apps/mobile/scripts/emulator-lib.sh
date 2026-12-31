@@ -3,10 +3,22 @@ log() { echo "[$(date +%T)] $*" | tee -a "$out/summary.txt"; }
 # Evidence also goes to the job log: artifacts aren't always reachable, and a log line always is.
 shot() {
   adb exec-out screencap -p >"$out/$1.png"
+  shown "$1"
+}
+shown() { # a picture that is already in $out
   convert "$out/$1.png" -resize 540x -quality 60 "$out/$1.jpg"
   echo "IMG-BEGIN $1"
   base64 -w 200 "$out/$1.jpg"
   echo "IMG-END $1"
+}
+# the theme of the phone; the app follows it while it runs
+night() { adb shell "cmd uimode night $1" >/dev/null && sleep 3; }
+# the same screen by day and at night
+shot_both() {
+  shot "$1"
+  night yes
+  shot "$1-dark"
+  night no
 }
 fail() {
   log "FAIL: $*"

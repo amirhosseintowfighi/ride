@@ -1,12 +1,13 @@
 import { formatNumberFa, formatTehranTime, toPersianDigits } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { radius, space } from '@ride/ui';
+import { Linking, View } from 'react-native';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi } from '../AppContext';
 import { sosMessage, type Place } from '../safety/sms';
 import { useSession } from '../session/session';
-import { colors, type } from '../theme';
+import { themed, ThemeProvider, Txt } from '../design/theme';
 import { BigButton, ErrorText, Screen } from '../ui';
 import { SOS_LIMITS_FA } from './SafetyNoticeScreen';
 
@@ -14,6 +15,15 @@ const localPhone = (e164: string) => `0${e164.slice(3)}`;
 
 /** Where am I, and one tap to the SMS app. Works without a network and without an account answer. */
 export function SosScreen() {
+  return (
+    <ThemeProvider name="ride">
+      <Sos />
+    </ThemeProvider>
+  );
+}
+
+function Sos() {
+  const s = useStyles();
   const api = useApi();
   const { positions, recorder, sms } = getAppDeps();
   const online = useSession((s) => s.status) === 'online';
@@ -64,80 +74,102 @@ export function SosScreen() {
 
   return (
     <Screen title="کمک" testID="sos-screen">
-      {place ? (
-        <View style={styles.place} testID="sos-place">
-          <Text style={type.body}>عرض جغرافیایی</Text>
-          <Text style={styles.number} testID="sos-lat" selectable>
-            {formatNumberFa(place.lat, { fractionDigits: 5 })}
-          </Text>
-          <Text style={type.body}>طول جغرافیایی</Text>
-          <Text style={styles.number} testID="sos-lon" selectable>
-            {formatNumberFa(place.lon, { fractionDigits: 5 })}
-          </Text>
-          <Text style={[type.body, styles.muted]} testID="sos-when">
-            ساعت {formatTehranTime(new Date(place.t))}
-            {place.accuracyM !== null && ` · با خطای ${formatNumberFa(place.accuracyM)} متر`}
-          </Text>
-          {now - place.t > 120_000 && (
-            <Text style={styles.old} testID="sos-old">
-              این جای قبلی توست. جای تازه هنوز پیدا نشده.
-            </Text>
-          )}
-        </View>
-      ) : (
-        <Text style={type.body} testID="sos-no-place">
-          {denied
-            ? 'رکاب اجازه‌ی دیدن جای تو را ندارد. از تنظیمات گوشی اجازه بده.'
-            : 'در حال پیدا کردن جای تو… زیر آسمان باز بایست.'}
-        </Text>
-      )}
-      <BigButton
-        variant="danger"
-        label="پیامک به همراه‌ها"
-        disabled={!contacts.length}
-        onPress={() => void send()}
-        testID="sos-sms"
-      />
+      <View style={s.panel}>
+        {place ? (
+          <View testID="sos-place">
+            <Txt tone="dangerInk">عرض جغرافیایی</Txt>
+            <Txt
+              as="display"
+              tone="dangerInk"
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              testID="sos-lat"
+              selectable
+            >
+              {formatNumberFa(place.lat, { fractionDigits: 5 })}
+            </Txt>
+            <Txt tone="dangerInk">طول جغرافیایی</Txt>
+            <Txt
+              as="display"
+              tone="dangerInk"
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              testID="sos-lon"
+              selectable
+            >
+              {formatNumberFa(place.lon, { fractionDigits: 5 })}
+            </Txt>
+            <Txt tone="dangerInk" testID="sos-when">
+              ساعت {formatTehranTime(new Date(place.t))}
+              {place.accuracyM !== null && ` · با خطای ${formatNumberFa(place.accuracyM)} متر`}
+            </Txt>
+            {now - place.t > 120_000 && (
+              <Txt tone="dangerInk" style={s.old} testID="sos-old">
+                این جای قبلی توست. جای تازه هنوز پیدا نشده.
+              </Txt>
+            )}
+          </View>
+        ) : (
+          <Txt tone="dangerInk" testID="sos-no-place">
+            {denied
+              ? 'رکاب اجازه‌ی دیدن جای تو را ندارد. از تنظیمات گوشی اجازه بده.'
+              : 'در حال پیدا کردن جای تو… زیر آسمان باز بایست.'}
+          </Txt>
+        )}
+        <BigButton
+          variant="inverse"
+          icon="share"
+          label="پیامک به همراه‌ها"
+          disabled={!contacts.length}
+          onPress={() => void send()}
+          testID="sos-sms"
+        />
+      </View>
       <ErrorText>{error}</ErrorText>
       {contacts.length ? (
-        <Text style={type.body} testID="sos-contacts">
+        <Txt testID="sos-contacts">
           به {contacts.map((c) => c.name).join('، ')}. متن آماده است، فقط «ارسال» را بزن.
-        </Text>
+        </Txt>
       ) : (
-        <Text style={type.body} testID="sos-no-contacts">
-          همراه اضطراری ثبت نکرده‌ای. از «پروفایل» اضافه کن.
-        </Text>
+        <Txt testID="sos-no-contacts">همراه اضطراری ثبت نکرده‌ای. از «پروفایل» اضافه کن.</Txt>
       )}
       <BigButton
         variant="secondary"
         label="تماس با اورژانس ۱۱۵"
         onPress={() => call('115')}
+        icon="phone"
         testID="sos-call-115"
       />
       <BigButton
         variant="secondary"
         label="امداد هلال احمر ۱۱۲"
         onPress={() => call('112')}
+        icon="phone"
         testID="sos-call-112"
       />
       {contacts.map((c) => (
         <BigButton
           key={c.phoneE164}
           variant="secondary"
+          icon="phone"
           label={`تماس با ${c.name}`}
           onPress={() => call(localPhone(c.phoneE164))}
         />
       ))}
-      <Text style={[type.body, styles.muted]} testID="sos-limits">
+      <Txt tone="muted" testID="sos-limits">
         {SOS_LIMITS_FA}
-      </Text>
+      </Txt>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  place: { gap: 2, padding: 16, borderRadius: 16, borderWidth: 2, borderColor: colors.danger },
-  number: { ...type.huge, fontSize: 40 },
-  old: { ...type.body, color: colors.danger },
-});
+const useStyles = themed((c) => ({
+  /** solid, and nothing behind it */
+  panel: {
+    gap: space[2],
+    padding: space[3],
+    borderRadius: radius.card,
+    backgroundColor: c.danger,
+  },
+  old: { fontFamily: 'Vazirmatn-Bold' },
+}));

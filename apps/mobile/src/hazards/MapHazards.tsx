@@ -3,15 +3,14 @@ import { HAZARDS_FA, type Hazard } from '@ride/shared';
 import { hazardSymbol, mapColours } from '@ride/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
+import { MapSheet } from '../map/MapSheet';
 import { useMapTheme } from '../map/theme';
 import { useSession } from '../session/session';
 import { agoFa, peopleFa } from '../trips/format';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Row } from '../ui';
-import { HazardIcon } from './HazardIcon';
+import { BigButton, ErrorText, Row, Txt } from '../ui';
 import { firstFix } from '../nav/firstFix';
 
 const REFRESH_MS = 60_000;
@@ -144,15 +143,11 @@ export function HazardCard({ hazard: h, onClose }: { hazard: Hazard; onClose: ()
   };
 
   return (
-    <View style={styles.card} testID="hazard-card">
-      <Row>
-        <HazardIcon type={h.type} size={40} />
-        <Text style={type.title}>{HAZARDS_FA[h.type]}</Text>
-      </Row>
-      <Text style={[type.body, styles.muted]}>
+    <MapSheet icon={h.type} title={HAZARDS_FA[h.type]} testID="hazard-card">
+      <Txt tone="muted">
         {agoFa(h.reportedAt)}
         {h.confirms > 0 ? ` · ${peopleFa(h.confirms)} گفته‌اند هنوز هست` : ''}
-      </Text>
+      </Txt>
       <ErrorText>{error}</ErrorText>
       {h.audioUrl && (
         <BigButton
@@ -178,7 +173,7 @@ export function HazardCard({ hazard: h, onClose }: { hazard: Hazard; onClose: ()
         />
       ) : (
         <Row>
-          <View style={styles.half}>
+          <View style={{ flex: 1 }}>
             <BigButton
               label="هنوز هست"
               disabled={busy}
@@ -186,7 +181,7 @@ export function HazardCard({ hazard: h, onClose }: { hazard: Hazard; onClose: ()
               testID="hazard-still"
             />
           </View>
-          <View style={styles.half}>
+          <View style={{ flex: 1 }}>
             <BigButton
               label="دیگر نیست"
               variant="secondary"
@@ -198,18 +193,6 @@ export function HazardCard({ hazard: h, onClose }: { hazard: Hazard; onClose: ()
         </Row>
       )}
       <BigButton label="بستن" variant="secondary" onPress={onClose} testID="close-hazard" />
-    </View>
+    </MapSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  half: { flex: 1 },
-  card: {
-    marginHorizontal: 12,
-    padding: 16,
-    gap: 8,
-    borderRadius: 16,
-    backgroundColor: colors.bg,
-  },
-});

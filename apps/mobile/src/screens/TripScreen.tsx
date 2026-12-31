@@ -2,16 +2,17 @@ import { t } from '@ride/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Share, Text } from 'react-native';
+import { ActivityIndicator, Share } from 'react-native';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
-import { colors, type } from '../theme';
+import { useTheme } from '../design/theme';
 import { TripView } from '../trips/TripView';
-import { BigButton, ErrorText, Screen } from '../ui';
+import { BigButton, EmptyState, ErrorText, Screen, Txt } from '../ui';
 
 /** A saved trip, read from the phone; from the account only when it isn't here yet. */
 export function TripScreen({ id }: { id: string }) {
+  const { c } = useTheme();
   const api = useApi();
   const qc = useQueryClient();
   const router = useRouter();
@@ -58,11 +59,13 @@ export function TripScreen({ id }: { id: string }) {
     return (
       <Screen title="سفر" testID="trip-missing">
         {online && remote.isPending ? (
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={c.accent} />
         ) : (
-          <Text style={type.body}>
-            {online ? errorFa(remote.error) : 'این سفر روی گوشی نیست. با اینترنت بازش کن.'}
-          </Text>
+          <EmptyState art={online ? 'broken' : 'offline'}>
+            <Txt>
+              {online ? errorFa(remote.error) : 'این سفر روی گوشی نیست. با اینترنت بازش کن.'}
+            </Txt>
+          </EmptyState>
         )}
       </Screen>
     );
@@ -78,10 +81,10 @@ export function TripScreen({ id }: { id: string }) {
       <TripView plan={trip.plan} />
       {online && (
         <>
-          <Text style={[type.body, { color: colors.muted }]}>
+          <Txt tone="muted">
             هر کس لینک را داشته باشد شروع و پایان مسیر را می‌بیند، ولی اسم، موتور و ساعت حرکتت را
             نه.
-          </Text>
+          </Txt>
           <BigButton
             label={share.isPending ? t('common.loading') : 'فرستادن لینک'}
             disabled={share.isPending}

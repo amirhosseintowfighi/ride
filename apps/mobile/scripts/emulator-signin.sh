@@ -17,7 +17,7 @@ type_into code-input "$code"
 tap code-submit
 wait_for 60 'safety notice' on_screen accept-notice || fail "no safety notice on the first run"
 layout 'safety notice'
-shot 3a-safety-notice
+shot_both 3a-safety-notice
 tap accept-notice
 wait_for 60 onboarding on_screen name-input || fail "no onboarding after sign-in"
 type_into name-input Sara
@@ -44,4 +44,4 @@ started=$(date +%s%3N)
 tap "download-$region"
 wait_for 240 'pack installed' on_screen "show-$region" || fail "the pack was not installed"
 result download ok "$(curl -s localhost:4000/packs | grep -oE '"bytes":[0-9]+' | head -1) in $(($(date +%s%3N) - started))ms, checksum included"
-shot 5-installed
+shot_both 5-installed

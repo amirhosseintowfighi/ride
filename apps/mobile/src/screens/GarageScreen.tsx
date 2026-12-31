@@ -1,11 +1,9 @@
 import { formatNumberFa } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Pressable, StyleSheet, Text } from 'react-native';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useRouter } from 'expo-router';
-import { colors, touch, type } from '../theme';
-import { BigButton, ErrorText, Screen } from '../ui';
+import { BigButton, EmptyState, ErrorText, LinkCard, Screen, Txt } from '../ui';
 
 export function GarageScreen({ onboarding }: { onboarding: boolean }) {
   const api = useApi();
@@ -16,25 +14,25 @@ export function GarageScreen({ onboarding }: { onboarding: boolean }) {
     <Screen title="گاراژ من" testID="garage-screen">
       {bikes.isError && <ErrorText>{errorFa(bikes.error)}</ErrorText>}
       {bikes.data?.length === 0 && (
-        <Text style={[type.body, { color: colors.muted }]}>
-          هنوز موتوری اضافه نکرده‌ای. برای برنامه‌ریزی بنزین، موتورت را اضافه کن.
-        </Text>
+        <EmptyState art="ride">
+          <Txt tone="muted">
+            هنوز موتوری اضافه نکرده‌ای. برای برنامه‌ریزی بنزین، موتورت را اضافه کن.
+          </Txt>
+        </EmptyState>
       )}
       {bikes.data?.map((b) => (
-        <Pressable
+        <LinkCard
           key={b.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${b.model.make} ${b.model.model}`}
-          style={styles.card}
+          label={`${b.model.make} ${b.model.model}`}
           onPress={() => router.push({ pathname: '/garage/[id]', params: { id: b.id } })}
         >
-          <Text style={type.title}>{b.nickname ?? `${b.model.make} ${b.model.model}`}</Text>
-          <Text style={[type.body, { color: colors.muted }]}>
+          <Txt as="h2">{b.nickname ?? `${b.model.make} ${b.model.model}`}</Txt>
+          <Txt tone="muted">
             باک {formatNumberFa(b.tankL, { fractionDigits: 1 })} لیتر
             {b.tankOverrideL !== null ? ' (غیر استاندارد)' : ''} · بار {formatNumberFa(b.luggageKg)}{' '}
             کیلوگرم · {b.calibration.calibrated ? 'کالیبره شده' : 'کالیبره نشده'}
-          </Text>
-        </Pressable>
+          </Txt>
+        </LinkCard>
       ))}
       <BigButton
         label="افزودن موتور"
@@ -52,14 +50,3 @@ export function GarageScreen({ onboarding }: { onboarding: boolean }) {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    minHeight: touch.primary,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 16,
-    gap: 4,
-  },
-});

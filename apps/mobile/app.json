@@ -6,7 +6,7 @@
     "version": "0.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "extra": {
       "supportsRTL": true,
       "forcesRTL": true
@@ -26,7 +26,7 @@
         "com.google.android.gms.permission.AD_ID"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B0E11",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -37,6 +37,7 @@
       "expo-dev-client",
       "@maplibre/maplibre-react-native",
       "./plugins/with-map-assets",
+      "./plugins/with-splash",
       [
         "expo-font",
         {

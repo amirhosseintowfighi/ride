@@ -1,9 +1,12 @@
 import { SETTLEMENT_FA, type PackHit, type PlaceCategory } from '@ride/shared';
+import { icons, radius, space, target, type IconName } from '@ride/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SponsoredMark } from '../ads/SponsoredMark';
 import { useSponsors } from '../ads/sponsors';
-import { colors, touch, type } from '../theme';
+import { Icon } from '../design/art';
+import { themed, Txt, useTheme } from '../design/theme';
 import { BigButton } from '../ui';
 
 export type SearchHit =
@@ -17,6 +20,12 @@ export const kindFa = (hit: SearchHit, categories: PlaceCategory[] = []) =>
     : hit.kind === 'online'
       ? hit.detail
       : (categories.find((c) => c.key === hit.place.category)?.nameFa ?? '');
+
+/** the icon of its category; a pin for towns and what we don't know */
+export function kindIcon(hit: SearchHit, categories: PlaceCategory[] = []): IconName {
+  const icon = hit.kind === 'place' && categories.find((c) => c.key === hit.place.category)?.icon;
+  return icon && icon in icons ? (icon as IconName) : 'pin';
+}
 
 interface Result<T> {
   query: string;
@@ -43,6 +52,9 @@ export function PlaceSearch<T extends SearchHit>({
   onClose: () => void;
   emptyText?: string;
 }) {
+  const s = useStyles();
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState(initialQuery);
   const [result, setResult] = useState<Result<T> | null>(null);
   const latest = useRef(initialQuery);
@@ -87,19 +99,28 @@ export function PlaceSearch<T extends SearchHit>({
   // It covers the map: VoiceOver must not find the buttons behind it (iOS only). On Android
   // `collapsable` keeps the children inside this view, where scripts/layout-check.py looks for them.
   return (
-    <View style={styles.search} testID="search-panel" accessibilityViewIsModal collapsable={false}>
-      <TextInput
-        autoFocus
-        value={query}
-        onChangeText={onType}
-        placeholder="شهر، روستا، پمپ‌بنزین…"
-        placeholderTextColor={colors.muted}
-        accessibilityLabel="جست‌وجو در نقشه"
-        testID="search-input"
-        style={styles.input}
-      />
+    <View
+      style={[s.search, { paddingTop: insets.top + space[1] }]}
+      testID="search-panel"
+      accessibilityViewIsModal
+      collapsable={false}
+    >
+      <View style={s.field}>
+        <Icon name="search" color={c.muted} />
+        <TextInput
+          autoFocus
+          value={query}
+          onChangeText={onType}
+          selectionColor={c.accent}
+          placeholder="شهر، روستا، پمپ‌بنزین…"
+          placeholderTextColor={c.muted}
+          accessibilityLabel="جست‌وجو در نقشه"
+          testID="search-input"
+          style={s.input}
+        />
+      </View>
       <FlatList
-        style={styles.root}
+        style={s.root}
         testID="search-results"
         onViewableItemsChanged={onViewable}
         keyboardShouldPersistTaps="handled"
@@ -107,28 +128,29 @@ export function PlaceSearch<T extends SearchHit>({
         keyExtractor={(h) => h.id}
         ListEmptyComponent={
           result?.state === 'done' && result.query.trim() ? (
-            <Text style={[type.body, styles.muted]}>{emptyText}</Text>
+            <Txt tone="muted">{emptyText}</Txt>
           ) : undefined
         }
         ListFooterComponent={
           result?.state === 'failed' ? (
-            <Text style={[type.body, styles.muted]} accessibilityRole="alert">
+            <Txt tone="muted" accessibilityRole="alert">
               جست‌وجوی آنلاین جواب نداد. اینترنت را ببین و دوباره بنویس.
-            </Text>
+            </Txt>
           ) : undefined
         }
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
             onPress={() => onPick(item)}
-            style={styles.result}
+            style={s.result}
             testID={`hit-${item.id}`}
           >
-            <Text style={type.title}>{item.name}</Text>
-            {kindFa(item, categories) && (
-              <Text style={[type.body, styles.muted]}>{kindFa(item, categories)}</Text>
-            )}
-            {labels.has(item.id) && <SponsoredMark label={labels.get(item.id)!} />}
+            <Icon name={kindIcon(item, categories)} color={c.accent} />
+            <View style={s.words}>
+              <Txt as="h2">{item.name}</Txt>
+              {kindFa(item, categories) && <Txt tone="muted">{kindFa(item, categories)}</Txt>}
+              {labels.has(item.id) && <SponsoredMark label={labels.get(item.id)!} />}
+            </View>
           </Pressable>
         )}
       />
@@ -137,30 +159,41 @@ export function PlaceSearch<T extends SearchHit>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((c) => ({
   root: { flex: 1 },
-  muted: { color: colors.muted },
+  words: { flex: 1 },
   search: {
     ...StyleSheet.absoluteFill,
-    paddingTop: 48,
-    padding: 12,
-    gap: 12,
-    backgroundColor: colors.bg,
+    padding: space[2],
+    gap: space[2],
+    backgroundColor: c.bg,
+  },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    minHeight: target.app,
+    borderWidth: 1,
+    borderColor: c.controlLine,
+    borderRadius: radius.sheet,
+    paddingHorizontal: space[3],
+    backgroundColor: c.surface,
   },
   input: {
-    ...type.title,
-    minHeight: touch.primary,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    flex: 1,
+    minHeight: target.app,
+    fontFamily: 'Vazirmatn-Regular',
+    fontSize: 20,
+    color: c.ink,
     textAlign: 'right',
   },
   result: {
-    minHeight: touch.primary,
-    justifyContent: 'center',
-    paddingVertical: 8,
+    minHeight: target.ride,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingVertical: space[1],
     borderBottomWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.line,
   },
-});
+}));

@@ -3,13 +3,13 @@ import { ANDROID_FILES_PATH, open } from '@op-engineering/op-sqlite';
 import * as SecureStore from 'expo-secure-store';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { I18nManager, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { I18nManager, View, type LayoutChangeEvent } from 'react-native';
 import { sha256File } from '../../modules/file-hash';
-import { BigButton } from '../BigButton';
+import { BigButton } from '../ui';
 import { mapStyle } from '../map/style';
 import { expoClipPlayer } from '../nav/clipPlayer';
 import { createPackDisk } from '../packs/disk';
-import { colors, fonts, type } from '../theme';
+import { themed, Txt } from '../design/theme';
 import { fontCheck, mapCheck, rtlCheck, type Check } from './deviceChecks';
 import { runFtsSpike } from './sqliteSpike';
 
@@ -101,6 +101,7 @@ async function persistCheck(): Promise<Check> {
 }
 
 export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: string }) {
+  const s = useStyles();
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const map = useRef<MapRef>(null);
   const x = useRef<{ first?: number; second?: number }>({});
@@ -169,37 +170,30 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
   }, [report]);
 
   return (
-    <View style={styles.root}>
+    <View style={s.root}>
       <Map
         ref={map}
         mapStyle={mapStyle(PACK, 'light')}
-        style={styles.map}
+        style={s.map}
         onDidFailLoadingMap={() => console.warn('RIDE_CHECK map-load-failed')}
       >
         <Camera initialViewState={{ center: [50.05, 36.22], zoom: 9.5 }} />
       </Map>
-      <View style={styles.panel}>
-        <View style={styles.row}>
-          <Text style={type.body} onLayout={onRow('first')}>
-            اول
-          </Text>
-          <Text style={type.body} onLayout={onRow('second')}>
-            دوم
-          </Text>
+      <View style={s.panel}>
+        <View style={s.row}>
+          <Txt onLayout={onRow('first')}>اول</Txt>
+          <Txt onLayout={onRow('second')}>دوم</Txt>
         </View>
-        <Text style={[styles.sample, { fontFamily: fonts.bold }]} onLayout={onSample('vazir')}>
+        <Txt style={[s.sample, { fontFamily: 'Vazirmatn-Bold' }]} onLayout={onSample('vazir')}>
           {SAMPLE}
-        </Text>
-        <Text
-          style={[styles.sample, { fontFamily: 'NoSuchFamily' }]}
-          onLayout={onSample('unknown')}
-        >
+        </Txt>
+        <Txt style={[s.sample, { fontFamily: 'NoSuchFamily' }]} onLayout={onSample('unknown')}>
           {SAMPLE}
-        </Text>
-        {Object.values(checks).map((c) => (
-          <Text key={c.name} style={type.body} testID={`check-${c.name}`}>
-            {`${c.ok ? '✓' : '✗'} ${c.name}: ${c.detail}`}
-          </Text>
+        </Txt>
+        {Object.values(checks).map((k) => (
+          <Txt key={k.name} testID={`check-${k.name}`}>
+            {`${k.ok ? '✓' : '✗'} ${k.name}: ${k.detail}`}
+          </Txt>
         ))}
         <BigButton
           label="آزمون جست‌وجو"
@@ -212,10 +206,10 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+const useStyles = themed((c) => ({
+  root: { flex: 1, backgroundColor: c.bg },
   map: { flex: 1 },
   panel: { padding: 16, gap: 8 },
   row: { flexDirection: 'row', gap: 24 },
-  sample: { fontSize: 24, alignSelf: 'flex-start', color: colors.text },
-});
+  sample: { fontSize: 24, lineHeight: 40, alignSelf: 'flex-start', color: c.ink },
+}));

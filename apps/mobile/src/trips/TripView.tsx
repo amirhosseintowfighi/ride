@@ -9,9 +9,10 @@ import {
   type TripPlan,
 } from '@ride/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, touch, type } from '../theme';
-import { Stepper } from '../ui';
+import { space } from '@ride/ui';
+import { View } from 'react-native';
+import { themed, Txt } from '../design/theme';
+import { Card, Choice, Note, Stepper } from '../ui';
 import { Fact } from '../ui/Fact';
 import { DifficultyFactors } from './DifficultyFactors';
 import { ElevationChart } from './ElevationChart';
@@ -35,6 +36,7 @@ export function TripView({
   /** plan another alternative in full; needs the API */
   onPick?: (index: number) => void;
 }) {
+  const s = useStyles();
   const [startL, setStartL] = useState(plan.fuel?.startL ?? 0);
   const fuel = useMemo(() => {
     if (!plan.fuel) return null;
@@ -48,55 +50,54 @@ export function TripView({
   const { difficulty, elevation, weather } = plan;
 
   return (
-    <View style={styles.root} testID="trip-view">
+    <View style={s.root} testID="trip-view">
       <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
 
       <RouteMap lines={line} />
 
       {onPick && plan.alternatives.length > 1 && (
-        <View style={styles.row}>
+        <View style={s.row}>
           {plan.alternatives.map((a, i) => (
-            <Pressable
+            <Choice
               key={i}
               testID={`alternative-${i}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: i === plan.picked }}
+              on={i === plan.picked}
               onPress={() => i !== plan.picked && onPick(i)}
-              style={[styles.alternative, i === plan.picked && styles.picked]}
+              style={s.alternative}
             >
-              <Text style={styles.bold}>{kmFa(a.distanceM)}</Text>
-              <Text style={type.body}>{durationFa(a.durationS)}</Text>
-            </Pressable>
+              <Txt as="h2">{kmFa(a.distanceM)}</Txt>
+              <Txt>{durationFa(a.durationS)}</Txt>
+            </Choice>
           ))}
         </View>
       )}
 
-      <View style={styles.row}>
-        <Fact label="مسافت" value={kmFa(plan.distanceM)} testID="trip-distance" />
-        <Fact label="زمان سواری" value={durationFa(plan.durationS)} testID="trip-duration" />
-      </View>
-      <Text style={[type.body, styles.muted]}>
-        حرکت {formatJalaliDate(new Date(plan.departAt))}، ساعت{' '}
-        {formatTehranTime(new Date(plan.departAt))}. رسیدن حدود{' '}
-        {formatTehranTime(new Date(plan.arriveAt))}، بدون توقف.
-      </Text>
+      <Card>
+        <View style={s.row}>
+          <Fact label="مسافت" value={kmFa(plan.distanceM)} testID="trip-distance" />
+          <Fact label="زمان سواری" value={durationFa(plan.durationS)} testID="trip-duration" />
+        </View>
+        <Txt tone="muted">
+          حرکت {formatJalaliDate(new Date(plan.departAt))}، ساعت{' '}
+          {formatTehranTime(new Date(plan.departAt))}. رسیدن حدود{' '}
+          {formatTehranTime(new Date(plan.arriveAt))}، بدون توقف.
+        </Txt>
+      </Card>
 
       <Section title="سختی">
-        <Text style={type.title} testID="trip-difficulty">
+        <Txt as="h2" testID="trip-difficulty">
           {formatDecimalFa(difficulty.score)} از {formatNumberFa(10)}
-        </Text>
+        </Txt>
         <DifficultyFactors factors={difficulty.breakdown} />
       </Section>
 
       {plan.droppedMotorway > 0 && (
-        <Text style={type.body}>
-          {formatNumberFa(plan.droppedMotorway)} مسیر از آزادراه می‌گذشت و کنار گذاشته شد.
-        </Text>
+        <Txt>{formatNumberFa(plan.droppedMotorway)} مسیر از آزادراه می‌گذشت و کنار گذاشته شد.</Txt>
       )}
       {note && (
-        <Text style={styles.warning} testID="preference-note">
+        <Note kind="info" testID="preference-note">
           {note}
-        </Text>
+        </Note>
       )}
       <Warnings of={plan.warnings.filter((w) => !SAFETY.has(w))} />
 
@@ -107,27 +108,27 @@ export function TripView({
             elevationM={plan.profile.elevationM}
             marksM={fuel?.stops.stops.map((s) => s.atM)}
           />
-          <Text style={type.body} testID="trip-elevation">
+          <Txt testID="trip-elevation">
             صعود {formatNumberFa(elevation.gainM)} متر · بلندترین نقطه{' '}
             {formatNumberFa(elevation.maxM)} متر
-          </Text>
+          </Txt>
         </Section>
       )}
 
       <Section title="بنزین">
         {plan.fuel && fuel ? (
           <>
-            <Text style={type.title} testID="fuel-range">
+            <Txt as="h2" testID="fuel-range">
               {formatDecimalFa(plan.fuel.lowL)} تا {formatDecimalFa(plan.fuel.highL)} لیتر
-            </Text>
-            <Text style={type.body}>
+            </Txt>
+            <Txt>
               {formatDecimalFa(plan.fuel.per100.low)} تا {formatDecimalFa(plan.fuel.per100.high)}{' '}
               لیتر در صد کیلومتر
-            </Text>
+            </Txt>
             {!plan.fuel.calibrated && (
-              <Text style={[type.body, styles.muted]} testID="fuel-uncalibrated">
+              <Txt tone="muted" testID="fuel-uncalibrated">
                 کالیبره نشده · تخمین مهندسی
-              </Text>
+              </Txt>
             )}
             <Stepper
               label="بنزین در شروع"
@@ -141,33 +142,31 @@ export function TripView({
             <FuelAdvice plan={plan.fuel} {...fuel} />
           </>
         ) : (
-          <Text style={type.body}>برای حساب بنزین، موتورت را به گاراژ اضافه کن.</Text>
+          <Txt>برای حساب بنزین، موتورت را به گاراژ اضافه کن.</Txt>
         )}
       </Section>
 
       {weather && (
         <Section title="هوای مسیر">
           {weather.score && (
-            <Text style={type.title} testID="weather-score">
+            <Txt as="h2" testID="weather-score">
               امتیاز {formatNumberFa(weather.score.score)} از {formatNumberFa(100)}
-            </Text>
+            </Txt>
           )}
           {weather.alerts.map((a, i) => (
-            <Text key={i} style={styles.warning} testID={`alert-${a.kind}`}>
+            <Note key={i} testID={`alert-${a.kind}`}>
               {ALERT_FA[a.kind](a.worst)}، کیلومتر {formatNumberFa(Math.round(a.fromM / 1000))}
               {a.toM > a.fromM ? ` تا ${formatNumberFa(Math.round(a.toM / 1000))}` : ''}
-            </Text>
+            </Note>
           ))}
-          {weather.score && !weather.alerts.length && (
-            <Text style={type.body}>هشداری برای این مسیر نیست.</Text>
-          )}
+          {weather.score && !weather.alerts.length && <Txt>هشداری برای این مسیر نیست.</Txt>}
           <WeatherAge fetchedAt={weather.fetchedAt} />
         </Section>
       )}
       {credits.length > 0 && (
-        <Text style={styles.attribution} testID="credits">
+        <Txt as="caption" tone="muted" testID="credits">
           {credits.join('\n')}
-        </Text>
+        </Txt>
       )}
     </View>
   );
@@ -182,9 +181,9 @@ const SAFETY: ReadonlySet<PlanWarning> = new Set<PlanWarning>([
 
 const Warnings = ({ of }: { of: PlanWarning[] }) =>
   of.map((w) => (
-    <Text key={w} style={styles.warning} testID={`warning-${w}`}>
+    <Note key={w} testID={`warning-${w}`}>
       {WARNING_FA[w]}
-    </Text>
+    </Note>
   ));
 
 function FuelAdvice({
@@ -196,36 +195,37 @@ function FuelAdvice({
   range: ReturnType<typeof fuelRange>;
   stops: ReturnType<typeof planFuelStops>;
 }) {
+  const look = useStyles();
   return (
     <>
       {stops.stops.map((s) => {
         const station = plan.stations.find((x) => x.id === s.id);
         return (
-          <View key={s.id} style={styles.stop} testID={`fuel-stop-${s.id}`}>
-            <Text style={styles.bold}>{station?.name}</Text>
-            <Text style={type.body}>
+          <View key={s.id} style={look.stop} testID={`fuel-stop-${s.id}`}>
+            <Txt as="h2">{station?.name}</Txt>
+            <Txt>
               کیلومتر {formatNumberFa(Math.round(s.atM / 1000))} · حدود {formatDecimalFa(s.fillL)}{' '}
               لیتر بزن · {formatDecimalFa(s.detourM / 1000)} کیلومتر راه اضافه (تخمینی)
-            </Text>
+            </Txt>
             {!station?.fuelTypes.length && (
-              <Text style={[type.body, styles.muted]}>نوع سوخت معلوم نیست. قبلش زنگ بزن.</Text>
+              <Txt tone="muted">نوع سوخت معلوم نیست. قبلش زنگ بزن.</Txt>
             )}
           </View>
         );
       })}
       {stops.feasible ? (
         stops.stops.length === 0 && (
-          <Text style={type.body} testID="fuel-after">
+          <Txt testID="fuel-after">
             نیازی به بنزین زدن نیست. بعد از مسیر هم حدود{' '}
             {formatNumberFa(Math.floor(range.kmAfterRoute))} کیلومتر تا ذخیره داری.
-          </Text>
+          </Txt>
         )
       ) : (
-        <Text style={styles.danger} accessibilityRole="alert" testID="fuel-problem">
+        <Note kind="danger" alert testID="fuel-problem">
           {stops.problem === 'start_below_reserve'
             ? 'بنزینت همین حالا از ذخیره کمتر است. اول بنزین بزن.'
             : `بعد از ${formatNumberFa(Math.floor((stops.reserveAtM ?? 0) / 1000))} کیلومتر به ذخیره می‌رسی و در داده‌های ما پمپ‌بنزین دیگری در دسترس نیست. از محلی‌ها بپرس یا بنزین همراه ببر.`}
-        </Text>
+        </Note>
       )}
     </>
   );
@@ -238,41 +238,31 @@ function WeatherAge({ fetchedAt }: { fetchedAt: string }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <Text style={[type.body, styles.muted]} testID="weather-age">
+    <Txt tone="muted" testID="weather-age">
       پیش‌بینی {agoFa(fetchedAt, now)} گرفته شده است.
-    </Text>
+    </Txt>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.bold} accessibilityRole="header">
+    <Card>
+      <Txt as="h2" accessibilityRole="header">
         {title}
-      </Text>
+      </Txt>
       {children}
-    </View>
+    </Card>
   );
 }
 
-const note = { ...type.body, padding: 12, borderRadius: 12 } as const;
-const styles = StyleSheet.create({
-  root: { gap: 16 },
-  muted: { color: colors.muted },
-  bold: { ...type.body, fontFamily: fonts.bold, fontSize: 20 },
-  warning: { ...note, backgroundColor: '#FEF3C7' },
-  danger: { ...note, backgroundColor: '#FEE2E2', color: colors.danger },
-  attribution: { ...type.body, fontSize: 12, color: colors.muted },
-  row: { flexDirection: 'row', gap: 12 },
-  alternative: {
-    flex: 1,
-    minHeight: touch.min,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
+const useStyles = themed((c) => ({
+  root: { gap: space[3] },
+  row: { flexDirection: 'row', gap: space[2] },
+  alternative: { flex: 1 },
+  stop: {
+    gap: space[0],
+    paddingStart: space[2],
+    borderStartWidth: 3,
+    borderColor: c.success,
   },
-  picked: { borderColor: colors.primary },
-  section: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: colors.border },
-  stop: { gap: 4, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: colors.ok },
-});
+}));

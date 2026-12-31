@@ -1,21 +1,12 @@
 import { toPersianDigits } from '@ride/shared';
+import { target } from '@ride/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { colors, touch } from '../theme';
-
-const STAR = 'M12 2l2.95 6.6 7.05.75-5.25 4.8 1.45 7.1L12 17.7l-6.2 3.55 1.45-7.1L2 9.35l7.05-.75z';
+import { Icon } from '../design/art';
+import { useTheme } from '../design/theme';
 
 function Star({ on, size }: { on: boolean; size: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path
-        d={STAR}
-        fill={on ? colors.primary : 'none'}
-        stroke={on ? colors.primary : colors.muted}
-        strokeWidth={1.5}
-      />
-    </Svg>
-  );
+  const { c } = useTheme();
+  return <Icon name="star" size={size} color={on ? c.accent : c.muted} filled={on} />;
 }
 
 export function Stars({ value }: { value: number }) {
@@ -52,8 +43,8 @@ export function StarPicker({ value, onChange }: { value: number; onChange: (n: n
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   button: {
-    minWidth: touch.min,
-    minHeight: touch.min,
+    minWidth: target.app,
+    minHeight: target.app,
     flexGrow: 1,
     flexShrink: 1,
     alignItems: 'center',

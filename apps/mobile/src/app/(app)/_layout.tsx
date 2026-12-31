@@ -12,7 +12,7 @@ import { flushTotals } from '../../rides/totals';
 import { keepFuelLogs } from '../../screens/FuelScreen';
 import { SafetyNoticeScreen } from '../../screens/SafetyNoticeScreen';
 import { useSession } from '../../session/session';
-import { colors } from '../../theme';
+import { OWN_GROUND } from '../../design/theme';
 
 const RECORDER_MS = 1000;
 const RETRY_MS = 30_000;
@@ -74,7 +74,5 @@ export default function AppLayout() {
       />
     );
   }
-  return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
-  );
+  return <Stack screenOptions={{ headerShown: false, contentStyle: OWN_GROUND }} />;
 }

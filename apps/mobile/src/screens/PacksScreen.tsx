@@ -2,13 +2,14 @@ import { formatJalaliDate, type OfflinePack } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { space } from '@ride/ui';
+import { Alert, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useApi, usePacks } from '../AppContext';
 import { formatBytesFa, packErrorFa } from '../packs/format';
 import type { PackJob } from '../packs/store';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Screen } from '../ui';
+import { themed } from '../design/theme';
+import { BigButton, Card, EmptyState, ErrorText, Note, Screen, Txt } from '../ui';
 
 export function PacksScreen() {
   const api = useApi();
@@ -35,14 +36,16 @@ export function PacksScreen() {
 
   return (
     <Screen title="نقشه‌های آفلاین" testID="packs-screen">
-      <Text style={[type.body, styles.muted]} testID="storage">
+      <Txt tone="muted" testID="storage">
         {formatBytesFa(used)} نقشه روی گوشی · {formatBytesFa(freeBytes)} جای خالی
-      </Text>
+      </Txt>
       {list.isError && (
         <ErrorText>فهرست نقشه‌ها نیامد. نقشه‌های روی گوشی بدون اینترنت کار می‌کنند.</ErrorText>
       )}
       {list.isSuccess && available.length === 0 && installed.length === 0 && (
-        <Text style={type.body}>هنوز نقشه‌ای برای دانلود آماده نشده.</Text>
+        <EmptyState art="noPack">
+          <Txt>هنوز نقشه‌ای برای دانلود آماده نشده.</Txt>
+        </EmptyState>
       )}
       {[...available, ...onlyOnPhone].map((p) => (
         <PackCard
@@ -91,41 +94,41 @@ function PackCard({
   onRemove: () => void;
   onShow: () => void;
 }) {
+  const s = useStyles();
   const key = pack.regionKey;
   const current = installedVersion === pack.version;
   const share = job ? Math.min(1, job.bytes / pack.bytes) : 0;
   const downloadLabel =
     unfinished > 0 ? 'ادامه‌ی دانلود' : installedVersion ? 'به‌روز کردن' : 'دانلود';
   return (
-    <View style={styles.card} testID={`pack-${key}`}>
-      <Text style={type.title}>{pack.nameFa}</Text>
-      <Text style={[type.body, styles.muted]}>
+    <Card style={{ gap: space[2] }} testID={`pack-${key}`}>
+      <Txt as="h2">{pack.nameFa}</Txt>
+      <Txt tone="muted">
         {formatBytesFa(pack.bytes)}
         {pack.osmDataAt ? ` · داده‌ی ${formatJalaliDate(new Date(pack.osmDataAt))}` : ''}
-      </Text>
-      <Text
-        style={[type.body, pack.coverage.kind === 'area' && styles.warning]}
-        testID={`coverage-${key}`}
-      >
-        {pack.coverage.noteFa}
-      </Text>
-      <Text style={[type.body, styles.muted]} testID={`source-${key}`}>
+      </Txt>
+      {pack.coverage.kind === 'area' ? (
+        <Note testID={`coverage-${key}`}>{pack.coverage.noteFa}</Note>
+      ) : (
+        <Txt testID={`coverage-${key}`}>{pack.coverage.noteFa}</Txt>
+      )}
+      <Txt tone="muted" testID={`source-${key}`}>
         {pack.coverage.sourceFa}
-      </Text>
+      </Txt>
       {job && (
         <>
           <View
-            style={styles.bar}
+            style={s.bar}
             accessibilityRole="progressbar"
             accessibilityValue={{ min: 0, max: 100, now: Math.floor(share * 100) }}
           >
-            <View style={[styles.fill, { width: `${share * 100}%` }]} />
+            <View style={[s.fill, { width: `${share * 100}%` }]} />
           </View>
-          <Text style={type.body} testID={`progress-${key}`}>
+          <Txt testID={`progress-${key}`}>
             {job.bytes >= pack.bytes && job.state === 'downloading'
               ? 'در حال بررسی سالم بودن فایل…'
               : `${formatBytesFa(job.bytes)} از ${formatBytesFa(pack.bytes)}`}
-          </Text>
+          </Txt>
           {job.error && <ErrorText>{packErrorFa[job.error]}</ErrorText>}
         </>
       )}
@@ -142,14 +145,11 @@ function PackCard({
       {(installedVersion || job || unfinished > 0) && (
         <BigButton label="حذف" variant="secondary" onPress={onRemove} testID={`remove-${key}`} />
       )}
-    </View>
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  warning: { padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
-  muted: { color: colors.muted },
-  card: { borderWidth: 2, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 12 },
-  bar: { height: 16, borderRadius: 8, backgroundColor: colors.border, overflow: 'hidden' },
-  fill: { height: 16, backgroundColor: colors.ok },
-});
+const useStyles = themed((c) => ({
+  bar: { height: 8, borderRadius: 4, backgroundColor: c.line, overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: c.accent },
+}));

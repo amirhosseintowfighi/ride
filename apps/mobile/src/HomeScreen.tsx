@@ -1,8 +1,10 @@
 import { formatJalaliDate, formatNumberFa, t, type Me, type UserMotorcycle } from '@ride/shared';
+import { radius, space, target, type IconName } from '@ride/ui';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BigButton } from './BigButton';
-import { colors, type } from './theme';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Icon } from './design/art';
+import { themed, Txt, useTheme } from './design/theme';
+import { Note } from './ui';
 
 export type HomePath =
   | '/ride'
@@ -33,6 +35,27 @@ interface Props {
   recording?: boolean;
 }
 
+/** [label, screen, icon, needs the server] */
+type Entry = readonly [string, HomePath, IconName, boolean?];
+const GROUPS: readonly (readonly Entry[])[] = [
+  [
+    ['برنامه‌ریزی سفر', '/plan', 'route'],
+    ['نقشه', '/map', 'pin'],
+    ['مسیرهای پیشنهادی', '/routes', 'bends', true],
+  ],
+  [
+    ['سفرهای من', '/trips', 'flag'],
+    ['سفرهای ثبت‌شده', '/rides', 'clock'],
+    ['بنزین زدم', '/fuel', 'fuel'],
+  ],
+  [
+    ['نقشه‌های آفلاین', '/packs', 'download'],
+    ['گاراژ', '/garage', 'motorcycle', true],
+    ['پروفایل و همراه‌های اضطراری', '/profile', 'user', true],
+    ['آزمون‌های دستگاه', '/spike', 'wrench'],
+  ],
+];
+
 export function HomeScreen({
   me,
   bikes,
@@ -43,80 +66,182 @@ export function HomeScreen({
   hasRides = false,
   recording = false,
 }: Props) {
+  const s = useStyles();
+  const { c } = useTheme();
   const bike = bikes[0];
   const [leaving, setLeaving] = useState(false);
-  const secondary = (label: string, path: HomePath) => (
-    <BigButton
-      label={label}
-      variant="secondary"
-      onPress={() => go(path)}
-      testID={`open-${path.slice(1)}`}
-    />
-  );
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={type.huge}>{t('app.name')}</Text>
-      <Text style={[type.body, styles.muted]} testID="today">
-        {formatJalaliDate(now)}
-      </Text>
+    <ScrollView style={s.root} contentContainerStyle={s.content}>
+      <View style={s.head}>
+        <Txt as="display">{t('app.name')}</Txt>
+        <Txt tone="muted" testID="today">
+          {formatJalaliDate(now)}
+        </Txt>
+      </View>
       {offline && (
-        <View style={styles.offline} accessibilityRole="alert" testID="offline-banner">
-          <Text style={type.body}>
+        <View testID="offline-banner">
+          <Note kind="info" alert>
             آفلاین هستی. وقتی دوباره به اینترنت وصل شوی، حسابت خودکار همگام می‌شود.
-          </Text>
+          </Note>
         </View>
       )}
-      <Text style={type.title} testID="greeting">
-        {me?.displayName ? `سلام ${me.displayName}` : 'سلام'}
-      </Text>
-      {(!offline || bike) &&
-        (bike ? (
-          <Text style={type.body} testID="active-bike">
-            {bikeName(bike)} · باک {formatNumberFa(bike.tankL, { fractionDigits: 1 })} لیتر
-          </Text>
-        ) : (
-          <Text style={[type.body, styles.muted]}>هنوز موتوری در گاراژ نیست.</Text>
-        ))}
-      <View style={styles.spacer} />
-      <BigButton
-        label={recording ? 'سفر در حال ثبت' : 'ثبت سفر'}
-        onPress={() => go('/ride')}
-        testID="open-ride"
-      />
-      <BigButton label="کمک" variant="danger" onPress={() => go('/sos')} testID="open-sos" />
-      <BigButton label="برنامه‌ریزی سفر" onPress={() => go('/plan')} testID="open-plan" />
-      <BigButton label="نقشه" onPress={() => go('/map')} testID="open-map" />
-      {!offline && secondary('مسیرهای پیشنهادی', '/routes')}
-      {secondary('سفرهای من', '/trips')}
-      {secondary('سفرهای ثبت‌شده', '/rides')}
-      {secondary('بنزین زدم', '/fuel')}
-      {secondary('نقشه‌های آفلاین', '/packs')}
-      {!offline && secondary('گاراژ', '/garage')}
-      {!offline && secondary('پروفایل و همراه‌های اضطراری', '/profile')}
-      {secondary('آزمون‌های دستگاه', '/spike')}
+      <View>
+        <Txt as="h2" testID="greeting">
+          {me?.displayName ? `سلام ${me.displayName}` : 'سلام'}
+        </Txt>
+        {(!offline || bike) &&
+          (bike ? (
+            <Txt tone="muted" testID="active-bike">
+              {bikeName(bike)} · باک {formatNumberFa(bike.tankL, { fractionDigits: 1 })} لیتر
+            </Txt>
+          ) : (
+            <Txt tone="muted">هنوز موتوری در گاراژ نیست.</Txt>
+          ))}
+      </View>
+      <View style={s.first}>
+        <Big
+          label={recording ? 'سفر در حال ثبت' : 'ثبت سفر'}
+          icon="motorcycle"
+          colours={[c.accent, c.accentInk]}
+          onPress={() => go('/ride')}
+          testID="open-ride"
+          grow={2}
+        />
+        <Big
+          label="کمک"
+          icon="shield"
+          colours={[c.danger, c.dangerInk]}
+          onPress={() => go('/sos')}
+          testID="open-sos"
+          grow={1}
+        />
+      </View>
+      {GROUPS.map((group, i) => (
+        <View key={i} style={s.group}>
+          {group
+            .filter(([, , , server]) => !(offline && server))
+            .map(([label, path, icon], n) => (
+              <Entry
+                key={path}
+                label={label}
+                icon={icon}
+                first={n === 0}
+                onPress={() => go(path)}
+                testID={`open-${path.slice(1)}`}
+              />
+            ))}
+        </View>
+      ))}
       {!offline && (
         <>
           {leaving && (
-            <Text style={type.body} testID="sign-out-warning">
+            <Note testID="sign-out-warning">
               سفرهای ثبت‌شده فقط روی همین گوشی‌اند و با خروج پاک می‌شوند.
-            </Text>
+            </Note>
           )}
-          <BigButton
-            label={leaving ? 'خروج و پاک شدن سفرها' : 'خروج از حساب'}
-            onPress={() => (hasRides && !leaving ? setLeaving(true) : onSignOut())}
-            variant="secondary"
-            testID="sign-out"
-          />
+          <View style={s.group}>
+            <Entry
+              label={leaving ? 'خروج و پاک شدن سفرها' : 'خروج از حساب'}
+              icon="logout"
+              first
+              onPress={() => (hasRides && !leaving ? setLeaving(true) : onSignOut())}
+              testID="sign-out"
+            />
+          </View>
         </>
       )}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  content: { flexGrow: 1, padding: 24, paddingTop: 72, gap: 12 },
-  muted: { color: colors.muted },
-  offline: { borderRadius: 12, padding: 12, backgroundColor: '#FEF3C7' },
-  spacer: { flex: 1 },
-});
+function Big({
+  label,
+  icon,
+  colours: [backgroundColor, color],
+  onPress,
+  testID,
+  grow,
+}: {
+  label: string;
+  icon: IconName;
+  colours: [string, string];
+  onPress: () => void;
+  testID: string;
+  grow: number;
+}) {
+  const s = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [s.big, { backgroundColor, flex: grow }, pressed && s.pressed]}
+    >
+      <Icon name={icon} size={40} color={color} />
+      <Txt as="h1" style={{ color }}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+function Entry({
+  label,
+  icon,
+  first,
+  onPress,
+  testID,
+}: {
+  label: string;
+  icon: IconName;
+  first: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const s = useStyles();
+  const { c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [s.entry, !first && s.divided, pressed && s.pressed]}
+    >
+      <Icon name={icon} color={c.accent} />
+      <Txt style={s.label}>{label}</Txt>
+      <Icon name="next" size={20} color={c.muted} />
+    </Pressable>
+  );
+}
+
+const useStyles = themed((c) => ({
+  root: { flex: 1, backgroundColor: c.bg },
+  content: { padding: space[4], paddingTop: 56, gap: space[3] },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  first: { flexDirection: 'row', gap: space[2] },
+  big: {
+    minHeight: 132,
+    borderRadius: radius.card,
+    padding: space[3],
+    justifyContent: 'space-between',
+  },
+  group: {
+    backgroundColor: c.surface,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: c.line,
+    overflow: 'hidden',
+  },
+  entry: {
+    minHeight: target.app,
+    paddingHorizontal: space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  divided: { borderTopWidth: 1, borderColor: c.line },
+  label: { flex: 1 },
+  pressed: { opacity: 0.7 },
+}));

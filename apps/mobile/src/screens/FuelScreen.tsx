@@ -8,14 +8,26 @@ import {
 } from '@ride/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { space } from '@ride/ui';
+import { View } from 'react-native';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { bikeName } from '../HomeScreen';
 import { addFill, flushFills, riddenFuel } from '../rides/fills';
 import { useSession } from '../session/session';
-import { colors, touch, type } from '../theme';
-import { BigButton, ErrorText, Field, Screen } from '../ui';
+import { themed } from '../design/theme';
+import {
+  BigButton,
+  Choice,
+  EmptyState,
+  ErrorText,
+  Field,
+  IconButton,
+  Note,
+  Screen,
+  ToggleRow,
+  Txt,
+} from '../ui';
 
 const number = (text: string) =>
   text.trim() ? Number(toLatinDigits(text).replace(/[٫,/]/, '.').replace(/٬/g, '')) : NaN;
@@ -43,20 +55,16 @@ export function FuelScreen() {
     <Screen title="بنزین زدم" testID="fuel-screen">
       {(bikes.data?.length ?? 0) > 1 &&
         bikes.data!.map((b) => (
-          <Pressable
-            key={b.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: b.id === bike?.id }}
-            onPress={() => setPicked(b.id)}
-            style={[styles.bike, b.id === bike?.id && styles.picked]}
-          >
-            <Text style={type.body}>{bikeName(b)}</Text>
-          </Pressable>
+          <Choice key={b.id} on={b.id === bike?.id} onPress={() => setPicked(b.id)}>
+            <Txt>{bikeName(b)}</Txt>
+          </Choice>
         ))}
       {bike ? (
         <FuelForm key={bike.id} bike={bike} online={online} />
       ) : (
-        <Text style={type.body}>اول موتورت را در گاراژ اضافه کن.</Text>
+        <EmptyState art="fuel">
+          <Txt>اول موتورت را در گاراژ اضافه کن.</Txt>
+        </EmptyState>
       )}
     </Screen>
   );
@@ -81,6 +89,7 @@ function FuelForm({ bike, online }: { bike: UserMotorcycle; online: boolean }) {
   const [pending, setPending] = useState(() => fills.load().pending);
   const mine = pending.filter((p) => p.bikeId === bike.id);
   const { calibration } = bike;
+  const s = useStyles();
 
   const save = async () => {
     const [l, km] = [number(liters), number(odometer)];
@@ -126,8 +135,8 @@ function FuelForm({ bike, online }: { bike: UserMotorcycle; online: boolean }) {
     setError(null);
     try {
       if (pending.some((p) => p.id === id)) {
-        const s = fills.load();
-        fills.save({ ...s, pending: s.pending.filter((p) => p.id !== id) });
+        const old = fills.load();
+        fills.save({ ...old, pending: old.pending.filter((p) => p.id !== id) });
         setPending(fills.load().pending);
       } else keepFuelLogs(qc, await api.deleteFuelLog(bike.id, id));
     } catch (e) {
@@ -135,25 +144,22 @@ function FuelForm({ bike, online }: { bike: UserMotorcycle; online: boolean }) {
     }
   };
   const removeButton = (id: string) => (
-    <Pressable
-      accessibilityRole="button"
-      style={styles.remove}
+    <IconButton
+      icon="trash"
+      tone="danger"
+      text={removing === id ? 'حذف شود؟' : 'حذف'}
       onPress={() => void remove(id)}
       testID={`remove-fill-${id}`}
-    >
-      <Text style={[type.body, { color: colors.danger }]}>
-        {removing === id ? 'حذف شود؟' : 'حذف'}
-      </Text>
-    </Pressable>
+    />
   );
 
   return (
     <>
-      <Text style={type.body} testID="calibration">
+      <Txt testID="calibration">
         {calibration.calibrated
           ? `کالیبره شده: ${formatNumberFa(Math.abs(Math.round((calibration.factor - 1) * 100)))}٪ ${calibration.factor >= 1 ? 'بیشتر' : 'کمتر'} از تخمین ما مصرف می‌کند.`
           : `کالیبره نشده. باک را پر کن و بنویس: ${formatNumberFa(calibration.n)} از ۲ فاصله و ${formatNumberFa(calibration.km)} از ۳۰۰ کیلومتر داریم.`}
-      </Text>
+      </Txt>
       <Field
         label="چند لیتر زدی؟"
         value={liters}
@@ -170,46 +176,38 @@ function FuelForm({ bike, online }: { bike: UserMotorcycle; online: boolean }) {
         error={errors.odometer}
         testID="fill-odometer"
       />
-      <View style={styles.full}>
-        <Text style={type.body}>باک کاملاً پر شد</Text>
-        <Switch
-          value={full}
-          onValueChange={setFull}
-          accessibilityLabel="باک کاملاً پر شد"
-          testID="fill-full"
-        />
-      </View>
+      <ToggleRow label="باک کاملاً پر شد" value={full} onChange={setFull} testID="fill-full" />
       <BigButton label="ثبت" onPress={() => void save()} testID="fill-save" />
       {saved && (
-        <Text style={type.body} testID="fill-saved">
+        <Note kind="success" testID="fill-saved">
           {mine.length ? 'روی گوشی ثبت شد. با اینترنت به حسابت می‌رود.' : 'ثبت شد.'}
-        </Text>
+        </Note>
       )}
       <ErrorText>{error}</ErrorText>
       {mine.map((p) => (
-        <View key={p.id} style={styles.log} testID="pending-fill">
-          <View style={styles.logText}>
-            <Text style={type.body}>
+        <View key={p.id} style={s.log} testID="pending-fill">
+          <View style={s.logText}>
+            <Txt>
               {formatDecimalFa(p.body.liters)} لیتر · {formatNumberFa(p.body.odometerKm)} کیلومتر
-            </Text>
-            <Text style={[type.body, styles.muted]}>
+            </Txt>
+            <Txt tone="muted">
               {p.refused ? 'حسابت این را قبول نکرد. حذفش کن و دوباره بنویس.' : 'منتظر اینترنت'}
-            </Text>
+            </Txt>
           </View>
           {removeButton(p.id)}
         </View>
       ))}
       {logs.data?.logs.map((l) => (
-        <View key={l.id} style={styles.log} testID={`fill-${l.id}`}>
-          <View style={styles.logText}>
-            <Text style={type.body}>
+        <View key={l.id} style={s.log} testID={`fill-${l.id}`}>
+          <View style={s.logText}>
+            <Txt>
               {formatDecimalFa(l.liters)} لیتر · {formatNumberFa(l.odometerKm)} کیلومتر
-            </Text>
-            <Text style={[type.body, styles.muted]}>
+            </Txt>
+            <Txt tone="muted">
               {formatJalaliDate(new Date(l.at))}
               {l.fullTank ? '' : ' · باک پر نشد'}
               {l.rejected && ` · ${REJECTED[l.rejected]}`}
-            </Text>
+            </Txt>
           </View>
           {online && removeButton(l.id)}
         </View>
@@ -218,35 +216,13 @@ function FuelForm({ bike, online }: { bike: UserMotorcycle; online: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  bike: {
-    minHeight: touch.min,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
-  },
-  picked: { borderColor: colors.primary },
-  full: {
-    minHeight: touch.min,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+const useStyles = themed((c) => ({
   log: {
     flexDirection: 'row',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderColor: colors.border,
-    paddingTop: 8,
+    borderColor: c.line,
+    paddingTop: space[1],
   },
   logText: { flex: 1 },
-  remove: {
-    minWidth: touch.min,
-    minHeight: touch.min,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+}));
