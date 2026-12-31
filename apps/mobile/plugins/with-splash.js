@@ -52,7 +52,14 @@ module.exports = (config) => {
         style.item = (style.item ?? []).filter((i) => i.$.name !== 'android:windowBackground');
         style.item.push({ $: { name: 'android:windowBackground' }, _: value });
       };
-      if (style.$.name === 'AppTheme') set('@color/ground');
+      if (style.$.name === 'AppTheme') {
+        set('@color/ground');
+        // no veil of the system behind Android's buttons: the app paints that strip itself
+        style.item.push({
+          $: { name: 'android:enforceNavigationBarContrast', 'tools:targetApi': '29' },
+          _: 'false',
+        });
+      }
       if (style.$.name === 'Theme.App.SplashScreen') set('@drawable/splash');
     }
     return c;

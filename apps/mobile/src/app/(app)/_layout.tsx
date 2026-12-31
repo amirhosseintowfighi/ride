@@ -12,7 +12,7 @@ import { flushTotals } from '../../rides/totals';
 import { keepFuelLogs } from '../../screens/FuelScreen';
 import { SafetyNoticeScreen } from '../../screens/SafetyNoticeScreen';
 import { useSession } from '../../session/session';
-import { OWN_GROUND, useTheme } from '../../design/theme';
+import { OWN_GROUND } from '../../design/theme';
 
 const RECORDER_MS = 1000;
 const RETRY_MS = 30_000;
@@ -20,7 +20,6 @@ const RETRY_MS = 30_000;
 export default function AppLayout() {
   const { recorder, rides, fills, hazards, totals, sponsors, notice, shake, crashSetting } =
     getAppDeps();
-  const { c } = useTheme();
   const router = useRouter();
   const api = useApi();
   const qc = useQueryClient();

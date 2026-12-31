@@ -57,12 +57,14 @@ wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did
 sleep 3
 shot 1-sign-in
 adb logcat -d | grep -a NAVBAR | cut -c1-200
-adb shell dumpsys window windows | grep -iE "appearance|sysui|^  Window #" | cut -c1-200 | head -60
+adb shell dumpsys window windows | sed -n '/Window #.*MainActivity}/,/Frames/p' | cut -c1-300
+adb shell dumpsys window | grep -iE 'lightnav|appearance|navBarColor' | cut -c1-300
 night yes
 sleep 3
 shot 1-sign-in-dark
 adb logcat -d | grep -a NAVBAR | cut -c1-200
-adb shell dumpsys window windows | grep -iE "appearance|sysui|^  Window #" | cut -c1-200 | head -60
+adb shell dumpsys window windows | sed -n '/Window #.*MainActivity}/,/Frames/p' | cut -c1-300
+adb shell dumpsys window | grep -iE 'lightnav|appearance|navBarColor' | cut -c1-300
 open_url 'rekab://gallery?theme=dark' && sleep 8
 shot 1-gallery
 fail "diagnosis only"
