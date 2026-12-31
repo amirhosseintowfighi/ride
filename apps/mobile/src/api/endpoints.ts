@@ -69,6 +69,14 @@ export function createApi(c: ApiClient) {
         await c.request('/auth/otp/request', post({ phone: phoneE164 }), { auth: false }),
       );
     },
+    /** preview builds only: the code of the mock SMS; no server in production has this page */
+    async previewCode(phoneE164: string): Promise<string> {
+      return z
+        .object({ code: z.string() })
+        .parse(
+          await c.request(`/dev/otp?phone=${encodeURIComponent(phoneE164)}`, {}, { auth: false }),
+        ).code;
+    },
     async verifyOtp(phoneE164: string, code: string) {
       const t = tokenPairSchema.parse(
         await c.request('/auth/otp/verify', post({ phone: phoneE164, code }), { auth: false }),

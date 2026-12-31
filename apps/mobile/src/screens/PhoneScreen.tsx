@@ -5,6 +5,7 @@ import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useRouter } from 'expo-router';
 import { AuthHero } from '../design/AuthHero';
+import { ServerField } from '../preview/ServerField';
 import { BigButton, ErrorText, Field, Screen, Txt } from '../ui';
 
 export function PhoneScreen() {
@@ -46,6 +47,7 @@ export function PhoneScreen() {
           testID="phone-input"
         />
       </AuthHero>
+      <ServerField live />
       <ErrorText>{error}</ErrorText>
       <BigButton
         label={busy ? 'در حال ارسال…' : 'دریافت کد'}

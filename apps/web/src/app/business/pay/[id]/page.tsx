@@ -1,6 +1,6 @@
 import { errorCodeFa, type Payment } from '@ride/shared';
 import { redirect } from 'next/navigation';
-import { button, Note, Page } from '@/components/ui';
+import { button, Note, Page, PreviewMark } from '@/components/ui';
 import { session } from '@/lib/session';
 import { SampleBank } from '../../sponsorship/forms';
 import { toman } from '../../sponsorship/labels';
@@ -12,6 +12,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
   if (p.status !== 'pending') redirect(`/business/sponsorship/${p.campaignId}`);
   return (
     <Page title={p.mock ? 'درگاه پرداخت آزمایشی' : 'پرداخت هنوز معلوم نیست'}>
+      {p.mock && <PreviewMark />}
       <Note>
         {p.mock
           ? 'این درگاه واقعی نیست. هیچ پولی جابه‌جا نمی‌شود و شماره‌ی کارت لازم نیست.'

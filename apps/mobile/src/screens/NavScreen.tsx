@@ -1,3 +1,4 @@
+import { isPreview } from '../preview/server';
 import { Camera, Map, UserLocation } from '@maplibre/maplibre-react-native';
 import { sentence } from '@ride/nav';
 import { radius, space, target, type IconName } from '@ride/ui';
@@ -259,6 +260,7 @@ function Strips({ state: { warnings, nav } }: { state: NavigatorState }) {
     <>
       {warnings.includes('mock_geometry') && (
         <Note style={s.strip} testID="nav-mock">
+          {isPreview() && `${t('preview.mark')}\n`}
           مسیر نمایشی است، نه جاده‌ی واقعی. دنبالش نرو.
         </Note>
       )}

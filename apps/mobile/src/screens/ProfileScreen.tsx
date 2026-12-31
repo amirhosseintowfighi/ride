@@ -11,6 +11,7 @@ import { space } from '@ride/ui';
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useRouter } from 'expo-router';
+import { ServerField } from '../preview/ServerField';
 import { BigButton, Card, ErrorText, Field, Screen, Txt } from '../ui';
 
 interface ContactDraft {
@@ -147,6 +148,7 @@ function ProfileForm({ me, onboarding }: { me: Me; onboarding: boolean }) {
         onPress={busy ? () => {} : save}
         testID="profile-save"
       />
+      {!onboarding && <ServerField />}
       {!onboarding && (
         <BigButton
           variant="secondary"

@@ -16,6 +16,9 @@ export const fa = {
   'common.sampleBadge': 'نمونه',
   'common.estimateBadge': 'تخمینی',
 
+  /** only in the test build for phones and on its web pages, beside everything made up (D-070) */
+  'preview.mark': 'نسخهٔ آزمایشی — دادهٔ نمایشی',
+
   'units.km': '{value} کیلومتر',
   'units.m': '{value} متر',
   'units.kmh': '{value} کیلومتر بر ساعت',

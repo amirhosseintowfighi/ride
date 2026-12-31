@@ -79,6 +79,7 @@ export function fakeApi(over: Fns = {}): Api {
     client: { refresh: jest.fn(refresh ?? (async () => 'ok')) },
     requestOtp: jest.fn(async () => ({ resendAfterS: 60, expiresInS: 120 })),
     verifyOtp: jest.fn(async () => ME),
+    previewCode: jest.fn(async () => Promise.reject(new Error('no such page'))),
     logout: jest.fn(async () => {}),
     deleteAccount: jest.fn(async () => {}),
     me: jest.fn(async () => ME),
@@ -157,6 +158,7 @@ export async function renderApp(
     notice: { accepted: () => true, accept: () => {} },
     shake: { watch: () => () => {} },
     crashSetting: { enabled: () => false, set: jest.fn() },
+    server: { url: () => 'http://api', set: jest.fn() },
     baseUrl: 'http://api',
     ...opts.deps,
   });

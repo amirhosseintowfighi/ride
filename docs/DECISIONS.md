@@ -568,10 +568,20 @@ _Sponsorship (W4)_
 - **Speed is measured by hand, not in CI:** `apps/web/scripts/speed.mjs` compares two running builds. Times on a shared CI machine vary too much for a limit. The frame times of the app stay a limit in CI.
 - **`user:role` takes several numbers,** so the test setup needs four starts instead of 27.
 
+### D-070: a test build for phones (M9)
+
+- **One switch at build time,** `EXPO_PUBLIC_PREVIEW=1`. Without it `app.config.ts` returns `app.json` untouched, so no store build can get plain HTTP or the address field by accident; a test checks that. The production guard of the API is not changed and knows nothing of previews: a preview server is a development server.
+- **The label «نسخهٔ آزمایشی — دادهٔ نمایشی»** stands beside everything made up, in addition to the sentences that were already there. Curated sample routes don't get it: their roads are real and they already say «نمونه».
+- **«آدرس سرور» is on the sign-in screen and in the profile.** Asked for was the sign-in screen only. But a computer gets a new address now and then, and signing out to type it would delete the rides on the phone.
+- **The code of the mock SMS is on the screen.** The app asks `/dev/otp`, which no server in production has.
+- **The default port is 4000,** where the API listens. 3000 is the admin.
+- **The version is `0.1.0.1` for `v0.1.0-preview.1`:** `expo-localization` fails on anything but digits and dots.
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:
 
+- [ ] The build has no `EXPO_PUBLIC_PREVIEW`, and it is signed with a key of our own, not with Android's public debug key (D-070).
 - [ ] Replace the placeholder Android `package` and iOS `bundleIdentifier` `app.rekab.ride` in `apps/mobile/app.json`. They can't be changed after the first upload.
 - [ ] Confirm or replace the working name «رکاب» (`app.json` `name`, `packages/shared` i18n `app.name`, admin title) and clear the trademark.
 - [ ] Open-Meteo commercial plan or self-hosting is in place (PLAN R4).

@@ -43,6 +43,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | `NEXT_PUBLIC_API_URL`                                                               | `http://localhost:4000`                                 | admin                    | read at build/dev time                                                                                                                                                                        |
 | `API_URL`                                                                           | falls back to `NEXT_PUBLIC_API_URL`                     | admin                    | server-side API base for the BFF (useful when the admin reaches the API on an internal address)                                                                                               |
 | `WEB_URL`                                                                           | empty                                                   | api                      | address of the public web. Set: `<API>/t/<slug>` redirects there. Empty: the API shows its own plain page                                                                                     |
+| `APP_ENV` | empty | web | `preview` = the test server for phones: made-up data gets the label «نسخهٔ آزمایشی — دادهٔ نمایشی», and `next dev` answers the local network. The API doesn't read it; what production refuses is decided by `NODE_ENV` alone |
 | `WEB_API_KEY`                                                                       | empty                                                   | api, web                 | **secret**, ≥32 chars, the same value in both. Lets the web say for which visitor it asks, so limits count visitors (D-058). Production refuses `WEB_URL` without it                          |
 
 **Public web**: put these in `apps/web/.env.local` (Next doesn't read the root `.env`). In development none is needed.
@@ -61,5 +62,7 @@ The API validates them at boot (`apps/api/src/config.ts`) and refuses to start w
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EXPO_PUBLIC_API_URL`            | API base; default `http://10.0.2.2:4000` (Android emulator → host). Use `http://<LAN-IP>:4000` on a phone                                                 |
 | `EXPO_PUBLIC_SPIKE_PMTILES_PATH` | Absolute path of a `.pmtiles` file on the device for the check screen. Default: `spike.pmtiles` in the app's files folder (see `docs/manual-tests/M0.md`) |
+| `EXPO_PUBLIC_PREVIEW` | `1` = the test build for phones (D-070): «آدرس سرور», the sample code on the screen, the label «نسخهٔ آزمایشی — دادهٔ نمایشی», plain HTTP. Never for the store |
+| `PREVIEW_VERSION` | read by `app.config.ts` with the line above: the release tag without `v`, e.g. `0.1.0-preview.1` |
 
 Setting a real provider whose adapter doesn't exist yet makes the API exit at boot with `ProviderNotImplementedError … (planned in Mx)`. This is intentional: the API fails at boot instead of in the middle of a request.

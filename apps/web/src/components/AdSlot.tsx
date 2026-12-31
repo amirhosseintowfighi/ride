@@ -1,7 +1,7 @@
 'use client';
 import type { Ad } from '@ride/shared';
 import { useEffect, useRef, useState } from 'react';
-import { PaidBadge } from './ui';
+import { PaidBadge, PreviewMark } from './ui';
 
 const LOOK_MS = 1000;
 
@@ -60,6 +60,7 @@ export function AdSlot({ slot }: { slot: 'route_detail' | 'place_detail' }) {
       <span className="flex items-center gap-2 text-muted">
         <PaidBadge>تبلیغ</PaidBadge> {ad.advertiser}
       </span>
+      {ad.sample && <PreviewMark />}
       <span className="mt-1 block text-base font-bold">{ad.title}</span>
       {ad.body && <span className="block">{ad.body}</span>}
     </a>

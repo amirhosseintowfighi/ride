@@ -1,6 +1,6 @@
 import { tehranDay } from '@ride/shared';
 import { redirect } from 'next/navigation';
-import { FormCard, Page } from '@/components/ui';
+import { FormCard, Page, PreviewMark } from '@/components/ui';
 import { DraftForm } from '../forms';
 import { mySponsorship } from '../load';
 
@@ -17,6 +17,7 @@ export default async function NewCampaignPage({
     redirect('/business/sponsorship');
   return (
     <Page title="خرید نشان سپانسری" motif>
+      <PreviewMark />
       <FormCard>
         <DraftForm
           places={business.places}

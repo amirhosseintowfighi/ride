@@ -1,4 +1,9 @@
+import { networkInterfaces } from 'node:os';
 import type { NextConfig } from 'next';
+
+/** this computer in its networks */
+const lanAddresses = () =>
+  Object.values(networkInterfaces()).flatMap((all) => (all ?? []).map((a) => a.address));
 
 const dev = process.env.NODE_ENV === 'development';
 
@@ -17,6 +22,10 @@ const csp = [
 ].join('; ');
 
 const config: NextConfig = {
+  // the test server for phones (D-070): made-up data says so with one more label
+  env: { NEXT_PUBLIC_PREVIEW: process.env.APP_ENV === 'preview' ? '1' : '' },
+  // `next dev` answers other computers only when it knows its own address
+  allowedDevOrigins: process.env.APP_ENV === 'preview' ? lanAddresses() : [],
   transpilePackages: ['@ride/bff', '@ride/models', '@ride/shared', '@ride/ui', '@ride/webmap'],
   poweredByHeader: false,
   // photos go through a Server Action; the API takes up to 10 MB (PHOTO_MAX_BYTES)

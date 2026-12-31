@@ -21,7 +21,7 @@ import type { Basemap } from '@ride/webmap';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ElevationChart } from './ElevationChart';
 import LineMap from './LineMap';
-import { DifficultyFactors, Note, outOfTen, Section } from './ui';
+import { DifficultyFactors, Note, outOfTen, PreviewMark, Section } from './ui';
 
 /** Before anything else; the rest must not push distance and time off the first screen. */
 const SAFETY: ReadonlySet<PlanWarning> = new Set<PlanWarning>([
@@ -74,6 +74,7 @@ export function TripView({
     >
       <div className="space-y-3">
         <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
+        {plan.warnings.includes('mock_geometry') && <PreviewMark />}
       </div>
       <LineMap
         key={plan.planId}
@@ -131,6 +132,7 @@ export function TripView({
 
         {elevation && plan.profile.elevationM && (
           <Section id="heights" title="ارتفاع">
+            {plan.warnings.includes('mock_elevation') && <PreviewMark />}
             <ElevationChart
               distM={plan.profile.distM}
               elevationM={plan.profile.elevationM}
@@ -170,6 +172,7 @@ export function TripView({
 
         {weather && (
           <Section id="weather" title="هوای مسیر">
+            {plan.warnings.includes('mock_weather') && <PreviewMark />}
             {weather.score && (
               <p className="text-h2">
                 امتیاز {formatNumberFa(weather.score.score)} از {formatNumberFa(100)}
