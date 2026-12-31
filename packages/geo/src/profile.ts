@@ -1,5 +1,5 @@
 import type { LatLon } from '@ride/shared';
-import { bearingDeg, haversineM, headingDelta, lerp } from './index';
+import { bearingDeg, haversineM, headingDelta, lerp } from './base';
 
 export interface Sampled {
   points: LatLon[];

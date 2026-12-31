@@ -2,7 +2,7 @@ import type { Me, UserMotorcycle } from '@ride/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createContext, useContext, type ReactNode } from 'react';
 import { ApiClient } from './api/client';
-import { createSponsorsDisk, type SponsorsDisk } from './ads/sponsors';
+import { createSponsorsDisk, type SponsorsDisk } from './ads/sponsorsDisk';
 import { createApi, type Api } from './api/endpoints';
 import { secureTokenStore } from './auth/secureTokenStore';
 import { createHazardDisk, type HazardDisk } from './hazards/outbox';

@@ -10,7 +10,7 @@ import type { AccountCache } from '../src/session/accountCache';
 import { memoryDisk } from './packs';
 import { memoryTrips } from './trip';
 import { memoryHazards } from '../src/hazards/outbox';
-import { memorySponsors } from '../src/ads/sponsors';
+import { memorySponsors } from '../src/ads/sponsorsDisk';
 import { memoryFills } from '../src/rides/fills';
 import { memoryTotals } from '../src/rides/totals';
 import { createRecorder } from '../src/rides/recorder';
