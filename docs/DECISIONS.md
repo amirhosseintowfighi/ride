@@ -547,6 +547,8 @@ _Sponsorship (W4)_
 - **The phone decides between light and dark;** navigation, recording, SOS, the crash countdown and the hazard screen are always dark, up to the clock. There is no switch in the app.
 - **Riding screens name their theme themselves** (`ThemeProvider name="ride"`). The frame around all screens (clock, Android's buttons) learns it from the address of the screen.
 - **No `expo-splash-screen` and no `expo-system-ui`.** The native template follows day and night already, and one small config plugin (`plugins/with-splash.js`) sets the splash and the first colour. Expo prints a notice about `expo-system-ui` while building; it can be ignored on Android. On iOS nothing of this has been built or seen.
+- **Android's own buttons follow the screen, not the phone.** React Native colours them once at the start, so a dark riding screen had a white bar under it. A small native module of our own (`modules/nav-bar`) sets them; no new dependency.
+- **Every screen paints its own ground;** the stacks around it are transparent. Before, the same colour was painted four times on top of itself, which cost drawing time.
 - **Launcher icon and splash are drawn in code** (`packages/ui/src/brand.ts`) and written as pictures by a test, like the map symbols.
 - What could not be built as planned is listed in [DESIGN §4](./design/DESIGN.md).
 

@@ -1,5 +1,7 @@
 package app.rekab.navbar
 
+import android.os.Build
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import androidx.core.view.WindowCompat
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
@@ -12,11 +14,15 @@ class NavBarModule : Module() {
 
     AsyncFunction("set") { dark: Boolean ->
       appContext.currentActivity?.window?.let {
-        WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars = !dark
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-          val now = { w: String -> android.util.Log.i("NAVBAR", "$w dark=$dark appearance=${it.insetsController?.systemBarsAppearance} ${appContext.currentActivity}") }
-          now("at once")
-          it.decorView.postDelayed({ now("later") }, 1500)
+        // WindowCompat alone only sets the old flag, and Android ignores that one as soon as
+        // React Native has set the colour of the clock the new way
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          it.insetsController?.setSystemBarsAppearance(
+            if (dark) 0 else APPEARANCE_LIGHT_NAVIGATION_BARS,
+            APPEARANCE_LIGHT_NAVIGATION_BARS,
+          )
+        } else {
+          WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars = !dark
         }
       }
       Unit

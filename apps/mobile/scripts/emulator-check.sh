@@ -44,30 +44,22 @@ adb shell input keyevent HOME && sleep 2
 adb shell input swipe 540 1900 540 500 300 && sleep 3
 shot 0-launcher
 adb shell input keyevent HOME && sleep 1
-(sleep 0.8 && adb exec-out screencap -p >"$out/0-splash.png") &
+(for n in 1 2 3; do sleep 0.6 && adb exec-out screencap -p >"$out/0-splash-$n.png"; done) &
 at="$!"
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" >/dev/null 2>&1
 wait "$at"
-[[ -s $out/0-splash.png ]] && shown 0-splash
+for n in 1 2 3; do shown "0-splash-$n"; done
 adb shell am force-stop "$pkg"
 
 adb logcat -c
 launch
 wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did not appear"
 sleep 3
-shot 1-sign-in
-adb logcat -d | grep -a NAVBAR | cut -c1-200
-adb shell dumpsys window windows | sed -n '/Window #.*MainActivity}/,/Frames/p' | cut -c1-300
-adb shell dumpsys window | grep -iE 'lightnav|appearance|navBarColor' | cut -c1-300
+shot_both 1-sign-in
 night yes
-sleep 3
-shot 1-sign-in-dark
-adb logcat -d | grep -a NAVBAR | cut -c1-200
-adb shell dumpsys window windows | sed -n '/Window #.*MainActivity}/,/Frames/p' | cut -c1-300
-adb shell dumpsys window | grep -iE 'lightnav|appearance|navBarColor' | cut -c1-300
-open_url 'rekab://gallery?theme=dark' && sleep 8
-shot 1-gallery
-fail "diagnosis only"
+bar="$(adb shell dumpsys window | tr -d '\r' | grep -m1 'mLastAppearance=')"
+night no
+soft buttons-dark "$([[ -n $bar && $bar != *LIGHT_NAVIGATION_BARS* ]] && echo ok || echo FAIL)" "Android's own buttons at night: $bar"
 
 if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh
