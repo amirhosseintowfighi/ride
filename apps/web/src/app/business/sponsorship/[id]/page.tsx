@@ -8,7 +8,8 @@ import {
 } from '@ride/shared';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { button, Facts, Note, Page, SponsoredMark } from '@/components/ui';
+import { button, Facts, Note, Page, Section, SponsoredMark, Status } from '@/components/ui';
+import { CAMPAIGN_TONE } from '../../labels';
 import { DraftButtons, OwnerButtons } from '../forms';
 import { periodFa, toman } from '../labels';
 import { mySponsorship } from '../load';
@@ -63,27 +64,29 @@ export default async function CampaignPage({
       ? `از بین می‌رود، چون مهلتش ${lastDay} تمام شد.`
       : `${lastDay ? `تا ${lastDay}` : 'تا دوازده ماه'} برای یک کمپین دیگر می‌ماند.`;
   return (
-    <Page title={c.placeName}>
-      <p className="text-lg text-dust" data-testid="campaign-status">
+    <Page title={c.placeName} motif>
+      <Status tone={CAMPAIGN_TONE[c.status]} testId="campaign-status">
         {CAMPAIGN_STATUS_FA[c.status]}
-      </p>
+      </Status>
       {unpaid && c.status === 'draft' && (
         <Note>پرداخت انجام نشد. اگر پولی کم شده، بانک برش می‌گرداند.</Note>
       )}
       {what && <p>{what}</p>}
       {c.reason && <Note>دلیل: {c.reason}</Note>}
-      <SponsoredMark label={c.label} />
-      <Facts
-        items={[
-          ['بسته', c.packageName ?? '—'],
-          ['مدت', `${formatNumberFa(c.days)} روز`],
-          [
-            'قیمت',
-            c.fromCredit ? 'از روزهای مانده' : c.priceToman === null ? '—' : toman(c.priceToman),
-          ],
-        ]}
-      />
-      <p>{periodFa(c)}</p>
+      <div className="card space-y-5 p-5">
+        <SponsoredMark label={c.label} />
+        <Facts
+          items={[
+            ['بسته', c.packageName ?? '—'],
+            ['مدت', `${formatNumberFa(c.days)} روز`],
+            [
+              'قیمت',
+              c.fromCredit ? 'از روزهای مانده' : c.priceToman === null ? '—' : toman(c.priceToman),
+            ],
+          ]}
+        />
+        <p>{periodFa(c)}</p>
+      </div>
       {c.paid && (
         <p>
           {c.paid.sample
@@ -98,7 +101,7 @@ export default async function CampaignPage({
         </p>
       )}
       {c.creditDays > 0 && (
-        <section className="space-y-3" data-testid="credit">
+        <section className="card space-y-3 p-5" data-testid="credit">
           <p>
             {formatNumberFa(c.creditDays)} روز از این کمپین مانده و می‌توانی با آن یک کمپین دیگر
             بسازی. {lastDay && `تا ${lastDay} وقت داری.`}
@@ -118,21 +121,18 @@ export default async function CampaignPage({
         />
       )}
       {ran && (
-        <section aria-labelledby="stats" className="space-y-3" data-testid="campaign-stats">
-          <h2 id="stats" className="text-xl font-bold">
-            در این مدت
-          </h2>
+        <Section id="stats" title="در این مدت" testId="campaign-stats">
           <Facts
             items={(['views', 'opens', 'calls', 'directions'] as const).map(
               (k) => [STAT_FA[k], formatNumberFa(c[k])] as const,
             )}
           />
           <p>
-            <Link href={`/business/places/${c.placeId}`} className="text-go underline">
+            <Link href={`/business/places/${c.placeId}`} className="link">
               آمار روزانه‌ی مکان
             </Link>
           </p>
-        </section>
+        </Section>
       )}
     </Page>
   );

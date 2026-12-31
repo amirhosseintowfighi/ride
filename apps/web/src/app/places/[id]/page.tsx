@@ -1,4 +1,5 @@
 import { FUEL_FA, openingHoursFa, toPersianDigits, type Place } from '@ride/shared';
+import { Icon } from '@ride/ui/web';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,7 +9,7 @@ import { CountedLink, CountOpened } from '@/components/CountPlace';
 import { CountSponsored } from '@/components/CountSponsored';
 import { Photos } from '@/components/Photos';
 import { Reviews } from '@/components/Reviews';
-import { JsonLd, Page, ratingLd, SponsoredMark } from '@/components/ui';
+import { ActionBar, button, JsonLd, Page, ratingLd, SponsoredMark } from '@/components/ui';
 import { getCategories, getPlace } from '@/lib/api';
 import { SITE_URL } from '@/lib/config';
 
@@ -59,7 +60,7 @@ export default async function PlacePage({ params }: Props) {
           ...ratingLd(p.rating),
         }}
       />
-      <p className="text-lg text-dust">
+      <p className="text-muted">
         {category}، {p.verified ? 'تأییدشده' : 'تأییدنشده'}
       </p>
       {p.sponsored && (
@@ -69,7 +70,7 @@ export default async function PlacePage({ params }: Props) {
         </>
       )}
       <Photos photos={p.photos} name={p.name} />
-      <dl className="divide-y divide-edge border-y border-edge">
+      <dl className="card divide-y divide-line px-5 py-2">
         <Detail label="نشانی">{p.address}</Detail>
         <Detail label="تلفن">
           {p.phone && (
@@ -77,7 +78,7 @@ export default async function PlacePage({ params }: Props) {
               id={counted}
               event="call"
               href={`tel:${p.phone.replace(/[ -]/g, '')}`}
-              className="font-bold text-go underline"
+              className="link"
             >
               <bdi dir="ltr">{toPersianDigits(p.phone)}</bdi>
             </CountedLink>
@@ -94,28 +95,28 @@ export default async function PlacePage({ params }: Props) {
           <Detail label="سوخت">{p.fuelTypes.map((f) => FUEL_FA[f] ?? f).join('، ') || null}</Detail>
         )}
       </dl>
-      <p className="flex flex-wrap gap-3">
-        <Link
-          href={`/map?at=${p.lat},${p.lon},15&place=${p.id}`}
-          className="flex min-h-12 items-center rounded-lg bg-go px-5 font-bold text-white"
-        >
+      <ActionBar>
+        <Link href={`/map?at=${p.lat},${p.lon},15&place=${p.id}`} className={button.main}>
+          <Icon name="pin" size={22} className="shrink-0" />
           دیدن روی نقشه
         </Link>
         <CountedLink
           id={counted}
           event="direction"
           href={`geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}`}
-          className="flex min-h-12 items-center rounded-lg border-2 border-go px-5 font-bold text-go sm:hidden"
+          className={`${button.other} sm:hidden`}
         >
           باز کردن در مسیریاب گوشی
         </CountedLink>
-      </p>
+      </ActionBar>
       {p.source === 'osm' && (
-        <p className="text-sm text-dust">این مشخصات از OpenStreetMap آمده و ممکن است قدیمی باشد.</p>
+        <p className="text-caption text-muted">
+          این مشخصات از OpenStreetMap آمده و ممکن است قدیمی باشد.
+        </p>
       )}
-      <p className="text-sm text-dust">
+      <p className="text-caption text-muted">
         صاحب این مکانی؟{' '}
-        <a href={`/business/claim?place=${p.id}`} rel="nofollow" className="text-go underline">
+        <a href={`/business/claim?place=${p.id}`} rel="nofollow" className="link">
           مدیریتش را بگیر
         </a>
       </p>
@@ -128,8 +129,8 @@ export default async function PlacePage({ params }: Props) {
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[6rem_1fr] gap-4 py-3">
-      <dt className="text-dust">{label}</dt>
-      <dd>{children ?? <span className="text-dust">نمی‌دانیم</span>}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd>{children ?? <span className="text-muted">نمی‌دانیم</span>}</dd>
     </div>
   );
 }

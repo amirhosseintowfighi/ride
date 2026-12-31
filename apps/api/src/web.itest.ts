@@ -218,6 +218,9 @@ describe('pages and links', () => {
       expect(r.headers['content-type']).toBe('image/png');
       const meta = await sharp(r.rawPayload).metadata();
       expect([meta.width, meta.height]).toEqual([1200, 630]);
+      const corner = { left: 0, top: 0, width: 1, height: 1 };
+      const [red, green, blue] = await sharp(r.rawPayload).extract(corner).raw().toBuffer();
+      expect([red, green, blue], url).toEqual([0x0b, 0x0e, 0x11]); // the ground of the dark theme
     }
     expect((await get(`/og/places/${randomUUID()}`)).statusCode).toBe(404);
   });

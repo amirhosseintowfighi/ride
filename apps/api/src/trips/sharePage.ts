@@ -5,6 +5,7 @@ import {
   svgPath,
   type SharedTrip,
 } from '@ride/shared';
+import { pageCss } from '../web/page';
 
 const esc = (s: string) =>
   s
@@ -61,13 +62,12 @@ export function sharePage(t: SharedTrip): string {
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>
-body{font-family:Vazirmatn,Tahoma,sans-serif;margin:0 auto;max-width:640px;padding:16px;background:#fff;color:#111;line-height:1.7}
-h1{font-size:1.5rem;margin:.5rem 0}h2{font-size:1rem;margin:1.5rem 0 .5rem}
-.note{background:#fef3c7;border:1px solid #b45309;border-radius:8px;padding:8px 12px}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}dt{color:#555;font-size:.9rem}dd{margin:0;font-size:1.2rem;font-weight:700}
-svg{width:100%;background:#f5f5f4;border-radius:8px}path{fill:none;stroke:#c2410c;stroke-width:3;stroke-linejoin:round}
-.axis{display:flex;justify-content:space-between;margin:0;color:#555;font-size:.85rem}
-footer{margin-top:2rem;color:#555;font-size:.85rem}
+${pageCss}
+.note{background:var(--surface);border:1px solid var(--warning);border-radius:12px;padding:8px 16px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:16px}dt,.axis,footer{color:var(--muted);font-size:.8125rem}dd{margin:0;font-size:1.25rem;font-weight:700}
+svg{width:100%;background:var(--surface);border-radius:20px}path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
+.axis{display:flex;justify-content:space-between;margin:0}
+footer{margin-top:2rem}
 </style></head><body>
 <h1>${title}</h1>
 ${t.warnings.includes('mock_geometry') ? '<p class="note">مسیر نمایشی است و از جاده‌های واقعی نمی‌گذرد. با آن سفر نکنید.</p>' : ''}

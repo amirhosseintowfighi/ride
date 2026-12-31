@@ -55,12 +55,12 @@ export function AdSlot({ slot }: { slot: 'route_detail' | 'place_detail' }) {
       onClick={() => tell('click')}
       data-testid="ad"
       aria-label={`تبلیغ از ${ad.advertiser}: ${ad.title}. در صفحه‌ی تازه باز می‌شود.`}
-      className="mt-10 block rounded-lg border border-edge p-4"
+      className="block rounded-card border border-line bg-surface p-4"
     >
-      <span className="flex items-center gap-2 text-dust">
+      <span className="flex items-center gap-2 text-muted">
         <PaidBadge>تبلیغ</PaidBadge> {ad.advertiser}
       </span>
-      <span className="mt-1 block text-lg font-bold">{ad.title}</span>
+      <span className="mt-1 block text-base font-bold">{ad.title}</span>
       {ad.body && <span className="block">{ad.body}</span>}
     </a>
   );

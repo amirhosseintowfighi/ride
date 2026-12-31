@@ -1,4 +1,5 @@
 import { svgPath, t } from '@ride/shared';
+import { contour, CONTOUR_SIZE, icons, svgText, themes, type IconName } from '@ride/ui';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -7,6 +8,7 @@ import sharp from 'sharp';
  * the font is a file of ours. Nothing in it is a photo, so it can't be mistaken for one.
  */
 const [W, H, PAD] = [1200, 630, 64];
+const { bg, surface, ink, muted, accent } = themes.dark;
 const font = (weight: 'Bold' | 'Regular') =>
   fileURLToPath(new URL(`../../assets/fonts/Vazirmatn-${weight}.ttf`, import.meta.url));
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -46,8 +48,10 @@ async function text(
 export async function ogImage(o: {
   title: string;
   facts: string;
-  /** [lon, lat] of a route; without it a pin is drawn */
+  /** [lon, lat] of a route */
   line?: readonly (readonly [number, number])[];
+  /** of a category, for a place */
+  icon?: string;
 }): Promise<Buffer> {
   const art = 340;
   const shrink = Math.cos(((o.line?.[0]?.[1] ?? 0) * Math.PI) / 180);
@@ -58,16 +62,23 @@ export async function ogImage(o: {
         art,
         art,
         true,
-      )}" fill="none" stroke="#c2410c" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>`
-    : `<path d="M170 20a110 110 0 0 1 110 110c0 80-110 190-110 190S60 210 60 130A110 110 0 0 1 170 20z" fill="#c2410c"/><circle cx="170" cy="130" r="42" fill="#fff"/>`;
+      )}" fill="none" stroke="${accent}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`
+    : `<g transform="translate(60 60) scale(${220 / 24})">${svgText(
+        icons[o.icon && o.icon in icons ? (o.icon as IconName) : 'pin'],
+        [24, 24],
+        1,
+        { ink: accent, accent, paper: surface },
+      ).replace('<svg ', '<svg width="24" height="24" ')}</g>`;
+  const [cw, ch] = CONTOUR_SIZE;
   const background = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-<rect width="${W}" height="${H}" fill="#f6f3ec"/><rect y="${H - 14}" width="${W}" height="14" fill="#c2410c"/>
-<rect x="${PAD - 24}" y="121" width="${art + 48}" height="${art + 48}" rx="32" fill="#fff"/>
+<rect width="${W}" height="${H}" fill="${bg}"/>
+<path d="${contour}" transform="scale(${Math.max(W / cw, H / ch)})" fill="none" stroke="${ink}" stroke-width="1.5" opacity="0.06"/>
+<rect x="${PAD - 24}" y="121" width="${art + 48}" height="${art + 48}" rx="40" fill="${surface}" stroke="${ink}" stroke-opacity="0.1"/>
 <g transform="translate(${PAD} 145)">${drawing}</g></svg>`;
   const [brand, title, facts] = await Promise.all([
-    text(t('app.name'), 34, '#c2410c', 'Bold', 90),
-    text(o.title, 52, '#1c1917', 'Bold', 260),
-    text(o.facts, 30, '#57534e', 'Regular', 130),
+    text(t('app.name'), 34, accent, 'Bold', 90),
+    text(o.title, 52, ink, 'Bold', 260),
+    text(o.facts, 30, muted, 'Regular', 130),
   ]);
   let y = 110;
   return sharp(Buffer.from(background))

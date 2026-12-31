@@ -1,7 +1,7 @@
 import { formatJalaliDate, type BusinessReviews, type Place, type PlaceStats } from '@ride/shared';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Page, Stars } from '@/components/ui';
+import { Page, Section, Stars } from '@/components/ui';
 import { getBasemaps, getCategories } from '@/lib/api';
 import { session } from '@/lib/session';
 import { PlaceForm, ReplyForm } from '../../forms';
@@ -26,59 +26,55 @@ export default async function MyPlacePage({ params }: { params: Promise<{ id: st
   return (
     <Page title={place.name}>
       <p>
-        <Link href={`/places/${id}`} prefetch={false} className="text-go underline">
+        <Link href={`/places/${id}`} prefetch={false} className="link">
           صفحه‌ای که همه می‌بینند
         </Link>
       </p>
       <Stats stats={stats} />
       <p>
-        <Link href={`/business/sponsorship/new?place=${id}`} className="text-go underline">
+        <Link href={`/business/sponsorship/new?place=${id}`} className="link">
           خرید نشان سپانسری
         </Link>
       </p>
-      <section aria-labelledby="reviews" className="space-y-3">
-        <h2 id="reviews" className="text-xl font-bold">
-          نظرها
-        </h2>
-        <p className="text-dust">
+      <Section id="reviews" title="نظرها">
+        <p className="text-muted">
           برای هر نظر یک جواب می‌توانی بنویسی. جواب بعد از بررسی، با برچسب «پاسخ صاحب مکان» دیده
           می‌شود. نظر و امتیاز عوض یا حذف نمی‌شود.
         </p>
         {reviews.length === 0 && <p>هنوز نظری نیست.</p>}
-        <ul className="divide-y divide-edge">
+        <ul className="divide-y divide-line">
           {reviews.map((r) => (
             <li key={r.id} className="space-y-2 py-4" data-testid="my-review">
               <p className="flex flex-wrap items-center gap-x-3">
                 <Stars n={r.stars} />
                 <bdi className="font-bold">{r.author ?? 'موتورسوار'}</bdi>
-                <span className="text-sm text-dust">{formatJalaliDate(new Date(r.createdAt))}</span>
+                <span className="text-caption text-muted">
+                  {formatJalaliDate(new Date(r.createdAt))}
+                </span>
               </p>
               {r.text && <p className="whitespace-pre-line">{r.text}</p>}
               <ReplyForm placeId={id} review={r} />
             </li>
           ))}
         </ul>
-      </section>
-      <section aria-labelledby="edit" className="space-y-3 border-t border-edge pt-4">
-        <h2 id="edit" className="text-xl font-bold">
-          مشخصات و عکس
-        </h2>
+      </Section>
+      <Section id="edit" title="مشخصات و عکس">
         {open ? (
           <p>
             یک تغییر منتظر بررسی است.{' '}
-            <Link href="/business" className="text-go underline">
+            <Link href="/business" className="link">
               درخواست‌ها
             </Link>
           </p>
         ) : (
           <>
-            <p className="text-dust">
+            <p className="text-muted">
               تغییرها بعد از بررسی دیده می‌شوند. عکس مکان را در قدم بعد اضافه می‌کنی.
             </p>
             <PlaceForm now={place} categories={categories} basemaps={basemaps} />
           </>
         )}
-      </section>
+      </Section>
     </Page>
   );
 }

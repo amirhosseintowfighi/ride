@@ -11,7 +11,7 @@ export function LoginForm({ next }: { next: string }) {
     { step: 'phone' },
   );
   return (
-    <form action={action} className="max-w-md space-y-4">
+    <form action={action} className="space-y-4">
       <Problem>{state.error}</Problem>
       {state.step === 'phone' ? (
         <>

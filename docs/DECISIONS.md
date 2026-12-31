@@ -552,6 +552,14 @@ _Sponsorship (W4)_
 - **Launcher icon and splash are drawn in code** (`packages/ui/src/brand.ts`) and written as pictures by a test, like the map symbols.
 - What could not be built as planned is listed in [DESIGN §4](./design/DESIGN.md).
 
+### D-068: web and business panel in the new design (D4)
+
+- **The theme follows the browser,** `/` is always dark. There is no switch. The page says its theme with `data-theme` on `<body>`, set from its address (`apps/web/src/components/Body.tsx`).
+- **The API uses `packages/ui` too:** link previews and its two own pages take the colours from there. A new link inside the repository, no new package from outside.
+- **Link previews kept by a messenger or a browser** may look old for a day or longer; we can't call them back.
+- **Our own contrast check, no axe:** it reads the colours the browser really shows, and over the map it takes the worst case, white and black. It does not see text inside pictures or on the map itself; those are tested in `packages/ui`.
+- What differs from the plan is listed in [DESIGN §4](./design/DESIGN.md).
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:

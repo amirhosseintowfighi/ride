@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { Linking } from 'react-native';
 import { inView } from '../src/ads/inView';
-import { memorySponsors } from '../src/ads/sponsors';
+import { memorySponsors } from '../src/ads/sponsorsDisk';
 import { fakeApi, ONBOARDED, renderApp } from '../test/helpers';
 import { memoryRides } from '../test/rides';
 import { fakeRoute, ROUTE_ID } from '../test/routes';

@@ -6,6 +6,7 @@ import {
   ROUTE_TAGS_FA,
   SEASONS_FA,
 } from '@ride/shared';
+import { Icon } from '@ride/ui/web';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,6 +15,7 @@ import LineMap from '@/components/LineMap';
 import { Photos } from '@/components/Photos';
 import { Reviews } from '@/components/Reviews';
 import {
+  ActionBar,
   button,
   DifficultyFactors,
   difficultyOf,
@@ -23,6 +25,7 @@ import {
   outOfTen,
   Page,
   ratingLd,
+  Section,
 } from '@/components/ui';
 import { getBasemaps, getRoute } from '@/lib/api';
 import { SITE_URL } from '@/lib/config';
@@ -74,9 +77,9 @@ export default async function RoutePage({ params }: Props) {
           ...ratingLd(r.rating),
         }}
       />
-      {r.summary && <p className="text-lg">{r.summary}</p>}
+      {r.summary && <p className="text-base leading-7">{r.summary}</p>}
       {about.map((x) => (
-        <p key={x} className="text-dust">
+        <p key={x} className="text-muted">
           {x}
         </p>
       ))}
@@ -88,25 +91,27 @@ export default async function RoutePage({ params }: Props) {
       )}
       <Photos photos={r.photos} name={r.title} />
       {r.line.length > 1 && <LineMap line={r.line} basemaps={basemaps} />}
-      <Facts
-        items={[
-          ['مسافت', r.distanceM === null ? '—' : kmFa(r.distanceM)],
-          [
-            r.difficultyOverride === null ? 'سختی (خودکار)' : 'سختی (تیم رکاب)',
-            outOfTen(difficultyOf(r)),
-          ],
-        ]}
-      />
+      <div className="card p-5">
+        <Facts
+          items={[
+            ['مسافت', r.distanceM === null ? '—' : kmFa(r.distanceM)],
+            [
+              r.difficultyOverride === null ? 'سختی (خودکار)' : 'سختی (تیم رکاب)',
+              outOfTen(difficultyOf(r)),
+            ],
+          ]}
+        />
+      </div>
       {r.line.length > 1 && (
-        <Link href={`/plan?route=${r.slug}`} className={button.main}>
-          برنامه‌ریزی این مسیر
-        </Link>
+        <ActionBar>
+          <Link href={`/plan?route=${r.slug}`} className={button.main}>
+            <Icon name="route" size={22} />
+            برنامه‌ریزی این مسیر
+          </Link>
+        </ActionBar>
       )}
-      <section aria-labelledby="difficulty" className="space-y-3">
-        <h2 id="difficulty" className="text-xl font-bold">
-          سختی از کجا می‌آید
-        </h2>
-        <p className="text-dust" data-testid="difficulty-note">
+      <Section id="difficulty" title="سختی از کجا می‌آید">
+        <p className="text-muted" data-testid="difficulty-note">
           {r.difficultyOverride === null
             ? 'سختی خودکار از شکل و ارتفاع جاده حساب شده. فصل و هوا در آن نیست.'
             : `سختی را تیم رکاب تعیین کرده.${
@@ -125,7 +130,7 @@ export default async function RoutePage({ params }: Props) {
             ? 'ارتفاع این مسیر را نمی‌دانیم.'
             : `${formatNumberFa(r.elevGainM)} متر سربالایی، بلندترین نقطه ${formatNumberFa(r.maxAltitudeM)} متر`}
         </p>
-      </section>
+      </Section>
       <Reviews kind="routes" id={r.id} />
       <AdSlot slot="route_detail" />
     </Page>

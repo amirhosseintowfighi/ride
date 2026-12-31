@@ -30,10 +30,11 @@ export default async function TripPage({ params }: Props) {
   const trip = await getTrip((await params).id);
   if (!trip) notFound();
   return (
-    <Page title={trip.title}>
-      <TripView plan={trip.plan} basemaps={await getBasemaps()} />
-      <ShareTrip id={trip.id} url={trip.shareSlug && `${SITE_URL}/t/${trip.shareSlug}`} />
-      <DeleteTrip id={trip.id} />
+    <Page title={trip.title} wide>
+      <TripView plan={trip.plan} basemaps={await getBasemaps()}>
+        <ShareTrip id={trip.id} url={trip.shareSlug && `${SITE_URL}/t/${trip.shareSlug}`} />
+        <DeleteTrip id={trip.id} />
+      </TripView>
     </Page>
   );
 }

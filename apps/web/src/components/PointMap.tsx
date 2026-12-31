@@ -9,11 +9,13 @@ export function PointMap({
   basemaps,
   onTap,
   label = 'نقطه‌های سفر روی نقشه',
+  className = 'h-72 sm:h-96',
 }: {
   points: readonly LatLon[];
   basemaps: Basemap[];
   onTap: (p: LatLon) => void;
   label?: string;
+  className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
@@ -46,7 +48,7 @@ export function PointMap({
       aria-label={label}
       data-testid="point-map"
       data-ready={map ? 'true' : undefined}
-      className="h-72 cursor-crosshair overflow-hidden rounded-lg border border-edge sm:h-96"
+      className={`cursor-crosshair overflow-hidden rounded-card border border-line ${className}`}
     />
   );
 }

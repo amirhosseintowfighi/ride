@@ -6,7 +6,7 @@ import * as RN from 'react-native';
 import { Alert } from 'react-native';
 import { DatabaseSync } from 'node:sqlite';
 import { Linking } from 'react-native';
-import { memorySponsors } from '../src/ads/sponsors';
+import { memorySponsors } from '../src/ads/sponsorsDisk';
 import { createPackStore } from '../src/packs/store';
 import { ApiError } from '../src/api/client';
 import type { AccountCache } from '../src/session/accountCache';

@@ -13,7 +13,7 @@ import type { Basemap } from '@ride/webmap';
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
 import { PointMap } from '@/components/PointMap';
 import { PointSearch } from '@/components/PointSearch';
-import { button, input, Problem } from '@/components/ui';
+import { button, input, Note, Problem } from '@/components/ui';
 import {
   claimAction,
   claimPhotoAction,
@@ -53,7 +53,7 @@ const area = `${input} min-h-28 py-3`;
 export function BusinessForm({ now }: { now?: { name: string; contactPhone: string } }) {
   const { error, pending, onSubmit } = useSend(saveBusinessAction);
   return (
-    <form onSubmit={onSubmit} className="max-w-md space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       <Labelled label="نام کسب‌وکار">
         <input name="name" required maxLength={80} defaultValue={now?.name} className={input} />
       </Labelled>
@@ -92,7 +92,7 @@ function Proof() {
         {claimProofSchema.options.map((k) => (
           <label
             key={k}
-            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-edge px-4 py-2 has-checked:border-sign"
+            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-control border border-control-line px-4 py-2 has-checked:border-accent has-checked:ring-1 has-checked:ring-accent"
           >
             <input
               type="radio"
@@ -101,11 +101,11 @@ function Proof() {
               required
               checked={kind === k}
               onChange={() => setKind(k)}
-              className="size-6 shrink-0 accent-sign"
+              className="size-6 shrink-0 accent-accent"
             />
             <span>
               <span className="block font-bold">{CLAIM_PROOF_FA[k]}</span>
-              <span className="text-dust">{PROOF_HINT[k]}</span>
+              <span className="text-muted">{PROOF_HINT[k]}</span>
             </span>
           </label>
         ))}
@@ -195,7 +195,7 @@ export function PlaceForm({
       <fieldset className="space-y-3">
         <legend className="font-medium">جای مکان</legend>
         <PointSearch label="شهر یا روستا" onPick={put} />
-        <p className="text-dust">نقشه را نزدیک کن و درست روی در ورودی بزن.</p>
+        <p className="text-muted">نقشه را نزدیک کن و درست روی در ورودی بزن.</p>
         <PointMap points={points} basemaps={basemaps} onTap={put} label="جای مکان روی نقشه" />
         <input type="hidden" name="lat" value={points[0]?.lat ?? ''} />
         <input type="hidden" name="lon" value={points[0]?.lon ?? ''} />
@@ -259,7 +259,7 @@ function Hours({ now }: { now: string | null }) {
                   name="days"
                   value={day}
                   defaultChecked={simple ? simple.days.includes(day) : day !== 'Fr'}
-                  className="size-6 accent-sign"
+                  className="size-6 accent-accent"
                 />
                 {name}
               </label>
@@ -299,7 +299,11 @@ export function ClaimPhotoForm({ id, evidence }: { id: string; evidence: boolean
         />
       </Labelled>
       <Problem>{error}</Problem>
-      {done && <p role="status">عکس اضافه شد.</p>}
+      {done && (
+        <Note kind="done" role="status">
+          عکس اضافه شد.
+        </Note>
+      )}
       <button type="submit" disabled={pending} className={button.other}>
         {pending ? 'در حال فرستادن…' : 'اضافه کردن عکس'}
       </button>
@@ -361,7 +365,7 @@ export function ReplyForm({
             name="intent"
             value="delete"
             disabled={pending}
-            className="min-h-12 px-2 text-red-700 underline"
+            className={button.quietDanger}
           >
             حذف پاسخ
           </button>

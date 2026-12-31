@@ -82,7 +82,9 @@ ink="$(label_ink 6-map "$map_area")"
 result map-labels "$([[ $ink -ge 300 ]] && echo ok || echo FAIL)" "$ink label pixels"
 # all places share one colour now: hide the others, then only fuel stations are left to count
 chips="$(centre filter-fuel | cut -d' ' -f2)"
-for _ in 1 2 3; do
+tries=0
+until [[ " ${hid:-} " == *' filter-camp '* ]]; do # the last chip; a swipe on a busy emulator can fall short
+  ((++tries <= 12)) || fail "the last chip never came into view, hidden:${hid:-}"
   for c in $(dump | grep -oE 'resource-id="filter-[a-z_-]+"' | cut -d'"' -f2 | sort -u); do
     [[ $c == filter-fuel || " ${hid:-} " == *" $c "* ]] && continue
     adb shell input tap $(centre "$c") && hid+=" $c"
@@ -90,7 +92,7 @@ for _ in 1 2 3; do
   adb shell input swipe 200 "$chips" 900 "$chips" 400 # right to left: the rest lies on the left
   sleep 1
 done
-for _ in 1 2 3; do adb shell input swipe 900 "$chips" 200 "$chips" 200; done
+for ((i = 0; i <= tries; i++)); do adb shell input swipe 900 "$chips" 200 "$chips" 200; done
 sleep 3
 shot 7-fuel-only
 on="$(colour_px 7-fuel-only "$map_area" "$fuel")"

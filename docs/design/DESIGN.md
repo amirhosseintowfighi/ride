@@ -143,7 +143,7 @@ One definition of colours in `packages/ui`, used by both styles. Source, layer n
 - "Dark terrain" means the land colour. We have no hillshade data and don't pretend to.
 
 - Navigation draws the route twice as wide, as before (10 px, casing 16).
-- The app takes the theme from the phone, navigation is always dark (D3). On the web the map is light until D4; it takes the theme from the nearest `data-theme`.
+- The app takes the theme from the phone, navigation is always dark (D3). On the web it takes the theme from the nearest `data-theme`, without one from the browser (D4). The admin is marked light until D5. A map that is already open keeps its colours when the browser changes theme; the page around it follows at once.
 
 **Checks:** the label check counts near-black pixels, which exist only on a light map. It stays as it is for light, and gets a twin for dark that counts pixels near `#C7D0D8`. The fuel filter check counted green pixels. All places have one colour now, so it hides the other categories first and counts the dots of what is left. Thresholds stayed. That the label checks fail without labels was shown once, see [D2](../manual-tests/D2.md).
 
@@ -186,13 +186,13 @@ Every `testID`, label and order of actions stays. **S** = solid, **G** = glass.
 | Page | Plan |
 | --- | --- |
 | Frame | slim **G** bar on `/` and `/map`, **S** elsewhere; footer as it is, terms link included, no taller |
-| `/` | always dark; today's headline, scene, **G** search, preview of the map drawn from the real lines of our routes (SVG, not a second live map: that would cost about a megabyte), routes with strips |
+| `/` | always dark; today's headline, scene, **G** search, preview of the map drawn from the real lines of our routes (SVG, not a second live map: that would cost about a megabyte), routes with the shape of each road |
 | `/map` | full height; **G** search, filters and place panel; the same map colours |
-| `/search`, `/routes` | **S** list with strips and icons |
-| `/places/…`, `/routes/…` | editorial column, 72ch, photo or strip, **G** action bar at the bottom on phones |
+| `/search`, `/routes` | **S** list with icons; the shape of each road instead of a strip |
+| `/places/…`, `/routes/…` | editorial column, 72ch, photos if there are any, the map of the route, **G** action bar at the bottom on phones |
 | `/plan`, `/t/…` | map plus **S** panel |
 | `/account`, `/terms`, errors | **S** card, contour motif, drawings for 404 and errors |
-| Link previews (`/og`) | dark theme, route strip |
+| Link previews (`/og`) | dark theme; the road, or the symbol of the place's category |
 
 `sign` green and road-sign look of W1 go away completely.
 
@@ -207,6 +207,15 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 ### Same everywhere
 
 «سپانسری» and «تبلیغ» look alike on all surfaces: solid, bordered, `ink` text, never accent, never glass. Mock data keeps its label «نمایشی».
+
+**Where the built web differs from the first plan** (D4; the tables above are already corrected):
+
+- **The shape of the road instead of a strip** in the lists. The strip keeps room for heights, which the API doesn't send for a route; without them the road was tiny. No strip on the page of a route either: the map right there shows the same road.
+- **Wide windows:** planner, own trip and shared trip have the map beside the panel, where there was one narrow column. Warnings stay the first thing on a phone.
+- **`/map` has a search field,** as planned. It is the form of `/`, leading to the same results.
+- **The action bar of a place or route page** sticks to the lower edge on phones until one has scrolled to its own place, so its position in the reading order is the old one.
+- **Page of a place without a photo:** nothing in its stead. A drawing could be taken for the place.
+- **Two pages the API serves itself** (deleting an account, and a shared trip when there is no web address) got the same colours. They were not in the plan.
 
 ## 5. How it is checked
 
@@ -226,7 +235,7 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 | D1 (built) | `packages/ui`: tokens, glass, type, icons, 12 drawings, gallery (admin and app, development only), frame-time baseline | nothing changes for users yet |
 | D2 (built) | map colours light and dark, symbols, both label checks | labels proven on the emulator in both themes |
 | D3 (built) | app in both themes, launcher icon, splash | emulator photographs, frame time |
-| D4 | web, business panel | Playwright, photographs |
+| D4 (built) | web, business panel, link previews | Playwright, photographs |
 | D5 | admin, contrast audit, speed | everything measured again |
 
 D2 changes the map while the screens around it are still old, for as long as D3 and D4 take. That is fine on `main` as long as nothing is released in between.
@@ -248,6 +257,6 @@ D2 changes the map while the screens around it are still old, for as long as D3 
 - A map colour or symbol changed (`packages/ui/src/map.ts`): the same command writes the pictures for the app again (`apps/mobile/assets/map/sprite-*`). They are part of the app, so it needs a new build.
 - The mark changed (`packages/ui/src/brand.ts`): the same command writes the launcher icon and the splash.
 - Another Lucide icon: add its name in `packages/ui/scripts/icons.mjs` and run it as its first lines say.
-- Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. App: `src/design` (`Txt`, `themed`, `useTheme`, `Glass`) and `src/ui` (cards, buttons, notes, fields). A test refuses colours written into a screen, touch targets below 64 dp and characters used as icons.
+- Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. `apps/web/tests/e2e/design.spec.ts` opens every page in both themes, measures contrast, sizes and width, refuses colours of its own and leaves photographs in `apps/web/test-results/design`. App: `src/design` (`Txt`, `themed`, `useTheme`, `Glass`) and `src/ui` (cards, buttons, notes, fields). A test refuses colours written into a screen, touch targets below 64 dp and characters used as icons.
 
 **Assumptions:** the three "onboarding scenes" go on the sign-in, code and safety screens, since the app has no onboarding slides. "Convoy" is only a drawing; there is no such feature. The app has no separate place page, so "place detail" is the sheet on the map plus the reviews screen; the packs hold no photos, so it has an icon header.

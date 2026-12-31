@@ -9,10 +9,12 @@ import {
   type Basemap,
   type maplibregl,
 } from '@ride/webmap';
+import { Icon } from '@ride/ui/web';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { countSponsored } from '@/components/CountSponsored';
-import { PaidBadge } from '@/components/ui';
+import { SearchForm } from '@/components/SearchForm';
+import { button, PaidBadge, placeIcon } from '@/components/ui';
 
 type Dot = MapPlaces['places'][number];
 const CLOSE_ZOOM = 9;
@@ -59,7 +61,10 @@ export function MapView({
   useEffect(() => {
     const { basemaps, start } = initial.current;
     let gone = false;
-    const m = createMap(box.current!, basemaps, { ...start }, async (ready) => {
+    // in a wide, low window the north of the country would lie under the search
+    const wide = window.innerWidth >= 1024;
+    const below = wide && !start ? { fitBoundsOptions: { padding: { top: 170 } } } : {};
+    const m = createMap(box.current!, basemaps, { ...start, ...below }, async (ready) => {
       await addSymbols(ready);
       if (gone) return;
       const colours = coloursOf(ready);
@@ -126,14 +131,14 @@ export function MapView({
         key: (p) => String(p.cluster_id),
         max: 200,
         anchor: 'center',
-        css: 'color:#fff;font-weight:700;font-size:14px',
+        css: `color:${colours.symbol};font-weight:700;font-size:14px`,
       });
       nameLabels(ready, ['paid'], () => 'سپانسری', {
         key: (p) => String(p.id),
         max: 200,
         anchor: 'top',
         offset: [0, 16],
-        css: 'background:#fff;color:#26302c;border:1px solid #26302c;border-radius:6px;padding:0 6px;font-size:13px',
+        css: 'background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-ink);border-radius:6px;padding:0 6px;font-size:13px',
       });
       nameLabels(ready, ['place-symbols'], (p) => String(p.name), {
         minZoom: 13,
@@ -213,7 +218,7 @@ export function MapView({
     window.history.replaceState(null, '', key ? `/map?category=${key}` : '/map');
   };
   const chip = (on: boolean) =>
-    `min-h-12 shrink-0 rounded-lg border-2 px-4 font-medium ${on ? 'border-sign bg-sign text-white' : 'border-edge bg-white'}`;
+    `ui-press flex min-h-12 shrink-0 items-center gap-2 px-4 font-medium transition-colors ${on ? 'rounded-glass border border-accent bg-accent text-accent-ink' : 'glass-map'}`;
   const note =
     state === 'error'
       ? 'مکان‌ها نیامدند. اینترنت را ببین و نقشه را کمی جابه‌جا کن.'
@@ -226,72 +231,71 @@ export function MapView({
             : null;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex gap-2 overflow-x-auto p-2" role="group" aria-label="دسته‌ی مکان">
-        <button
-          type="button"
-          aria-pressed={!category}
-          className={chip(!category)}
-          onClick={() => choose(null)}
-        >
-          همه
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={category === c.key}
-            className={chip(category === c.key)}
-            onClick={() => choose(c.key)}
-          >
-            {c.nameFa}
-          </button>
-        ))}
-      </div>
-      <div className="relative min-h-[60dvh] flex-1">
+    <div className="relative min-h-[70dvh] flex-1">
+      <div ref={box} dir="ltr" data-testid="map" data-state={state} className="absolute! inset-0" />
+      {/* the bar of the page lies above it; between the parts the map can be touched */}
+      <div className="pointer-events-none absolute inset-x-0 top-(--bar) z-10 mx-auto max-w-6xl space-y-2 p-2 pt-0 *:pointer-events-auto lg:flex lg:items-start lg:gap-2 lg:space-y-0 lg:has-[>p]:flex-wrap">
+        <div className="max-w-md lg:w-88 lg:shrink-0">
+          <SearchForm over="map" />
+        </div>
         <div
-          ref={box}
-          dir="ltr"
-          data-testid="map"
-          data-state={state}
-          className="absolute! inset-0"
-        />
-        {note && (
-          <p
-            role="status"
-            className="absolute inset-x-14 top-2 rounded-lg bg-white/95 px-3 py-1 text-center shadow"
+          className="-mx-2 flex gap-2 overflow-x-auto px-2 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 lg:min-w-0 lg:flex-1 lg:py-1.5"
+          role="group"
+          aria-label="دسته‌ی مکان"
+        >
+          <button
+            type="button"
+            aria-pressed={!category}
+            className={chip(!category)}
+            onClick={() => choose(null)}
           >
+            همه
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={category === c.key}
+              className={chip(category === c.key)}
+              onClick={() => choose(c.key)}
+            >
+              <Icon name={placeIcon(c.icon)} size={20} />
+              {c.nameFa}
+            </button>
+          ))}
+        </div>
+        {note && (
+          <p role="status" className="card w-fit max-w-md px-4 py-2">
             {note}
           </p>
         )}
-        {open && (
-          <div
-            data-testid="place-card"
-            className="absolute inset-x-2 bottom-8 mx-auto max-w-md space-y-2 rounded-xl bg-white p-4 shadow-lg"
+      </div>
+      {open && (
+        <div
+          data-testid="place-card"
+          className="glass-map absolute start-2 end-18 bottom-10 z-10 max-w-md space-y-3 p-4 sm:start-4"
+        >
+          <button
+            type="button"
+            aria-label="بستن"
+            className="absolute end-1 top-1 grid size-12 place-items-center rounded-glass"
+            onClick={() => setOpen(null)}
           >
-            <button
-              type="button"
-              aria-label="بستن"
-              className="absolute end-1 top-1 size-12 text-2xl"
-              onClick={() => setOpen(null)}
-            >
-              ×
-            </button>
-            <p className="pe-10 text-xl font-bold">{open.name}</p>
-            <p className="flex items-center gap-2 text-dust">
-              {open.sponsored && <PaidBadge>سپانسری</PaidBadge>}
+            <Icon name="close" />
+          </button>
+          <p className="pe-10 text-h2">{open.name}</p>
+          <p className="flex flex-wrap items-center gap-2">
+            {open.sponsored && <PaidBadge>سپانسری</PaidBadge>}
+            <span>
               {categories.find((c) => c.key === open.category)?.nameFa}،{' '}
               {open.verified ? 'تأییدشده' : 'تأییدنشده'}
-            </p>
-            <Link
-              href={`/places/${open.id}`}
-              className="flex min-h-12 items-center justify-center rounded-lg bg-go font-bold text-white"
-            >
-              مشخصات و نظرها
-            </Link>
-          </div>
-        )}
-      </div>
+            </span>
+          </p>
+          <Link href={`/places/${open.id}`} className={button.main}>
+            مشخصات و نظرها
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

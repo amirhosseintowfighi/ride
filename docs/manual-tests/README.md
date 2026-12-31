@@ -24,5 +24,6 @@ Each file says first what runs without a person, then what needs a phone, a brow
 | [D1](D1.md) | Parts of the new design | 6 |
 | [D2](D2.md) | Map by day and by night | 7 |
 | [D3](D3.md) | The app in the new design | 14 |
+| [D4](D4.md) | Web and business panel in the new design | 9 |
 
 Start with **M6** (the walkthrough of the app) and **W5** (the tour of the web): they cross most of the others. What has to be settled before the store is at the end of [`../DECISIONS.md`](../DECISIONS.md).

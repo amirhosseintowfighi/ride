@@ -1,17 +1,15 @@
 import Link from 'next/link';
-import { Page } from '@/components/ui';
+import { button, Page } from '@/components/ui';
 
 export const metadata = { title: 'پیدا نشد' };
 
 export default function NotFound() {
   return (
-    <Page title="این صفحه پیدا نشد">
+    <Page title="این صفحه پیدا نشد" motif art="noRoutes">
       <p>شاید نشانی اشتباه است، یا چیزی که اینجا بود برداشته شده.</p>
-      <p>
-        <Link className="font-bold text-go underline" href="/search">
-          جست‌وجوی مکان و مسیر
-        </Link>
-      </p>
+      <Link className={button.main} href="/search">
+        جست‌وجوی مکان و مسیر
+      </Link>
     </Page>
   );
 }
