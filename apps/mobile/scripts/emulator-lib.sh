@@ -3,6 +3,9 @@ log() { echo "[$(date +%T)] $*" | tee -a "$out/summary.txt"; }
 # Evidence also goes to the job log: artifacts aren't always reachable, and a log line always is.
 shot() {
   adb exec-out screencap -p >"$out/$1.png"
+  shown "$1"
+}
+shown() { # a picture that is already in $out
   convert "$out/$1.png" -resize 540x -quality 60 "$out/$1.jpg"
   echo "IMG-BEGIN $1"
   base64 -w 200 "$out/$1.jpg"

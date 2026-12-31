@@ -4,12 +4,15 @@ import { screen, within } from '@testing-library/react-native';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as RN from 'react-native';
+import { setNavBar } from '../modules/nav-bar';
 import { fakeApi, ONBOARDED, renderApp } from '../test/helpers';
 
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual<object>('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }),
 }));
+
+jest.mock('../modules/nav-bar', () => ({ setNavBar: jest.fn() }));
 
 const phoneIs = (scheme: 'light' | 'dark') =>
   jest.spyOn(RN, 'useColorScheme').mockReturnValue(scheme);
@@ -26,6 +29,7 @@ it.each(['light', 'dark'] as const)('the app follows the phone: %s', async (sche
   for (const id of ['profile-screen', 'app-root', 'status-bar-strip'])
     expect([id, background(id)]).toEqual([id, themes[scheme].bg]);
   expect(background('profile-save')).toBe(themes[scheme].accent);
+  expect(setNavBar).toHaveBeenLastCalledWith(scheme === 'dark');
 });
 
 it.each([
@@ -38,6 +42,7 @@ it.each([
   await screen.findByTestId(id);
   for (const at of [id, 'app-root', 'status-bar-strip'])
     expect([at, background(at)]).toEqual([at, themes.ride.bg]);
+  expect(setNavBar).toHaveBeenLastCalledWith(true); // Android's buttons
 });
 
 it('nothing to press is smaller than 64 dp', async () => {

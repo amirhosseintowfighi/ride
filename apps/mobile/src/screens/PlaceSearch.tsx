@@ -1,5 +1,6 @@
 import { SETTLEMENT_FA, type PackHit, type PlaceCategory } from '@ride/shared';
 import { icons, radius, space, target, type IconName } from '@ride/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SponsoredMark } from '../ads/SponsoredMark';
@@ -53,6 +54,7 @@ export function PlaceSearch<T extends SearchHit>({
 }) {
   const s = useStyles();
   const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState(initialQuery);
   const [result, setResult] = useState<Result<T> | null>(null);
   const latest = useRef(initialQuery);
@@ -97,7 +99,12 @@ export function PlaceSearch<T extends SearchHit>({
   // It covers the map: VoiceOver must not find the buttons behind it (iOS only). On Android
   // `collapsable` keeps the children inside this view, where scripts/layout-check.py looks for them.
   return (
-    <View style={s.search} testID="search-panel" accessibilityViewIsModal collapsable={false}>
+    <View
+      style={[s.search, { paddingTop: insets.top + space[1] }]}
+      testID="search-panel"
+      accessibilityViewIsModal
+      collapsable={false}
+    >
       <View style={s.field}>
         <Icon name="search" color={c.muted} />
         <TextInput
@@ -157,7 +164,6 @@ const useStyles = themed((c) => ({
   words: { flex: 1 },
   search: {
     ...StyleSheet.absoluteFill,
-    paddingTop: 48,
     padding: space[2],
     gap: space[2],
     backgroundColor: c.bg,

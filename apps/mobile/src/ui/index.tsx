@@ -242,7 +242,7 @@ export function ToggleRow({
   testID: string;
 }) {
   const s = useStyles();
-  const { c } = useTheme();
+  const { name, c } = useTheme();
   return (
     <View style={s.toggle}>
       <Txt style={s.flex}>{children}</Txt>
@@ -251,7 +251,7 @@ export function ToggleRow({
         onValueChange={onChange}
         accessibilityLabel={label}
         trackColor={{ true: c.accent, false: c.controlLine }}
-        thumbColor={c.surface}
+        thumbColor={name === 'light' ? c.surface : c.ink}
         ios_backgroundColor={c.surface}
         testID={testID}
       />

@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
+import { setNavBar } from '../../modules/nav-bar';
 import { ApiProvider, getAppDeps } from '../AppContext';
 import { reconcileSession, useSession } from '../session/session';
 import { ThemeProvider, useTheme } from '../design/theme';
@@ -93,6 +94,7 @@ export default function RootLayout() {
 function Frame({ strip, children }: { strip: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { name, c } = useTheme();
+  useEffect(() => setNavBar(name !== 'light'), [name]);
   return (
     <>
       <StatusBar style={name === 'light' ? 'dark' : 'light'} />

@@ -9,7 +9,7 @@ import { Glass, GlassScene } from './Glass';
 export function AuthHero({ title, children }: { title: string; children: ReactNode }) {
   return (
     <GlassScene
-      style={{ paddingTop: 176, marginHorizontal: -space[4], marginTop: -56 }}
+      style={{ paddingTop: 224, marginHorizontal: -space[4], marginTop: -56 }}
       background={
         <View style={{ flex: 1, paddingTop: 48 }}>
           <Contour opacity={0.06} />

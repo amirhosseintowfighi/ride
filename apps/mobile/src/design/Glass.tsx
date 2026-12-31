@@ -1,4 +1,4 @@
-import { glass, radius } from '@ride/ui';
+import { glass, radius, scrim } from '@ride/ui';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import {
   createContext,
@@ -35,9 +35,11 @@ export function GlassScene({
   style?: ViewStyle;
 }) {
   const target: Target = useRef(null);
+  const { c } = useTheme();
   return (
     <View style={[{ overflow: 'hidden' }, style]}>
-      <BlurTargetView ref={target} style={StyleSheet.absoluteFill}>
+      {/* without a ground of its own the blur mixes in white */}
+      <BlurTargetView ref={target} style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}>
         {background}
       </BlurTargetView>
       <SceneContext value={target}>{children}</SceneContext>
@@ -95,7 +97,7 @@ function Blur({ radius, day, target }: { radius: number; day: boolean; target: T
 /**
  * For what floats: search, chips, the head of a sheet. Text on it is `ink` only. `over="map"` is for
  * the live map, which Android can't blur in its fast drawing mode, and for riding screens; `over="art"`
- * needs a GlassScene, and over a photo a scrim in it. Glass inside glass comes out solid.
+ * and `over="photo"` need a GlassScene. Over a photo the scrim is part of the glass, or its edge would show. Glass inside glass comes out solid.
  */
 export function Glass({
   over = 'art',
@@ -103,7 +105,7 @@ export function Glass({
   style,
   testID,
 }: {
-  over?: 'art' | 'map';
+  over?: 'art' | 'photo' | 'map';
   children?: ReactNode;
   style?: ViewStyle;
   testID?: string;
@@ -118,7 +120,7 @@ export function Glass({
     !nested &&
     !plain &&
     (Platform.OS === 'ios' ||
-      (over === 'art' && target !== null && Number(Platform.Version) >= 31));
+      (over !== 'map' && target !== null && Number(Platform.Version) >= 31));
   const fill = nested ? c.surface : blurs || (over === 'map' && !plain) ? g.fill : g.solid;
   return (
     <InGlass value={true}>
@@ -130,6 +132,12 @@ export function Glass({
         ]}
       >
         {blurs && <Blur radius={g.blur} day={day} target={target} />}
+        {blurs && over === 'photo' && (
+          <View
+            style={[StyleSheet.absoluteFill, { backgroundColor: scrim[day ? 'light' : 'dark'] }]}
+            testID={testID && `${testID}-scrim`}
+          />
+        )}
         <View
           style={[StyleSheet.absoluteFill, { backgroundColor: fill }]}
           testID={testID && `${testID}-fill`}

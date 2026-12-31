@@ -7,7 +7,7 @@ import {
   t,
   type CuratedRoute,
 } from '@ride/shared';
-import { radius, scrim, space } from '@ride/ui';
+import { radius, space } from '@ride/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
@@ -47,7 +47,7 @@ export function RouteScreen({ id }: { id: string }) {
 
 function Detail({ route: r }: { route: CuratedRoute }) {
   const s = useStyles();
-  const { name, c } = useTheme();
+  const { c } = useTheme();
   const api = useApi();
   const router = useRouter();
   const lines = useMemo(() => [r.line], [r.line]);
@@ -67,16 +67,11 @@ function Detail({ route: r }: { route: CuratedRoute }) {
       style={s.hero}
       background={
         first ? (
-          <>
-            <Image
-              source={{ uri: baseUrl + first.mediumUrl }}
-              accessibilityLabel={first.caption ?? 'عکس مسیر'}
-              style={StyleSheet.absoluteFill}
-            />
-            <View
-              style={[s.scrim, { backgroundColor: scrim[name === 'light' ? 'light' : 'dark'] }]}
-            />
-          </>
+          <Image
+            source={{ uri: baseUrl + first.mediumUrl }}
+            accessibilityLabel={first.caption ?? 'عکس مسیر'}
+            style={StyleSheet.absoluteFill}
+          />
         ) : (
           <View style={{ flex: 1, padding: space[3], backgroundColor: c.surface }}>
             <RouteStrip line={r.line} heights={null} label="شکل مسیر" />
@@ -84,7 +79,7 @@ function Detail({ route: r }: { route: CuratedRoute }) {
         )
       }
     >
-      <Glass style={s.chips}>
+      <Glass over="photo" style={s.chips}>
         <Fact
           glass
           label="مسافت"
@@ -172,8 +167,6 @@ function Detail({ route: r }: { route: CuratedRoute }) {
 
 const useStyles = themed((c) => ({
   hero: { minHeight: 240, borderRadius: radius.card, justifyContent: 'flex-end' },
-  /** only as far up as the glass reaches: the photo itself stays a photo */
-  scrim: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 116 },
   chips: { flexDirection: 'row', gap: space[2], margin: space[2], padding: space[2] },
   photo: {
     width: '100%',

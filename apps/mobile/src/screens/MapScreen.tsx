@@ -22,6 +22,7 @@ import { icons, mapColours, placeSymbol, radius, space, target, type IconName } 
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { SponsoredMark } from '../ads/SponsoredMark';
 import { useSponsors } from '../ads/sponsors';
@@ -87,6 +88,7 @@ function PackMap({
   initialQuery?: string;
 }) {
   const s = useStyles();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const camera = useRef<CameraRef>(null);
   const [index, setIndex] = useState<Index | null>(null);
@@ -261,7 +263,7 @@ function PackMap({
         {located && <UserLocation accuracy heading />}
       </Map>
 
-      <View style={s.top} pointerEvents="box-none">
+      <View style={[s.top, { top: insets.top + space[1] }]} pointerEvents="box-none">
         <Glass over="map" style={s.pill}>
           <PillButton label="بازگشت" icon="back" onPress={() => router.back()} testID="map-back" />
           <PillButton
@@ -515,7 +517,7 @@ const useStyles = themed((c) => ({
   root: { flex: 1 },
   dim: { opacity: 0.6 },
   grow: { flex: 1 },
-  top: { position: 'absolute', top: 48, start: 0, end: 0, gap: space[1] },
+  top: { position: 'absolute', start: 0, end: 0, gap: space[1] },
   bottom: { position: 'absolute', bottom: space[2], start: 0, end: 0, gap: space[1] },
   row: {
     flexDirection: 'row',

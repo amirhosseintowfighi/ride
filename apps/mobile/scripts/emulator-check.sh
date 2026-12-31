@@ -39,10 +39,20 @@ log "bundle: $(curl -s -m 300 -o /dev/null -w '%{http_code} %{size_download} byt
 adb reverse tcp:8081 tcp:8081
 adb reverse tcp:4000 tcp:4000
 
+# for the eye only: the icon among the other apps, and the first moment of the app
+adb shell input keyevent HOME && sleep 2
+adb shell input swipe 540 1900 540 500 300 && sleep 3
+shot 0-launcher
+adb shell input keyevent HOME && sleep 1
+(sleep 0.8 && adb exec-out screencap -p >"$out/0-splash.png") &
+at="$!"
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" >/dev/null 2>&1
+wait "$at"
+[[ -s $out/0-splash.png ]] && shown 0-splash
+adb shell am force-stop "$pkg"
+
 adb logcat -c
 launch
-sleep 1
-shot 0-splash
 wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did not appear"
 sleep 3
 shot_both 1-sign-in
