@@ -26,5 +26,6 @@ Each file says first what runs without a person, then what needs a phone, a brow
 | [D3](D3.md) | The app in the new design | 14 |
 | [D4](D4.md) | Web and business panel in the new design | 9 |
 | [D5](D5.md) | Admin in the new design, contrast and speed | 6 |
+| [M9](M9.md) | The first session on a phone | 30 |
 
-Start with **M6** (the walkthrough of the app) and **W5** (the tour of the web): they cross most of the others. What has to be settled before the store is at the end of [`../DECISIONS.md`](../DECISIONS.md).
+**On a phone, start with M9.** After it: **M6** (the walkthrough of the app) and **W5** (the tour of the web): they cross most of the others. What has to be settled before the store is at the end of [`../DECISIONS.md`](../DECISIONS.md).
