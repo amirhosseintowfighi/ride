@@ -22,7 +22,7 @@ Each file says first what runs without a person, then what needs a phone, a brow
 | [W5](W5.md)   | The three web panels together                    | 18    |
 | [W7](W7.md) | Zarinpal, money back, days left | 14 |
 | [D1](D1.md) | Parts of the new design | 6 |
-| [D2](D2.md) | Map by day and by night | 7 |
+| [D2](D2.md) | Map by day and by night | 6 |
 | [D3](D3.md) | The app in the new design | 14 |
 | [D4](D4.md) | Web and business panel in the new design | 9 |
 | [D5](D5.md) | Admin in the new design, contrast and speed | 6 |

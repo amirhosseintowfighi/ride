@@ -5,7 +5,6 @@ name: Preview release
 on:
   push:
     tags: ['v*-preview.*']
-    branches: [claude/m9c-preview-release] # TEMPORARY, while this is being built
   workflow_dispatch:
     inputs:
       tag:
@@ -26,7 +25,7 @@ jobs:
     steps:
       - id: tag
         env:
-          TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || 'v0.0.0-preview.1' }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]] || { echo "::error::not a preview tag: $TAG"; exit 1; }
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -174,7 +173,6 @@ jobs:
 
   publish:
     needs: [tag, smoke]
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
