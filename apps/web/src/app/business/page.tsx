@@ -1,27 +1,29 @@
 import { BUSINESS_STATUS_FA, CLAIM_KIND_FA, formatJalaliDate } from '@ride/shared';
 import Link from 'next/link';
-import { button, Note, Page } from '@/components/ui';
+import { button, FormCard, Note, Page, RowLink, Rows, Status } from '@/components/ui';
 import { BusinessForm } from './forms';
-import { CLAIM_STATUS_FA } from './labels';
+import { BUSINESS_TONE, CLAIM_STATUS_FA, CLAIM_TONE } from './labels';
 import { getMyBusiness, mayAsk } from './mine';
 
 export default async function BusinessPage() {
   const b = await getMyBusiness('/business');
   if (!b)
     return (
-      <Page title="ثبت کسب‌وکار">
+      <Page title="ثبت کسب‌وکار" motif>
         <p>
           اگر تعمیرگاه، اقامتگاه، رستوران یا هر جای به‌دردبخوری برای موتورسوارها داری، اینجا مشخصاتش
           را خودت درست نگه می‌داری و به نظرها جواب می‌دهی. رایگان است.
         </p>
-        <BusinessForm />
+        <FormCard>
+          <BusinessForm />
+        </FormCard>
       </Page>
     );
   return (
-    <Page title={b.name}>
-      <p className="text-lg text-dust" data-testid="business-status">
+    <Page title={b.name} motif>
+      <Status tone={BUSINESS_TONE[b.status]} testId="business-status">
         {BUSINESS_STATUS_FA[b.status]}
-      </p>
+      </Status>
       {b.status === 'pending' && (
         <Note>
           همکارهای ما بررسی‌اش می‌کنند و شاید تماس بگیرند. تا آن موقع می‌توانی مکان‌هایت را اضافه
@@ -29,35 +31,37 @@ export default async function BusinessPage() {
         </Note>
       )}
       {b.statusReason && <Note>دلیل: {b.statusReason}</Note>}
-      {b.status === 'rejected' && <BusinessForm now={b} />}
+      {b.status === 'rejected' && (
+        <FormCard>
+          <BusinessForm now={b} />
+        </FormCard>
+      )}
 
       {(b.places.length > 0 || b.status === 'approved') && (
         <section aria-labelledby="places" className="space-y-2">
-          <h2 id="places" className="text-xl font-bold">
+          <h2 id="places" className="text-h2">
             مکان‌های من
           </h2>
           {b.places.length === 0 && <p>هنوز مکانی به نام تو نیست.</p>}
-          <ul className="divide-y divide-edge">
+          <Rows>
             {b.places.map((p) => (
               <li key={p.id}>
-                <Link
+                <RowLink
+                  icon="store"
+                  title={p.name}
                   href={b.status === 'approved' ? `/business/places/${p.id}` : `/places/${p.id}`}
-                  className="block py-3 hover:bg-verge"
                 >
-                  <span className="block text-lg font-bold">{p.name}</span>
-                  <span className="text-dust">{p.categoryFa}</span>
-                </Link>
+                  <span className="text-muted">{p.categoryFa}</span>
+                </RowLink>
               </li>
             ))}
-          </ul>
+          </Rows>
         </section>
       )}
       {b.status === 'approved' && b.places.length > 0 && (
-        <p>
-          <Link href="/business/sponsorship" className="text-go underline">
-            نشان سپانسری و کمپین‌ها
-          </Link>
-        </p>
+        <div className="card overflow-hidden">
+          <RowLink href="/business/sponsorship" icon="star" title="نشان سپانسری و کمپین‌ها" />
+        </div>
       )}
       {mayAsk(b) && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -71,22 +75,21 @@ export default async function BusinessPage() {
       )}
       {b.claims.length > 0 && (
         <section aria-labelledby="claims" className="space-y-2">
-          <h2 id="claims" className="text-xl font-bold">
+          <h2 id="claims" className="text-h2">
             درخواست‌ها
           </h2>
-          <ul className="divide-y divide-edge">
+          <Rows>
             {b.claims.map((c) => (
               <li key={c.id} data-testid="claim">
-                <Link href={`/business/claims/${c.id}`} className="block py-3 hover:bg-verge">
-                  <span className="block text-lg font-bold">{c.placeName}</span>
-                  <span className="text-dust">
-                    {CLAIM_KIND_FA[c.kind]}، {formatJalaliDate(new Date(c.createdAt))}،{' '}
-                    {CLAIM_STATUS_FA[c.status]}
+                <RowLink href={`/business/claims/${c.id}`} icon="pin" title={c.placeName}>
+                  <span className="mb-1 block text-muted">
+                    {CLAIM_KIND_FA[c.kind]}، {formatJalaliDate(new Date(c.createdAt))}
                   </span>
-                </Link>
+                  <Status tone={CLAIM_TONE[c.status]}>{CLAIM_STATUS_FA[c.status]}</Status>
+                </RowLink>
               </li>
             ))}
-          </ul>
+          </Rows>
         </section>
       )}
     </Page>

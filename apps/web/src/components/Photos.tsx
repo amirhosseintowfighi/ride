@@ -13,9 +13,9 @@ export function Photos({ photos, name }: { photos: CuratedRoute['photos']; name:
             width={p.width ?? undefined}
             height={p.height ?? undefined}
             loading={i ? 'lazy' : 'eager'}
-            className="aspect-3/2 w-full rounded-lg bg-verge object-cover"
+            className="aspect-3/2 w-full rounded-card bg-surface object-cover"
           />
-          {p.caption && <p className="text-sm text-dust">{p.caption}</p>}
+          {p.caption && <p className="text-caption text-muted">{p.caption}</p>}
         </li>
       ))}
     </ul>

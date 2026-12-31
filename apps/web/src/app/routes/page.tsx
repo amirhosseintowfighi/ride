@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 export default async function RoutesPage() {
   await connection();
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-      <h1 className="text-3xl font-extrabold">مسیرهای پیشنهادی</h1>
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+      <h1 className="text-display">مسیرهای پیشنهادی</h1>
       <RouteList routes={await getRoutes()} />
     </div>
   );

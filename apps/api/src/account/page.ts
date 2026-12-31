@@ -1,4 +1,5 @@
 import { OTP_LENGTH, t } from '@ride/shared';
+import { pageCss } from '../web/page';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const app = t('app.name');
@@ -7,12 +8,11 @@ const layout = (body: string) => `<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف حساب ${app}</title>
 <style>
-body{font-family:Vazirmatn,Tahoma,sans-serif;margin:0 auto;max-width:560px;padding:16px;background:#fff;color:#111;line-height:1.8}
-h1{font-size:1.5rem;margin:.5rem 0}h2{font-size:1.05rem;margin:1.5rem 0 .25rem}
+${pageCss}
 label{display:block;margin:1rem 0 .25rem}
-input{font:inherit;font-size:1.2rem;width:100%;box-sizing:border-box;min-height:56px;padding:8px 12px;border:2px solid #737373;border-radius:12px;direction:ltr;text-align:right}
-button{font:inherit;font-weight:700;width:100%;min-height:56px;margin-top:1rem;border:0;border-radius:12px;background:#b91c1c;color:#fff}
-.error{color:#b91c1c;font-weight:700}
+input{font:inherit;font-size:1.25rem;width:100%;box-sizing:border-box;min-height:56px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);direction:ltr;text-align:right}
+button{font:inherit;font-weight:700;width:100%;min-height:56px;margin-top:1rem;border:0;border-radius:12px;background:var(--danger);color:var(--on-danger)}
+.error{color:var(--danger);font-weight:700}
 </style></head><body>
 <h1>حذف حساب ${app}</h1>
 ${body}

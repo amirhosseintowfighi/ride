@@ -1,6 +1,6 @@
 import { formatJalaliDate, formatNumberFa, tehranDay } from '@ride/shared';
 import { redirect } from 'next/navigation';
-import { Page } from '@/components/ui';
+import { FormCard, Page } from '@/components/ui';
 import { DraftForm } from '../../forms';
 import { mySponsorship } from '../../load';
 
@@ -12,18 +12,20 @@ export default async function CreditPage({ params }: { params: Promise<{ id: str
   const from = campaigns.find((c) => c.id === id);
   if (!from?.creditDays || !business.places.length) redirect(here);
   return (
-    <Page title={`نشان با ${formatNumberFa(from.creditDays)} روز مانده`}>
+    <Page title={`نشان با ${formatNumberFa(from.creditDays)} روز مانده`} motif>
       <p>
         پرداختی ندارد. همه‌ی روزهای مانده یک‌جا استفاده می‌شود و کمپین تازه دوباره بررسی می‌شود.
         {from.creditExpiresOn &&
           ` تا ${formatJalaliDate(new Date(from.creditExpiresOn))} وقت داری که بفرستی‌اش.`}
       </p>
-      <DraftForm
-        places={business.places}
-        placeId={from.placeId ?? undefined}
-        creditOf={id}
-        today={tehranDay(Date.now())}
-      />
+      <FormCard>
+        <DraftForm
+          places={business.places}
+          placeId={from.placeId ?? undefined}
+          creditOf={id}
+          today={tehranDay(Date.now())}
+        />
+      </FormCard>
     </Page>
   );
 }

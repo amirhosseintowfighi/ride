@@ -21,7 +21,7 @@ import type { Basemap } from '@ride/webmap';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ElevationChart } from './ElevationChart';
 import LineMap from './LineMap';
-import { DifficultyFactors, Note, outOfTen } from './ui';
+import { DifficultyFactors, Note, outOfTen, Section } from './ui';
 
 /** Before anything else; the rest must not push distance and time off the first screen. */
 const SAFETY: ReadonlySet<PlanWarning> = new Set<PlanWarning>([
@@ -32,18 +32,10 @@ const SAFETY: ReadonlySet<PlanWarning> = new Set<PlanWarning>([
 const Warnings = ({ of }: { of: PlanWarning[] }) =>
   of.map((w) => <Note key={w}>{WARNING_FA[w]}</Note>);
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3 border-t border-edge pt-4">
-      <h2 className="text-xl font-bold">{title}</h2>
-      {children}
-    </section>
-  );
-}
 const Fact = ({ label, value, testId }: { label: string; value: string; testId: string }) => (
   <div>
-    <dt className="text-sm text-dust">{label}</dt>
-    <dd className="text-2xl font-bold" data-testid={testId}>
+    <dt className="text-caption text-muted">{label}</dt>
+    <dd className="text-h2" data-testid={testId}>
       {value}
     </dd>
   </div>
@@ -54,11 +46,14 @@ export function TripView({
   plan,
   basemaps,
   onPick,
+  children,
 }: {
   plan: TripPlan;
   basemaps: Basemap[];
   /** plan another alternative in full */
   onPick?: (index: number) => void;
+  /** what can be done with it, at the end of the panel */
+  children?: ReactNode;
 }) {
   const { difficulty, elevation, weather } = plan;
   const [startL, setStartL] = useState(plan.fuel?.startL ?? 0);
@@ -73,115 +68,128 @@ export function TripView({
   const depart = new Date(plan.departAt);
 
   return (
-    <div className="space-y-5" data-testid="trip-view">
-      <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
+    <div
+      className="space-y-5 lg:grid lg:grid-cols-[24rem_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0"
+      data-testid="trip-view"
+    >
+      <div className="space-y-3">
+        <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
+      </div>
       <LineMap
         key={plan.planId}
         line={plan.geometry as [number, number][]}
         points={plan.waypoints}
         basemaps={basemaps}
+        className="h-80 sm:h-96 lg:sticky! lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-8rem)]"
       />
-      {onPick && plan.alternatives.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto" role="group" aria-label="مسیرهای دیگر">
-          {plan.alternatives.map((a, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-pressed={i === plan.picked}
-              onClick={() => i !== plan.picked && onPick(i)}
-              className={`min-w-32 flex-1 rounded-lg border-2 p-2 ${i === plan.picked ? 'border-sign bg-verge' : 'border-edge'}`}
-            >
-              <span className="block font-bold">{kmFa(a.distanceM)}</span>
-              <span className="text-dust">{durationFa(a.durationS)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <dl className="grid grid-cols-2 gap-4">
-        <Fact label="مسافت" value={kmFa(plan.distanceM)} testId="trip-distance" />
-        <Fact label="زمان سواری" value={durationFa(plan.durationS)} testId="trip-duration" />
-      </dl>
-      <p className="text-dust">
-        حرکت {formatJalaliDate(depart)}، ساعت {formatTehranTime(depart)}. رسیدن حدود{' '}
-        {formatTehranTime(new Date(plan.arriveAt))}، بدون توقف.
-      </p>
-
-      <Section title="سختی">
-        <p className="text-2xl font-bold" data-testid="trip-difficulty">
-          {outOfTen(difficulty.score)}
-        </p>
-        <DifficultyFactors
-          factors={difficulty.breakdown.map((f) => ({
-            key: f.key,
-            name: FACTOR_FA[f.key] ?? f.key,
-            sub: f.sub,
-          }))}
-        />
-      </Section>
-
-      {plan.droppedMotorway > 0 && (
-        <p>{formatNumberFa(plan.droppedMotorway)} مسیر از آزادراه می‌گذشت و کنار گذاشته شد.</p>
-      )}
-      {note && <Note>{note}</Note>}
-      <Warnings of={plan.warnings.filter((w) => !SAFETY.has(w))} />
-
-      {elevation && plan.profile.elevationM && (
-        <Section title="ارتفاع">
-          <ElevationChart
-            distM={plan.profile.distM}
-            elevationM={plan.profile.elevationM}
-            marksM={fuel?.stops.stops.map((s) => s.atM)}
-          />
-          <p>
-            {formatNumberFa(Math.round(elevation.gainM))} متر سربالایی، بلندترین نقطه{' '}
-            {formatNumberFa(Math.round(elevation.maxM))} متر
-          </p>
-        </Section>
-      )}
-
-      <Section title="بنزین">
-        {plan.fuel && fuel ? (
-          <>
-            <p className="text-2xl font-bold" data-testid="fuel-range">
-              {formatDecimalFa(plan.fuel.lowL)} تا {formatDecimalFa(plan.fuel.highL)} لیتر
-            </p>
-            <p>
-              {formatDecimalFa(plan.fuel.per100.low)} تا {formatDecimalFa(plan.fuel.per100.high)}{' '}
-              لیتر در صد کیلومتر
-            </p>
-            {!plan.fuel.calibrated && <p className="text-dust">کالیبره نشده، تخمین مهندسی است.</p>}
-            <FuelLevel
-              label="بنزین در شروع"
-              eighths={Math.round((startL / plan.fuel.tankL) * 8)}
-              onChange={(e) => setStartL((plan.fuel!.tankL * e) / 8)}
-            />
-            <FuelAdvice plan={plan.fuel} {...fuel} />
-          </>
-        ) : (
-          <p>برای حساب بنزین، موتور را انتخاب کن و مسیر را دوباره بساز.</p>
+      <div className="space-y-5">
+        {onPick && plan.alternatives.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto" role="group" aria-label="مسیرهای دیگر">
+            {plan.alternatives.map((a, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={i === plan.picked}
+                onClick={() => i !== plan.picked && onPick(i)}
+                className={`ui-press min-h-14 min-w-32 flex-1 rounded-control border p-2 transition-colors ${i === plan.picked ? 'border-accent bg-accent text-accent-ink' : 'border-control-line bg-surface'}`}
+              >
+                <span className="block font-bold">{kmFa(a.distanceM)}</span>
+                <span>{durationFa(a.durationS)}</span>
+              </button>
+            ))}
+          </div>
         )}
-      </Section>
-
-      {weather && (
-        <Section title="هوای مسیر">
-          {weather.score && (
-            <p className="text-2xl font-bold">
-              امتیاز {formatNumberFa(weather.score.score)} از {formatNumberFa(100)}
-            </p>
-          )}
-          {weather.alerts.map((a, i) => (
-            <Note key={i}>
-              {ALERT_FA[a.kind](a.worst)}، کیلومتر {formatNumberFa(Math.round(a.fromM / 1000))}
-              {a.toM > a.fromM && ` تا ${formatNumberFa(Math.round(a.toM / 1000))}`}
-            </Note>
-          ))}
-          {weather.score && !weather.alerts.length && <p>هشداری برای این مسیر نیست.</p>}
-          <p className="text-dust" suppressHydrationWarning>
-            پیش‌بینی {agoFa(weather.fetchedAt, now)} گرفته شده است.
+        <div className="card space-y-3 p-5">
+          <dl className="grid grid-cols-2 gap-4">
+            <Fact label="مسافت" value={kmFa(plan.distanceM)} testId="trip-distance" />
+            <Fact label="زمان سواری" value={durationFa(plan.durationS)} testId="trip-duration" />
+          </dl>
+          <p className="text-muted">
+            حرکت {formatJalaliDate(depart)}، ساعت {formatTehranTime(depart)}. رسیدن حدود{' '}
+            {formatTehranTime(new Date(plan.arriveAt))}، بدون توقف.
           </p>
+        </div>
+
+        <Section id="difficulty" title="سختی">
+          <p className="text-h2" data-testid="trip-difficulty">
+            {outOfTen(difficulty.score)}
+          </p>
+          <DifficultyFactors
+            factors={difficulty.breakdown.map((f) => ({
+              key: f.key,
+              name: FACTOR_FA[f.key] ?? f.key,
+              sub: f.sub,
+            }))}
+          />
         </Section>
-      )}
-      <p className="text-sm text-dust">{planCreditsFa(plan).join('، ')}</p>
+
+        {plan.droppedMotorway > 0 && (
+          <p>{formatNumberFa(plan.droppedMotorway)} مسیر از آزادراه می‌گذشت و کنار گذاشته شد.</p>
+        )}
+        {note && <Note>{note}</Note>}
+        <Warnings of={plan.warnings.filter((w) => !SAFETY.has(w))} />
+
+        {elevation && plan.profile.elevationM && (
+          <Section id="heights" title="ارتفاع">
+            <ElevationChart
+              distM={plan.profile.distM}
+              elevationM={plan.profile.elevationM}
+              marksM={fuel?.stops.stops.map((s) => s.atM)}
+            />
+            <p>
+              {formatNumberFa(Math.round(elevation.gainM))} متر سربالایی، بلندترین نقطه{' '}
+              {formatNumberFa(Math.round(elevation.maxM))} متر
+            </p>
+          </Section>
+        )}
+
+        <Section id="fuel" title="بنزین">
+          {plan.fuel && fuel ? (
+            <>
+              <p className="text-h2" data-testid="fuel-range">
+                {formatDecimalFa(plan.fuel.lowL)} تا {formatDecimalFa(plan.fuel.highL)} لیتر
+              </p>
+              <p>
+                {formatDecimalFa(plan.fuel.per100.low)} تا {formatDecimalFa(plan.fuel.per100.high)}{' '}
+                لیتر در صد کیلومتر
+              </p>
+              {!plan.fuel.calibrated && (
+                <p className="text-muted">کالیبره نشده، تخمین مهندسی است.</p>
+              )}
+              <FuelLevel
+                label="بنزین در شروع"
+                eighths={Math.round((startL / plan.fuel.tankL) * 8)}
+                onChange={(e) => setStartL((plan.fuel!.tankL * e) / 8)}
+              />
+              <FuelAdvice plan={plan.fuel} {...fuel} />
+            </>
+          ) : (
+            <p>برای حساب بنزین، موتور را انتخاب کن و مسیر را دوباره بساز.</p>
+          )}
+        </Section>
+
+        {weather && (
+          <Section id="weather" title="هوای مسیر">
+            {weather.score && (
+              <p className="text-h2">
+                امتیاز {formatNumberFa(weather.score.score)} از {formatNumberFa(100)}
+              </p>
+            )}
+            {weather.alerts.map((a, i) => (
+              <Note key={i}>
+                {ALERT_FA[a.kind](a.worst)}، کیلومتر {formatNumberFa(Math.round(a.fromM / 1000))}
+                {a.toM > a.fromM && ` تا ${formatNumberFa(Math.round(a.toM / 1000))}`}
+              </Note>
+            ))}
+            {weather.score && !weather.alerts.length && <p>هشداری برای این مسیر نیست.</p>}
+            <p className="text-muted" suppressHydrationWarning>
+              پیش‌بینی {agoFa(weather.fetchedAt, now)} گرفته شده است.
+            </p>
+          </Section>
+        )}
+        <p className="text-caption text-muted">{planCreditsFa(plan).join('، ')}</p>
+        {children}
+      </div>
     </div>
   );
 }
@@ -209,7 +217,7 @@ export function FuelLevel({
         value={eighths}
         aria-valuetext={eighthsFa(eighths)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-12 w-full accent-sign"
+        className="h-12 w-full accent-accent"
       />
     </label>
   );
@@ -231,12 +239,12 @@ function FuelAdvice({
           {stops.stops.map((s) => {
             const station = plan.stations.find((x) => x.id === s.id);
             return (
-              <li key={s.id} className="border-s-4 border-sign ps-3">
+              <li key={s.id} className="border-s-4 border-accent ps-3">
                 <span className="block font-bold">{station?.name}</span>
                 کیلومتر {formatNumberFa(Math.round(s.atM / 1000))}، حدود {formatDecimalFa(s.fillL)}{' '}
                 لیتر بزن. {formatDecimalFa(s.detourM / 1000)} کیلومتر راه اضافه (تخمینی).
                 {!station?.fuelTypes.length && (
-                  <span className="block text-dust">نوع سوخت معلوم نیست. قبلش زنگ بزن.</span>
+                  <span className="block text-muted">نوع سوخت معلوم نیست. قبلش زنگ بزن.</span>
                 )}
               </li>
             );
@@ -251,11 +259,11 @@ function FuelAdvice({
           </p>
         )
       ) : (
-        <p role="alert" className="rounded-lg border-s-8 border-red-700 bg-red-50 px-4 py-2">
+        <Note kind="danger" role="alert">
           {stops.problem === 'start_below_reserve'
             ? 'بنزینت همین حالا از ذخیره کمتر است. اول بنزین بزن.'
             : `بعد از ${formatNumberFa(Math.floor((stops.reserveAtM ?? 0) / 1000))} کیلومتر به ذخیره می‌رسی و در داده‌های ما پمپ‌بنزین دیگری در دسترس نیست. از محلی‌ها بپرس یا بنزین همراه ببر.`}
-        </p>
+        </Note>
       )}
     </>
   );

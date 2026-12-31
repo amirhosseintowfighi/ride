@@ -28,11 +28,12 @@ const FA = {
   'CooperativeGesturesHandler.MobileHelpText': 'نقشه را با دو انگشت جابه‌جا کنید',
 };
 
-/** Pages say it with `data-theme`, themselves or on a part. Until D4 none does: they are light. */
-export const themeAt = (el: Element): MapTheme =>
-  ['dark', 'ride'].includes(el.closest('[data-theme]')?.getAttribute('data-theme') ?? '')
-    ? 'dark'
-    : 'light';
+/** `data-theme`, on the page or on a part of it, decides; without one the browser does. */
+export const themeAt = (el: Element): MapTheme => {
+  const said = el.closest('[data-theme]')?.getAttribute('data-theme');
+  if (said) return said === 'light' ? 'light' : 'dark';
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+};
 export const coloursOf = (map: maplibregl.Map) => mapColours[themeAt(map.getContainer())];
 
 /** picture points per px, enough for phones */

@@ -12,6 +12,7 @@ import {
   type TripPlan,
 } from '@ride/shared';
 import type { Basemap } from '@ride/webmap';
+import { Icon } from '@ride/ui/web';
 import Link from 'next/link';
 import { useActionState, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { FuelLevel, TripView } from '@/components/TripView';
@@ -92,47 +93,52 @@ function PlannerInBrowser({ here, route, bikes, basemaps, signedIn }: Props) {
   const name = (d.title ?? d.points.map((p) => p.name).join(' تا ')).slice(0, 80);
   if (d.plan)
     return (
-      <Page title={name}>
+      <Page title={name} wide>
         <TripView
           key={d.plan.planId}
           plan={d.plan}
           basemaps={basemaps}
           onPick={(i) => !busy && void make(i)}
-        />
-        {busy && <p role="status">{t('common.loading')}</p>}
-        <Problem>{problem}</Problem>
-        <Save planId={d.plan.planId} name={name} here={here} signedIn={signedIn} />
-        <button type="button" className={button.other} onClick={() => set({ plan: null })}>
-          تغییر مسیر
-        </button>
+        >
+          {busy && <p role="status">{t('common.loading')}</p>}
+          <Problem>{problem}</Problem>
+          <Save planId={d.plan.planId} name={name} here={here} signedIn={signedIn} />
+          <button type="button" className={button.other} onClick={() => set({ plan: null })}>
+            تغییر مسیر
+          </button>
+        </TripView>
       </Page>
     );
   return (
-    <Page title={TITLE}>
-      {d.title && <p className="text-xl font-bold">{d.title}</p>}
-      <Points d={d} set={set} basemaps={basemaps} />
-      <Options d={d} set={set} bikes={bikes} bike={bike} />
-      <Problem>{problem}</Problem>
-      <button
-        type="button"
-        className={button.main}
-        disabled={d.points.length < 2 || busy}
-        onClick={() => void make(0)}
-      >
-        {busy ? t('common.loading') : 'مسیر را بساز'}
-      </button>
-      {(d.points.length > 0 || route) && (
-        <button
-          type="button"
-          className={button.quiet}
-          onClick={() => {
-            dropDraft(here);
-            setDraft({ ...EMPTY, ...route });
-          }}
-        >
-          از اول
-        </button>
-      )}
+    <Page title={TITLE} wide>
+      {d.title && <p className="text-h2">{d.title}</p>}
+      <div className="space-y-5 lg:grid lg:grid-cols-[26rem_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0">
+        <Points d={d} set={set} basemaps={basemaps} />
+        <div className="space-y-5">
+          <Options d={d} set={set} bikes={bikes} bike={bike} />
+          <Problem>{problem}</Problem>
+          <button
+            type="button"
+            className={button.main}
+            disabled={d.points.length < 2 || busy}
+            onClick={() => void make(0)}
+          >
+            {busy ? t('common.loading') : 'مسیر را بساز'}
+          </button>
+          {(d.points.length > 0 || route) && (
+            <button
+              type="button"
+              className={button.quiet}
+              onClick={() => {
+                dropDraft(here);
+                setDraft({ ...EMPTY, ...route });
+              }}
+            >
+              از اول
+            </button>
+          )}
+        </div>
+      </div>
     </Page>
   );
 }
@@ -154,7 +160,7 @@ function Save({
   );
   if (!signedIn)
     return (
-      <div className="space-y-2 border-t border-edge pt-4">
+      <div className="card space-y-3 p-5">
         <p>برای نگه داشتن سفر، دیدنش در گوشی و فرستادنش برای دیگران باید وارد شوی.</p>
         <Link
           href={`/account/login?next=${encodeURIComponent(here)}`}
@@ -166,7 +172,7 @@ function Save({
       </div>
     );
   return (
-    <form action={act} className="space-y-3 border-t border-edge pt-4">
+    <form action={act} className="card space-y-3 p-5">
       <label className="block space-y-1">
         <span className="font-medium">اسم سفر</span>
         <input name="title" defaultValue={name} maxLength={80} required className={input} />
@@ -203,71 +209,76 @@ function Points({ d, set, basemaps }: Edit & { basemaps: Basemap[] }) {
     );
   };
   return (
-    <section aria-label="نقطه‌های سفر" className="space-y-4">
-      {d.title && !listed ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p data-testid="route-points">
-            {formatNumberFa(points.length)} نقطه از این مسیر، به ترتیب.
-          </p>
-          <button type="button" className={button.quiet} onClick={() => setListed(true)}>
-            تغییر نقطه‌ها
-          </button>
-        </div>
-      ) : (
-        points.length > 0 && (
-          <ol className="divide-y divide-edge">
-            {points.map((p, i) => (
-              <li
-                key={`${p.lat},${p.lon},${i}`}
-                data-testid="point"
-                className="flex items-center gap-3"
-              >
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sign font-bold text-white">
-                  {formatNumberFa(i + 1)}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-lg">
-                  <span className="sr-only">
-                    {i === 0 ? 'شروع: ' : i === points.length - 1 ? 'مقصد: ' : 'توقف: '}
-                  </span>
-                  {p.name}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`حذف ${p.name}`}
-                  className="size-12 text-2xl"
-                  onClick={() => change(points.filter((_, j) => j !== i))}
+    <section aria-label="نقطه‌های سفر" className="space-y-4 lg:contents">
+      <div className="card space-y-4 p-5">
+        {d.title && !listed ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p data-testid="route-points">
+              {formatNumberFa(points.length)} نقطه از این مسیر، به ترتیب.
+            </p>
+            <button type="button" className={button.quiet} onClick={() => setListed(true)}>
+              تغییر نقطه‌ها
+            </button>
+          </div>
+        ) : (
+          points.length > 0 && (
+            <ol className="divide-y divide-line">
+              {points.map((p, i) => (
+                <li
+                  key={`${p.lat},${p.lon},${i}`}
+                  data-testid="point"
+                  className="flex items-center gap-3"
                 >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ol>
-        )
-      )}
-      {!full && <PointSearch label="نقطه‌ی بعدی" onPick={add} />}
-      <PointMap
-        points={points}
-        basemaps={basemaps}
-        onTap={(p: LatLon) => add({ name: 'نقطه‌ی روی نقشه', ...p })}
-      />
-      <p className="text-dust">برای افزودن نقطه، روی نقشه بزن.</p>
-      <div className="flex flex-wrap gap-x-4">
-        {!full && (
-          <button type="button" className={button.quiet} onClick={addHere}>
-            جای فعلی من
-          </button>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent font-bold text-accent-ink">
+                    {formatNumberFa(i + 1)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-base">
+                    <span className="sr-only">
+                      {i === 0 ? 'شروع: ' : i === points.length - 1 ? 'مقصد: ' : 'توقف: '}
+                    </span>
+                    {p.name}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`حذف ${p.name}`}
+                    className="grid size-12 place-items-center"
+                    onClick={() => change(points.filter((_, j) => j !== i))}
+                  >
+                    <Icon name="close" size={22} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )
         )}
-        {points.length >= 2 && (
-          <button
-            type="button"
-            className={button.quiet}
-            onClick={() => set({ points: [...points].reverse() })}
-          >
-            برعکس کردن مسیر
-          </button>
-        )}
+        {!full && <PointSearch label="نقطه‌ی بعدی" onPick={add} />}
       </div>
-      <Problem>{notice}</Problem>
+      <div className="space-y-2 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <PointMap
+          className="h-72 sm:h-96 lg:h-[calc(100dvh-14rem)]"
+          points={points}
+          basemaps={basemaps}
+          onTap={(p: LatLon) => add({ name: 'نقطه‌ی روی نقشه', ...p })}
+        />
+        <p className="text-muted">برای افزودن نقطه، روی نقشه بزن.</p>
+        <div className="flex flex-wrap gap-x-4">
+          {!full && (
+            <button type="button" className={button.quiet} onClick={addHere}>
+              جای فعلی من
+            </button>
+          )}
+          {points.length >= 2 && (
+            <button
+              type="button"
+              className={button.quiet}
+              onClick={() => set({ points: [...points].reverse() })}
+            >
+              برعکس کردن مسیر
+            </button>
+          )}
+        </div>
+        <Problem>{notice}</Problem>
+      </div>
     </section>
   );
 }
@@ -286,7 +297,7 @@ const Check = ({
       type="checkbox"
       checked={on}
       onChange={(e) => onChange(e.target.checked)}
-      className="size-6 accent-sign"
+      className="size-6 accent-accent"
     />
     {children}
   </label>
@@ -325,7 +336,7 @@ function Options({ d, set, bikes, bike }: Edit & { bikes: Bike[]; bike: Bike | u
     </option>
   );
   return (
-    <section aria-label="تنظیم سفر" className="space-y-4 border-t border-edge pt-4">
+    <section aria-label="تنظیم سفر" className="card space-y-4 p-5">
       <div className="grid sm:grid-cols-2">
         <Check on={d.preferCurvy} onChange={(preferCurvy) => set({ preferCurvy })}>
           {t('route.preferCurvy')}
@@ -337,7 +348,7 @@ function Options({ d, set, bikes, bike }: Edit & { bikes: Bike[]; bike: Bike | u
           ترک‌نشین دارم
         </Check>
       </div>
-      <p className="text-dust">آزادراه همیشه کنار گذاشته می‌شود.</p>
+      <p className="text-muted">آزادراه همیشه کنار گذاشته می‌شود.</p>
       <Pick
         label="جاده‌ی خاکی"
         value={d.unpaved}

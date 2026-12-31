@@ -17,10 +17,12 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
           ? 'این درگاه واقعی نیست. هیچ پولی جابه‌جا نمی‌شود و شماره‌ی کارت لازم نیست.'
           : errorCodeFa('payment_unclear')}
       </Note>
-      <p>
-        {p.packageName} برای {p.placeName}
-      </p>
-      <p className="text-3xl font-extrabold">{toman(p.amountToman)}</p>
+      <div className="card space-y-1 p-5">
+        <p>
+          {p.packageName} برای {p.placeName}
+        </p>
+        <p className="text-h1">{toman(p.amountToman)}</p>
+      </div>
       {p.mock ? (
         <SampleBank paymentId={p.id} />
       ) : (

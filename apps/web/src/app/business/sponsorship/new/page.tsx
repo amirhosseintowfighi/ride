@@ -1,6 +1,6 @@
 import { tehranDay } from '@ride/shared';
 import { redirect } from 'next/navigation';
-import { Page } from '@/components/ui';
+import { FormCard, Page } from '@/components/ui';
 import { DraftForm } from '../forms';
 import { mySponsorship } from '../load';
 
@@ -16,13 +16,15 @@ export default async function NewCampaignPage({
   if (payment === 'none' || !packages.length || !business.places.length)
     redirect('/business/sponsorship');
   return (
-    <Page title="خرید نشان سپانسری">
-      <DraftForm
-        places={business.places}
-        placeId={business.places.find((p) => p.id === place)?.id}
-        packages={packages}
-        today={tehranDay(Date.now())}
-      />
+    <Page title="خرید نشان سپانسری" motif>
+      <FormCard>
+        <DraftForm
+          places={business.places}
+          placeId={business.places.find((p) => p.id === place)?.id}
+          packages={packages}
+          today={tehranDay(Date.now())}
+        />
+      </FormCard>
     </Page>
   );
 }

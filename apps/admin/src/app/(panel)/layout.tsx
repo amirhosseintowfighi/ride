@@ -35,7 +35,8 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   if (!isStaff(me)) redirect('/login');
 
   return (
-    <div className="min-h-screen">
+    // the panel is light until D5, and so are its maps
+    <div className="min-h-screen" data-theme="light">
       <header className="border-b border-zinc-200 bg-white">
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3">
           <span className="font-bold">{t('app.name')}</span>

@@ -2,7 +2,7 @@ import type { SearchAnswer } from '@ride/shared';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { button, input, Page } from '@/components/ui';
+import { button, FormCard, input, Page, placeIcon, RowLink, Rows } from '@/components/ui';
 import { getCategories, getPlace } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { forVisitor } from '@/lib/visitor';
@@ -24,7 +24,7 @@ export default async function ClaimPage({
   if (place && !chosen) notFound();
   if (!b)
     return (
-      <Page title="اول کسب‌وکارت">
+      <Page title="اول کسب‌وکارت" motif>
         <p>
           برای گرفتن مدیریت {chosen ? `«${chosen.name}»` : 'یک مکان'} اول کسب‌وکارت را ثبت کن، بعد
           مکان را انتخاب کن.
@@ -36,13 +36,15 @@ export default async function ClaimPage({
     );
   if (chosen)
     return (
-      <Page title={`مدیریت ${chosen.name}`}>
-        {chosen.address && <p className="text-dust">{chosen.address}</p>}
-        <ExistingClaimForm placeId={chosen.id} />
+      <Page title={`مدیریت ${chosen.name}`} motif>
+        {chosen.address && <p className="text-muted">{chosen.address}</p>}
+        <FormCard>
+          <ExistingClaimForm placeId={chosen.id} />
+        </FormCard>
       </Page>
     );
   return (
-    <Page title="مکانت را پیدا کن">
+    <Page title="مکانت را پیدا کن" motif>
       <form action="/business/claim" role="search" className="flex gap-2">
         <input
           type="search"
@@ -53,14 +55,17 @@ export default async function ClaimPage({
           maxLength={80}
           className={input}
         />
-        <button type="submit" className="min-h-14 rounded-lg bg-go px-5 font-bold text-white">
+        <button
+          type="submit"
+          className="min-h-14 rounded-control bg-accent px-5 text-base font-bold text-accent-ink"
+        >
           بگرد
         </button>
       </form>
       {q && <Found q={q} />}
       <p>
         پیدایش نکردی؟{' '}
-        <Link href="/business/new" className="text-go underline">
+        <Link href="/business/new" className="link">
           مکان تازه اضافه کن
         </Link>
       </p>
@@ -81,17 +86,20 @@ async function Found({ q }: { q: string }) {
   const places = hits.flatMap((h) => (h.kind === 'place' ? [h] : []));
   if (!places.length) return <p>مکانی با این نام پیدا نشد.</p>;
   return (
-    <ul className="divide-y divide-edge border-y border-edge" data-testid="found-places">
+    <Rows testId="found-places">
       {places.map((p) => (
         <li key={p.id}>
-          <Link href={`/business/claim?place=${p.id}`} className="block py-3 hover:bg-verge">
-            <span className="block text-lg font-bold">{p.name}</span>
-            <span className="text-dust">
+          <RowLink
+            href={`/business/claim?place=${p.id}`}
+            icon={placeIcon(categories.find((c) => c.key === p.category)?.icon)}
+            title={p.name}
+          >
+            <span className="text-muted">
               {categories.find((c) => c.key === p.category)?.nameFa}
             </span>
-          </Link>
+          </RowLink>
         </li>
       ))}
-    </ul>
+    </Rows>
   );
 }

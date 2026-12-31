@@ -34,10 +34,10 @@ export function ElevationChart({
         aria-label={`نیمرخ ارتفاع، ${range}`}
         className="h-36 w-full"
       >
-        <path d={`${line}L0 ${H}L${W} ${H}Z`} className="fill-verge" />
+        <path d={`${line}L0 ${H}L${W} ${H}Z`} className="fill-line" />
         <path
           d={line}
-          className="fill-none stroke-sign"
+          className="fill-none stroke-accent"
           strokeWidth={3}
           vectorEffect="non-scaling-stroke"
         />
@@ -45,14 +45,14 @@ export function ElevationChart({
           <path
             key={m}
             d={`M${(W - (m / total) * W).toFixed(1)} 0V${H}`}
-            className="stroke-go"
+            className="stroke-ink"
             strokeWidth={2}
             strokeDasharray="6 4"
             vectorEffect="non-scaling-stroke"
           />
         ))}
       </svg>
-      <figcaption className="flex justify-between text-sm text-dust">
+      <figcaption className="flex justify-between text-caption text-muted">
         <span>شروع</span>
         <span>{range}</span>
         <span>پایان</span>

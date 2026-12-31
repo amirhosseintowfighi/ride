@@ -16,10 +16,13 @@ export default function LineMap({
   line,
   basemaps,
   points = [],
+  className = 'h-80 sm:h-96',
 }: {
   line: [number, number][];
   basemaps: Basemap[];
   points?: readonly LatLon[];
+  /** how high it is */
+  className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const start = useRef({ line, basemaps, points });
@@ -46,7 +49,7 @@ export default function LineMap({
       role="region"
       aria-label="مسیر روی نقشه"
       data-testid="line-map"
-      className="h-80 overflow-hidden rounded-lg border border-edge sm:h-96"
+      className={`overflow-hidden rounded-card border border-line ${className}`}
     />
   );
 }

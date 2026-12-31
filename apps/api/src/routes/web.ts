@@ -114,7 +114,7 @@ export const webRoutes =
         return reply
           .type('image/png')
           .header('cache-control', 'public, max-age=86400')
-          .send(await ogImage({ title: p.name, facts }));
+          .send(await ogImage({ title: p.name, facts, icon: p.category.icon }));
       },
     );
     app.get(

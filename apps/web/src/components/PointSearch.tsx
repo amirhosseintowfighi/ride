@@ -49,13 +49,13 @@ export function PointSearch({ label, onPick }: { label: string; onPick: (p: Draf
       {!!answer?.points?.length && (
         <ul
           data-testid="found"
-          className="divide-y divide-edge rounded-b-lg border-2 border-t-0 border-edge"
+          className="mt-2 divide-y divide-line overflow-hidden rounded-control border border-control-line"
         >
           {answer.points.map((p, i) => (
             <li key={i}>
               <button
                 type="button"
-                className="flex min-h-14 w-full flex-wrap items-center gap-x-3 px-4 py-2 text-start hover:bg-verge"
+                className="flex min-h-14 w-full flex-wrap items-center gap-x-3 px-4 py-2 text-start -outline-offset-4 hover:bg-bg"
                 onClick={() => {
                   onPick({ name: p.name, lat: p.lat, lon: p.lon });
                   setQ('');
@@ -63,7 +63,7 @@ export function PointSearch({ label, onPick }: { label: string; onPick: (p: Draf
               >
                 <span className="font-bold">{p.name}</span>
                 {p.sponsored && <PaidBadge>سپانسری</PaidBadge>}
-                <span className="text-dust">{p.detail}</span>
+                <span className="text-muted">{p.detail}</span>
               </button>
             </li>
           ))}

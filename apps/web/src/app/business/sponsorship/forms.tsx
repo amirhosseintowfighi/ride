@@ -52,18 +52,18 @@ export function DraftForm({
             {packages.map((p, i) => (
               <label
                 key={p.id}
-                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-edge px-4 py-2 has-checked:border-sign"
+                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-control border border-control-line px-4 py-2 has-checked:border-accent has-checked:ring-1 has-checked:ring-accent"
               >
                 <input
                   type="radio"
                   name="packageId"
                   value={p.id}
                   defaultChecked={i === 0}
-                  className="size-6 accent-sign"
+                  className="size-6 accent-accent"
                 />
                 <span>
                   <span className="block font-bold">{p.name}</span>
-                  <span className="text-dust">
+                  <span className="text-muted">
                     {formatNumberFa(p.days)} روز، {toman(p.priceToman)}
                     {p.launch && ' (قیمت شروع)'}
                   </span>
@@ -71,7 +71,7 @@ export function DraftForm({
               </label>
             ))}
           </fieldset>
-          <p className="text-dust">هر بسته برای یک مکان است و خودکار تمدید نمی‌شود.</p>
+          <p className="text-muted">هر بسته برای یک مکان است و خودکار تمدید نمی‌شود.</p>
         </>
       )}
       <Labelled label="متن کنار نشان">
@@ -86,7 +86,7 @@ export function DraftForm({
         />
       </Labelled>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-dust">این‌طور دیده می‌شود:</span>
+        <span className="text-muted">این‌طور دیده می‌شود:</span>
         <SponsoredMark label={label || 'متن تو'} />
       </div>
       <Labelled label="روز شروع">
@@ -117,9 +117,9 @@ export function DraftButtons({ id, mayPay }: { id: string; mayPay: boolean }) {
           <button type="submit" disabled={pay.pending} className={button.main}>
             رفتن به پرداخت
           </button>
-          <p className="mt-2 text-dust">
+          <p className="mt-2 text-muted">
             با پرداخت،{' '}
-            <Link href="/terms" className="underline">
+            <Link href="/terms" className="link">
               شرایط خرید
             </Link>{' '}
             را می‌پذیری.
@@ -159,7 +159,7 @@ export function OwnerButtons({
         </form>
       )}
       <details>
-        <summary className="flex min-h-12 cursor-pointer items-center px-2 font-medium text-go underline">
+        <summary className="link flex min-h-12 items-center px-2 font-medium">
           پایان دادن به کمپین
         </summary>
         <form onSubmit={stop.onSubmit} className="space-y-3 pt-2">

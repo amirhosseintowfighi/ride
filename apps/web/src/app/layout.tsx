@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Body } from '@/components/Body';
 import { SITE_URL } from '@/lib/config';
 import './globals.css';
 
@@ -32,16 +33,16 @@ const NAV = [
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable}>
-      <body className="flex min-h-dvh flex-col">
+      <Body>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3"
         >
           رفتن به متن صفحه
         </a>
-        <header className="border-b-4 border-line bg-sign text-white">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center px-4">
-            <Link href="/" className="me-auto py-3 text-2xl font-extrabold">
+        <header className="relative z-20 border-b border-line bg-surface group-data-[page=home]/body:border-0 group-data-[page=home]/body:bg-transparent group-data-[page=home]/body:p-2 group-data-[page=map]/body:absolute group-data-[page=map]/body:inset-x-0 group-data-[page=map]/body:border-0 group-data-[page=map]/body:bg-transparent group-data-[page=map]/body:p-2">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center px-4 group-data-[page=home]/body:glass group-data-[page=map]/body:glass-map">
+            <Link href="/" className="me-auto flex min-h-12 items-center text-h2">
               رکاب
             </Link>
             <nav aria-label="بخش‌ها" className="flex">
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className="flex min-h-12 items-center rounded px-2 font-medium hover:bg-sign-deep sm:px-3"
+                  className="ui-press flex min-h-12 items-center rounded-control px-2 font-medium transition-colors hover:underline underline-offset-4 sm:px-3"
                 >
                   {label}
                 </Link>
@@ -60,31 +61,34 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main" className="flex flex-1 flex-col">
           {children}
         </main>
-        <footer className="border-t border-edge bg-verge text-sm text-dust">
-          <div className="mx-auto max-w-5xl space-y-1 px-4 py-6">
+        <footer className="border-t border-line bg-surface text-caption text-muted">
+          <div className="mx-auto max-w-6xl space-y-1 px-4 py-6">
             <p>
               رکاب رایگان است. هزینه‌اش از تبلیغ و مکان‌های سپانسری می‌آید که همیشه برچسب دارند.{' '}
               {/* not on a line of its own: that would make the map smaller on every phone */}
-              <Link className="underline" href="/terms">
+              <Link className="text-ink underline underline-offset-4" href="/terms">
                 شرایط سپانسری
               </Link>
             </p>
             <p>
               تعمیرگاه، اقامتگاه یا رستوران داری؟{' '}
-              <Link className="underline" href="/business">
+              <Link className="text-ink underline underline-offset-4" href="/business">
                 کسب‌وکارت را ثبت کن
               </Link>
             </p>
             <p>
               داده‌ی نقشه: ©{' '}
-              <a className="underline" href="https://www.openstreetmap.org/copyright">
+              <a
+                className="text-ink underline underline-offset-4"
+                href="https://www.openstreetmap.org/copyright"
+              >
                 مشارکت‌کنندگان OpenStreetMap
               </a>
               ، مجوز ODbL
             </p>
           </div>
         </footer>
-      </body>
+      </Body>
     </html>
   );
 }
