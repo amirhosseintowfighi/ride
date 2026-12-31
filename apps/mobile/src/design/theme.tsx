@@ -12,6 +12,9 @@ import {
 
 /** The look of the app (docs/design/DESIGN.md): everything comes from the tokens in packages/ui. */
 
+/** For stacks: every screen paints its own ground. Four on top of each other cost drawing time. */
+export const OWN_GROUND = { backgroundColor: 'transparent' } as const;
+
 const ThemeContext = createContext<ThemeName | null>(null);
 
 export const themeOf = (scheme: string | null | undefined): 'light' | 'dark' =>

@@ -514,7 +514,7 @@ function PlaceCard({
 }
 
 const useStyles = themed((c) => ({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: c.bg },
   dim: { opacity: 0.6 },
   grow: { flex: 1 },
   top: { position: 'absolute', start: 0, end: 0, gap: space[1] },

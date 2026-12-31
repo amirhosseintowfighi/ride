@@ -9,7 +9,7 @@ import { useStore } from 'zustand';
 import { setNavBar } from '../../modules/nav-bar';
 import { ApiProvider, getAppDeps } from '../AppContext';
 import { reconcileSession, useSession } from '../session/session';
-import { ThemeProvider, useTheme } from '../design/theme';
+import { OWN_GROUND, ThemeProvider, useTheme } from '../design/theme';
 
 /** While offline with a stored session, retry confirming it on this cadence and on app resume. */
 const RECONCILE_EVERY_MS = 30_000;
@@ -68,9 +68,7 @@ export default function RootLayout() {
         <ThemeProvider name={riding ? 'ride' : undefined}>
           <Frame strip={!path.startsWith('/navigate/')}>
             <ThemeProvider>
-              <Stack
-                screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}
-              >
+              <Stack screenOptions={{ headerShown: false, contentStyle: OWN_GROUND }}>
                 <Stack.Protected guard={!signedIn}>
                   <Stack.Screen name="(auth)" />
                 </Stack.Protected>

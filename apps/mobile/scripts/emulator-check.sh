@@ -55,7 +55,17 @@ adb logcat -c
 launch
 wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did not appear"
 sleep 3
-shot_both 1-sign-in
+shot 1-sign-in
+adb logcat -d | grep -a NAVBAR | cut -c1-200
+adb shell dumpsys window windows | grep -iE "appearance|sysui|^  Window #" | cut -c1-200 | head -60
+night yes
+sleep 3
+shot 1-sign-in-dark
+adb logcat -d | grep -a NAVBAR | cut -c1-200
+adb shell dumpsys window windows | grep -iE "appearance|sysui|^  Window #" | cut -c1-200 | head -60
+open_url 'rekab://gallery?theme=dark' && sleep 8
+shot 1-gallery
+fail "diagnosis only"
 
 if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh

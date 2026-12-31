@@ -38,8 +38,9 @@ export function GlassScene({
   const { c } = useTheme();
   return (
     <View style={[{ overflow: 'hidden' }, style]}>
-      {/* without a ground of its own the blur mixes in white */}
-      <BlurTargetView ref={target} style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}>
+      <BlurTargetView ref={target} style={StyleSheet.absoluteFill}>
+        {/* where nothing is drawn, expo-blur shows the window, which keeps the colour of the theme the app started with */}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]} />
         {background}
       </BlurTargetView>
       <SceneContext value={target}>{children}</SceneContext>
