@@ -44,11 +44,14 @@ adb shell input keyevent HOME && sleep 2
 adb shell input swipe 540 1900 540 500 300 && sleep 3
 shot 0-launcher
 adb shell input keyevent HOME && sleep 1
-(for n in 1 2 3; do sleep 0.6 && adb exec-out screencap -p >"$out/0-splash-$n.png"; done) &
+(for n in {0..7}; do adb exec-out screencap -p >"$out/0-splash-$n.png" && sleep 0.3; done) &
 at="$!"
-adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" >/dev/null 2>&1
+adb shell am start -n "$pkg/.MainActivity" 2>&1 | tail -2
 wait "$at"
-for n in 1 2 3; do shown "0-splash-$n"; done
+# photographs that still show the other apps are left out
+for n in {1..7}; do
+  cmp -s "$out/0-splash-0.png" "$out/0-splash-$n.png" || { shown "0-splash-$n" && break; }
+done
 adb shell am force-stop "$pkg"
 
 adb logcat -c
@@ -57,9 +60,10 @@ wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did
 sleep 3
 shot_both 1-sign-in
 night yes
-bar="$(adb shell dumpsys window | tr -d '\r' | grep -m1 'mLastAppearance=')"
+# Android leaves the line out when nothing up or down there is light
+bars="$(adb shell dumpsys window | tr -d '\r' | grep -E 'mNavBarColorWindowCandidate=|mLastAppearance=' || true)"
 night no
-soft buttons-dark "$([[ -n $bar && $bar != *LIGHT_NAVIGATION_BARS* ]] && echo ok || echo FAIL)" "Android's own buttons at night: $bar"
+soft buttons-dark "$([[ $bars == *"$pkg"* && $bars != *LIGHT_NAVIGATION_BARS* ]] && echo ok || echo FAIL)" "Android's own buttons at night: $(echo $bars)"
 
 if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh
