@@ -1,12 +1,12 @@
 # The parts of the design as the phone draws them, and how long frames take. Sourced by
 # emulator-check.sh after emulator-screens.sh, still offline and with the map pack.
 #
-# Frame times: three rounds each, on what riders see today (docs/design/DESIGN.md §5). The emulator
+# Frame times: three rounds each (nine for the gallery), on what riders see today (docs/design/DESIGN.md §5). The emulator
 # draws in software: good for finding a regression, no statement about a phone. CI machines differ by
 # more than half, so a comparison needs both versions in one run: on a branch, the workflow puts
 # `main` into $BASELINE, and the same app takes its JavaScript from there. The machine itself gets
 # slower and faster over the minutes (17% on a page that was the same in both), so the order is main,
-# branch, branch, main, and all six rounds of each count. The 90th percentile may be 10% worse at most.
+# branch, branch, main, and all rounds of each count. The 90th percentile may be 10% worse at most.
 for theme in dark light; do
   open_url "rekab://gallery?theme=$theme"
   wait_for 60 "gallery, $theme" on_screen '"gallery"' || fail "no gallery"
@@ -24,9 +24,9 @@ done
 result gallery ok "$page more screens"
 
 map_layer() { adb shell dumpsys SurfaceFlinger --list | tr -d '\r' | grep -oE "SurfaceView\[$pkg[^ ]*\(BLAST\)#[0-9]+" | tail -1; }
-frames() { # <name> <ui|map> <ms per swipe> <x1> <y1> <x2> <y2>
+frames() { # <name> <ui|map> <ms per swipe> <x1> <y1> <x2> <y2> [rounds]
   local round line layer all="" there="$4 $5 $6 $7 $3" back="$6 $7 $4 $5 $3"
-  for round in 1 2 3; do
+  for ((round = 1; round <= ${8:-3}; round++)); do
     # eight swipes in one call: adb needs too long in between
     if [[ $2 == ui ]]; then
       adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
@@ -65,7 +65,9 @@ measure() {
   open_url 'rekab://gallery?theme=light'
   wait_for 60 "gallery" on_screen '"gallery"' || fail "no gallery"
   sleep 3
-  frames gallery ui 300 25 1700 25 900
+  # so heavy here that a round has only 28 frames, and rounds of the same code differ by half:
+  # three were too few for the 10% (docs/FLAKES.md)
+  frames gallery ui 300 25 1700 25 900 9
 }
 restart_with() { # <port of the Metro on this machine>
   adb reverse tcp:8081 "tcp:$1"

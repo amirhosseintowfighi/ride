@@ -579,6 +579,8 @@ _Sponsorship (W4)_
 - **The maps of Gilan come from the release,** ready made (17 MB). Building them needs GDAL and go-pmtiles, which a Windows computer doesn't have.
 - **The web runs with `next dev` there,** because the sign-in cookies of a production build work only over HTTPS.
 - **Sample data:** demo account `09000000000` with a bike and two planned trips, one invented place «کافه‌ی نمایشی رکاب» with a «سپانسری» mark, made through the API itself. No hazards (somebody could brake for one), no rides (those exist only on the phone), no emergency contact (an invented number could be a real person's).
+- **A release only from a tag `v*-preview.*` or by hand.** The workflow tries the very APK that it publishes: installed on an emulator, against `pnpm preview:serve`. Pull requests don't build it.
+- **Signed with Android's public debug key,** the one in the template, so each preview installs over the last one and there is no secret to keep. A store refuses it.
 - **The version is `0.1.0.1` for `v0.1.0-preview.1`:** `expo-localization` fails on anything but digits and dots.
 
 ## Before store upload (checklist)

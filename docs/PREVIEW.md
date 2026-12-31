@@ -81,7 +81,15 @@ ipconfig
 
 **Only in your home network.** The server shows the sign-in code to whoever asks for it, so anybody in the same network can sign in as anybody.
 
-## 5. What is in it
+## 5. On the phone
+
+Download the `.apk` from the [releases page](https://github.com/amirhosseintowfighi/ride/releases) and open it, type the address into «آدرس سرور», and follow [the checklist](manual-tests/M9.md).
+
+- A newer test build installs over the older one and keeps your data. The build for the store will have another signature: uninstall this one first.
+- The address of the computer changed? The same field is in the profile, so there is no need to sign out. **Signing out deletes the rides on the phone.**
+- Away from home the app works offline: map, search in Gilan, saved trips, navigation, recording, SOS.
+
+## 6. What is in it
 
 - Demo account `09000000000`: a bike and two planned trips. The code is shown in the app. Any other Iranian mobile number works too, and nothing is sent to it.
 - The real offline maps of Gilan and its surroundings, 85 real places from OpenStreetMap and 10 real routes.
@@ -93,3 +101,17 @@ After `git pull` and `pnpm install`, start it again; your data stays. To start o
 ```bash
 pnpm preview:reset
 ```
+
+## 7. Publishing a new test build
+
+A tag starts [the workflow](../.github/workflows/preview-release.yml), which builds the APK, tries it on an emulator and then publishes it:
+
+```bash
+git tag v0.1.0-preview.2
+```
+
+```bash
+git push origin v0.1.0-preview.2
+```
+
+The button «Run workflow» on GitHub appears once `main` is the default branch.
