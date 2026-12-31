@@ -3,10 +3,10 @@ import { tehranDay } from '@ride/shared';
 import type { FastifyInstance } from 'fastify';
 import type { PrismaClient } from '../db/client';
 import { assertNotProduction } from '../lib/devGuard';
+import { DEMO_PHONE } from './demo';
 import { decideCampaign, lockCampaign } from '../sponsorship/repo';
 
 /** Sample data of the test server for phones (D-070). Everything made up has «نمایشی» in its name. */
-export const DEMO_PHONE = '+989000000000';
 export const SAMPLE_PLACE_ID = '00000000-0000-4000-8000-00000000d070';
 
 /** In fields between Fuman and Masuleh. Before the pack is built, so that the pack has it. */

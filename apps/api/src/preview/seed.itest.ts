@@ -3,7 +3,8 @@ import type { SavedTrip, SponsoredPlace, TripSummary, UserMotorcycle } from '@ri
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { deleteAccount } from '../account/delete';
 import { harness } from '../test/harness';
-import { DEMO_PHONE, SAMPLE_PLACE_ID, seedDemoAccount, seedSamplePlace } from './seed';
+import { DEMO_PHONE } from './demo';
+import { SAMPLE_PLACE_ID, seedDemoAccount, seedSamplePlace } from './seed';
 
 let h: Awaited<ReturnType<typeof harness>>;
 const seed = async () => {

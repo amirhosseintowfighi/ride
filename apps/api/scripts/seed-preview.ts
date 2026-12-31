@@ -6,7 +6,8 @@
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { createDeps } from '../src/deps';
-import { DEMO_PHONE, seedDemoAccount, seedSamplePlace } from '../src/preview/seed';
+import { DEMO_PHONE } from '../src/preview/demo';
+import { seedDemoAccount, seedSamplePlace } from '../src/preview/seed';
 
 try {
   process.loadEnvFile('../../.env');
