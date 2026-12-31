@@ -26,6 +26,7 @@ const config: NextConfig = {
   env: { NEXT_PUBLIC_PREVIEW: process.env.APP_ENV === 'preview' ? '1' : '' },
   // `next dev` answers other computers only when it knows its own address
   allowedDevOrigins: process.env.APP_ENV === 'preview' ? lanAddresses() : [],
+  devIndicators: process.env.APP_ENV === 'preview' ? false : undefined,
   transpilePackages: ['@ride/bff', '@ride/models', '@ride/shared', '@ride/ui', '@ride/webmap'],
   poweredByHeader: false,
   // photos go through a Server Action; the API takes up to 10 MB (PHOTO_MAX_BYTES)

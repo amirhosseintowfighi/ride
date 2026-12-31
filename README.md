@@ -9,6 +9,8 @@ The plan and milestones are in [`docs/PLAN.md`](docs/PLAN.md), the decisions in 
 
 **Everything runs on mock providers by default.** You don't need any API keys.
 
+**To try the app on a phone,** see [`docs/PREVIEW.md`](docs/PREVIEW.md): one APK and one command.
+
 ---
 
 ## Quick start on Windows (API + admin + web, ~10 minutes)

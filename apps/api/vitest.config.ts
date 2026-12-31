@@ -19,7 +19,7 @@ function services() {
 }
 
 /** these count every rider in the database, or change a setting that holds for everybody */
-const ALONE = ['src/analytics.itest.ts', 'src/sponsorship.itest.ts'];
+const ALONE = ['src/analytics.itest.ts', 'src/sponsorship.itest.ts', 'src/preview/seed.itest.ts'];
 
 export default defineConfig({
   test: {

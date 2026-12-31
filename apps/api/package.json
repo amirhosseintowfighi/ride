@@ -17,6 +17,8 @@
     "db:reset": "prisma migrate reset --force",
     "generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
+    "seed:preview": "tsx scripts/seed-preview.ts",
+    "preview:serve": "tsx scripts/preview-serve.ts",
     "user:role": "tsx scripts/set-role.ts",
     "dev:reset-rate-limits": "tsx scripts/reset-rate-limits.ts",
     "storage:init": "tsx scripts/storage-init.ts",

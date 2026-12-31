@@ -575,6 +575,10 @@ _Sponsorship (W4)_
 - **«آدرس سرور» is on the sign-in screen and in the profile.** Asked for was the sign-in screen only. But a computer gets a new address now and then, and signing out to type it would delete the rides on the phone.
 - **The code of the mock SMS is on the screen.** The app asks `/dev/otp`, which no server in production has.
 - **The default port is 4000,** where the API listens. 3000 is the admin.
+- **`pnpm preview:serve` has its own database, Redis number and folder** (`ride_preview`, 1, `apps/api/storage-preview`), so `pnpm dev` is not touched, and it says every setting itself, so a real key in `.env` is not used. The secrets are made up on the computer, because those in `.env.example` are public and this server is on a network.
+- **The maps of Gilan come from the release,** ready made (17 MB). Building them needs GDAL and go-pmtiles, which a Windows computer doesn't have.
+- **The web runs with `next dev` there,** because the sign-in cookies of a production build work only over HTTPS.
+- **Sample data:** demo account `09000000000` with a bike and two planned trips, one invented place «کافه‌ی نمایشی رکاب» with a «سپانسری» mark, made through the API itself. No hazards (somebody could brake for one), no rides (those exist only on the phone), no emergency contact (an invented number could be a real person's).
 - **The version is `0.1.0.1` for `v0.1.0-preview.1`:** `expo-localization` fails on anything but digits and dots.
 
 ## Before store upload (checklist)
