@@ -207,7 +207,7 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 - Emulator: photographs in both themes, right-to-left and overlap checks as today.
 - **Frame time:** baseline from `main` first, then after D2 and D3, in the same run on the same machine: frames of the interface (`dumpsys gfxinfo`) and of the map (its own render events, because Android doesn't count them). Allowed: the 90th percentile at most 10% worse. The emulator draws in software, so this shows a regression but not how smooth a phone is. That goes into the phone checklist.
   - **Baseline (D1, today's screens, 30 December 2026)**, three rounds, median and 90th percentile in ms: map while dragging 152/168, 153/171, 156/170; a saved trip while scrolling 196/219, 197/227, 197/217; the gallery with real blur 193/226, 195/217, 181/212.
-  - Rounds on one machine differ by about 6% at most. Another CI machine needed 1.6 times as long for the same screens, so **old numbers can't be compared with new ones**: D2 and D3 measure `main` and the branch one after the other on the same emulator (`apps/mobile/scripts/emulator-design.sh`; only the JavaScript differs), and the run fails above 10%.
+  - Rounds on one machine differ by about 6% at most. Another CI machine needed 1.6 times as long for the same screens, so **old numbers can't be compared with new ones**: D2 and D3 measure both on the same emulator, in the order main, branch, branch, main, because the machine itself changes over the minutes (`apps/mobile/scripts/emulator-design.sh`; only the JavaScript differs), and the run fails above 10%.
 - Evidence: small JPEGs in `docs/evidence/design/`.
 
 ## 6. Milestones

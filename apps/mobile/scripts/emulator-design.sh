@@ -4,8 +4,9 @@
 # Frame times: three rounds each, on what riders see today (docs/design/DESIGN.md §5). The emulator
 # draws in software: good for finding a regression, no statement about a phone. CI machines differ by
 # more than half, so a comparison needs both versions in one run: on a branch, the workflow puts
-# `main` into $BASELINE, and the same app takes its JavaScript from there first. The 90th percentile
-# may be 10% worse at most.
+# `main` into $BASELINE, and the same app takes its JavaScript from there. The machine itself gets
+# slower and faster over the minutes (17% on a page that was the same in both), so the order is main,
+# branch, branch, main, and all six rounds of each count. The 90th percentile may be 10% worse at most.
 for theme in dark light; do
   open_url "rekab://gallery?theme=$theme"
   wait_for 60 "gallery, $theme" on_screen '"gallery"' || fail "no gallery"
@@ -44,8 +45,7 @@ frames() { # <name> <ui|map> <ms per swipe> <x1> <y1> <x2> <y2>
     all+=" [$line]"
   done
   soft "frames-$version$1" ok "[frames p50 p90] in ms:$all"
-  # the middle one of the three rounds
-  p90["$version$1"]="$(grep -oE '[0-9]+\]' <<<"$all" | tr -d ']' | sort -n | sed -n 2p)"
+  p90["$version$1"]+=" $(grep -oE '[0-9]+\]' <<<"$all" | tr -d ']' | tr '\n' ' ')"
 }
 measure() {
   # an app that has just started gets faster while Android compiles it: scroll first, without counting
@@ -75,25 +75,23 @@ restart_with() { # <port of the Metro on this machine>
   wait_for 300 "the app from port $1" on_screen open-map || fail "the app does not start from port $1"
   sleep 3
 }
+middle() { tr ' ' '\n' <<<"$1" | grep . | sort -n | awk '{v[NR]=$1} END {print NR ? int((v[int((NR+1)/2)] + v[int(NR/2)+1]) / 2) : 0}'; }
 declare -A p90
 version=""
-if [[ -n ${BASELINE:-} ]]; then
-  (cd "$BASELINE/apps/mobile" && CI=1 exec npx expo start --dev-client --port 8082) >"$out/metro-main.txt" 2>&1 &
-  before=$!
-  trap 'kill $metro $server $before 2>/dev/null' EXIT
-  wait_for 90 'metro of main' curl -sf localhost:8082/status || fail "the Metro of main did not start"
-  version="main-"
-  restart_with 8082
+if [[ -z ${BASELINE:-} ]]; then
   measure
-  version=""
-  restart_with 8081
-  kill $before
-fi
-measure
-if [[ -n ${BASELINE:-} ]]; then
-  for what in gallery map trip; do
-    was="${p90[main-$what]:-0}" is="${p90[$what]:-0}"
+else
+  (cd "$BASELINE/apps/mobile" && CI=1 exec npx expo start --dev-client --port 8082) >"$out/metro-main.txt" 2>&1 &
+  trap 'kill $metro $server '"$!"' 2>/dev/null' EXIT
+  wait_for 90 'metro of main' curl -sf localhost:8082/status || fail "the Metro of main did not start"
+  for version in main- "" "" main-; do
+    restart_with "$([[ $version == main- ]] && echo 8082 || echo 8081)"
+    measure
+  done
+  restart_with 8081 # what follows is about this branch again
+  for what in map trip gallery; do
+    was="$(middle "${p90[main-$what]:-}")" is="$(middle "${p90[$what]:-}")"
     soft "frames-compare-$what" "$([[ $was -gt 0 && $is -gt 0 && $((is * 100)) -le $((was * 110)) ]] && echo ok || echo FAIL)" \
-      "p90 on main $was ms, here $is ms"
+      "p90 on main $was ms, here $is ms (rounds: main${p90[main-$what]:-}, here${p90[$what]:-})"
   done
 fi
