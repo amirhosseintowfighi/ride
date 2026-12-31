@@ -60,7 +60,7 @@ function Editor({ live }: { live: boolean }) {
             : null}
       </ErrorText>
       {live && (
-        // made by `pnpm preview:serve` (apps/api/src/preview/seed.ts)
+        // made by `pnpm preview:serve` (apps/api/src/preview/demo.ts)
         <Txt tone="muted">حساب نمایشی: شماره‌ی ۰۹۰۰۰۰۰۰۰۰۰. هر شماره‌ی دیگری هم می‌شود.</Txt>
       )}
       <BigButton
