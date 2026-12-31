@@ -1,6 +1,14 @@
 'use client';
 import type { LatLon } from '@ride/shared';
-import { boundsOf, createMap, lineFeature, numberPoints, type Basemap } from '@ride/webmap';
+import {
+  boundsOf,
+  createMap,
+  lineFeature,
+  numberPoints,
+  routeLayers,
+  themeAt,
+  type Basemap,
+} from '@ride/webmap';
 import { useEffect, useRef } from 'react';
 
 /** A road on our own map. Two fingers move the map, one finger goes on scrolling the page. */
@@ -24,17 +32,7 @@ export default function LineMap({
       { bounds: boundsOf(line), fitBoundsOptions: { padding: 40 }, cooperativeGestures: true },
       (m) => {
         m.addSource('line', { type: 'geojson', data: lineFeature(line) });
-        for (const [id, color, width] of [
-          ['casing', '#ffffff', 9],
-          ['line', '#c2410c', 5],
-        ] as const)
-          m.addLayer({
-            id,
-            type: 'line',
-            source: 'line',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: { 'line-color': color, 'line-width': width },
-          });
+        for (const layer of routeLayers('line', themeAt(el))) m.addLayer(layer);
         numberPoints(m, points);
         el.dataset.ready = 'true';
       },

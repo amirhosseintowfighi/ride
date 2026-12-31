@@ -172,7 +172,7 @@ export function SpikeScreen({ onBack, auto }: { onBack: () => void; auto?: strin
     <View style={styles.root}>
       <Map
         ref={map}
-        mapStyle={mapStyle(PACK)}
+        mapStyle={mapStyle(PACK, 'light')}
         style={styles.map}
         onDidFailLoadingMap={() => console.warn('RIDE_CHECK map-load-failed')}
       >

@@ -1,4 +1,5 @@
 import type { Announcement, Reading } from '@ride/nav';
+import { mapColours } from '@ride/ui';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StyleSheet } from 'react-native';
@@ -177,6 +178,14 @@ describe('navigation screen', () => {
 });
 
 describe('leaving the route', () => {
+  it('has the dark map, whatever the phone says', async () => {
+    await open({});
+    const m = mapColours.dark;
+    // no map on this phone: the empty one, in the colours of the night
+    expect(String(screen.getByTestId('maplibre').props.accessibilityHint)).toContain(m.bg);
+    expect(screen.getByTestId('layer-route-line').props.paint['line-color']).toBe(m.route);
+  });
+
   it('online: asks once with the trip’s options, then follows and draws the new route', async () => {
     let give: (v: unknown) => void = () => {};
     const reroute = jest.fn(() => new Promise((r) => (give = r)));

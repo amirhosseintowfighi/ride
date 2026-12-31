@@ -1,5 +1,6 @@
 import type { Reading } from '@ride/nav';
 import { normalizeFa } from '@ride/shared';
+import { mapColours } from '@ride/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { DatabaseSync } from 'node:sqlite';
@@ -82,6 +83,36 @@ describe('map screen (offline)', () => {
     expect(style).toContain('pmtiles://file:///packs/test-area/v1/tiles.pmtiles');
     expect(style).not.toMatch(/https?:/);
     expect(screen.getByText('© مشارکت‌کنندگان OpenStreetMap')).toBeTruthy();
+  });
+
+  it('places are symbols close by and dots further away; a verified one has a tick', async () => {
+    const { deps } = setup();
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    await screen.findByTestId('filter-fuel');
+    const { features } = screen.getByTestId('pois').props.data as {
+      features: { properties: { symbol: string } }[];
+    };
+    expect(features.map((f) => f.properties.symbol)).toEqual([
+      'place-fuel',
+      'place-hospital-verified',
+    ]);
+    expect(screen.getByTestId('layer-poi-dots').props.maxzoom).toBe(11);
+    expect(screen.getByTestId('layer-poi-symbols').props.minzoom).toBe(11);
+  });
+
+  it('is light like the screens around it; ?theme=dark shows the other one while developing', async () => {
+    const { deps } = setup();
+    const style = () => String(screen.getByTestId('maplibre').props.accessibilityHint);
+    const r = await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
+    await screen.findByTestId('filter-fuel');
+    expect(style()).toContain(mapColours.light.land);
+    await r.unmount();
+    await renderApp(fakeApi(), { url: '/map?theme=dark', status: 'offline', deps });
+    await screen.findByTestId('filter-fuel');
+    expect(style()).toContain(mapColours.dark.land);
+    expect(screen.getByTestId('layer-poi-names').props.paint['text-color']).toBe(
+      mapColours.dark.names,
+    );
   });
 
   it('filters places by category', async () => {

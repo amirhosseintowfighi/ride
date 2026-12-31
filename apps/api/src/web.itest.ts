@@ -285,7 +285,12 @@ describe('planning without an account', () => {
   };
   const post = (url: string, payload: object, headers: Record<string, string> = {}, who = ip()) =>
     h.app.inject({ method: 'POST', url, payload, headers, remoteAddress: who });
-  const model = async () => (await h.deps.prisma.motorcycleModel.findFirstOrThrow()).id;
+  const model = async () =>
+    (
+      await h.deps.prisma.motorcycleModel.findFirstOrThrow({
+        where: { make: 'BMW', model: 'R 1250 GS' }, // a seeded one: other test files delete theirs
+      })
+    ).id;
 
   it('plans, with a fuel plan for a motorcycle from the catalogue', async () => {
     const plain = await post('/trips/plan', way);

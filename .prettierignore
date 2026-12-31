@@ -9,3 +9,4 @@ docs/**/*.md
 *.md
 packages/ui/theme.css
 docs/design/svg/
+apps/mobile/assets/map/*.json

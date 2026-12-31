@@ -2,8 +2,11 @@
 
 import {
   boundsOf,
+  coloursOf,
   createMap,
   lineFeature,
+  routeLayers,
+  themeAt,
   type Basemap as PackMap,
   type maplibregl,
 } from '@ride/webmap';
@@ -39,13 +42,7 @@ export function RouteMap({
   useEffect(() => {
     const m = createMap(box.current!, basemaps, { doubleClickZoom: false }, (ready) => {
       ready.addSource('route', { type: 'geojson', data: lineFeature(latest.current.line) });
-      ready.addLayer({
-        id: 'route',
-        type: 'line',
-        source: 'route',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#1d4ed8', 'line-width': 4 },
-      });
+      for (const layer of routeLayers('route', themeAt(box.current!))) ready.addLayer(layer);
       setMap(ready);
     });
     return () => m.remove();
@@ -61,12 +58,15 @@ export function RouteMap({
 
   useEffect(() => {
     if (!map || mode === 'view') return;
-    map.setLayoutProperty('route', 'visibility', 'none');
+    const show = (visibility: 'none' | 'visible') => {
+      for (const id of ['route-edge', 'route']) map.setLayoutProperty(id, 'visibility', visibility);
+    };
+    show('none');
     const draw = new TerraDraw({
       adapter: new TerraDrawMapLibreGLAdapter({ map }),
       modes: [
         new TerraDrawLineStringMode({
-          styles: { lineStringColor: '#1d4ed8', lineStringWidth: 4 },
+          styles: { lineStringColor: coloursOf(map).route as `#${string}`, lineStringWidth: 5 },
         }),
         new TerraDrawSelectMode({
           flags: {
@@ -102,7 +102,7 @@ export function RouteMap({
     });
     return () => {
       draw.stop();
-      map.setLayoutProperty('route', 'visibility', 'visible');
+      show('visible');
     };
   }, [map, mode]);
 

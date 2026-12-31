@@ -22,7 +22,7 @@ jest.mock('@maplibre/maplibre-react-native', () => {
       return <View testID="camera" {...p} />;
     },
     GeoJSONSource: (p: object) => <View testID="pois" {...p} />,
-    Layer: () => null,
+    Layer: ({ id, ...p }: { id: string }) => <View testID={`layer-${id}`} {...p} />,
     UserLocation: () => <View testID="user-location" />,
     useCurrentPosition: jest.fn(() => ({ coords: { speed: 20 } })),
     LocationManager: {

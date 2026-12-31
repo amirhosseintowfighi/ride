@@ -2,88 +2,18 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { FetchSource, PMTiles, Protocol } from 'pmtiles';
+import { mapColours, mapSymbols, SYMBOL_SIZE, symbolSvg, type MapTheme } from '@ride/ui';
+import { addressOf, mapStyle, type Basemap, type Bounds } from './style';
 import { shared } from './tiles';
 
 export { maplibregl };
-export type Bounds = [number, number, number, number];
-
-/** A `.pmtiles` file on our own origin. Later ones are drawn over earlier ones. */
-export interface Basemap {
-  /** path on this origin */
-  url: string;
-  bbox?: Bounds;
-}
+export { routeLayers, type Basemap, type Bounds } from './style';
 
 export const IRAN: Bounds = [44, 25, 63.4, 39.8];
 
 let protocol: Protocol | null = null;
 // the bundler gives the worker file its own address
 maplibregl.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
-
-type Layer = maplibregl.LayerSpecification;
-
-function layersOf(source: string): Layer[] {
-  const line = (kind: string, color: string, w: [number, number]): Layer => ({
-    id: `${source}-${kind}`,
-    type: 'line',
-    source,
-    'source-layer': 'roads',
-    filter: ['==', ['get', 'kind'], kind],
-    paint: {
-      'line-color': color,
-      'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 7, w[0], 16, w[1]],
-    },
-  });
-  return [
-    {
-      id: `${source}-earth`,
-      type: 'fill',
-      source,
-      'source-layer': 'earth',
-      paint: { 'fill-color': '#f6f3ec' },
-    },
-    {
-      id: `${source}-water`,
-      type: 'fill',
-      source,
-      'source-layer': 'water',
-      filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: { 'fill-color': '#a9cfe4' },
-    },
-    line('minor_road', '#b8b0a2', [0.3, 5]),
-    line('major_road', '#e09a3e', [0.8, 9]),
-    line('highway', '#6b7280', [1.2, 11]),
-    {
-      // drawn as text by the browser (nameLabels): it shapes Persian without a plugin or font files
-      id: `${source}-places`,
-      type: 'circle',
-      source,
-      'source-layer': 'places',
-      filter: ['==', ['get', 'kind'], 'locality'],
-      paint: { 'circle-radius': 3, 'circle-color': '#1c1917' },
-    },
-  ];
-}
-
-const addressOf = (b: Basemap) => window.location.origin + b.url;
-
-export const mapStyle = (basemaps: Basemap[]): maplibregl.StyleSpecification => ({
-  version: 8,
-  sources: Object.fromEntries(
-    basemaps.map((b, i) => [
-      `base${i}`,
-      {
-        type: 'vector' as const,
-        url: `pmtiles://${addressOf(b)}`,
-        attribution: '© مشارکت‌کنندگان OpenStreetMap',
-      },
-    ]),
-  ),
-  layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#eef0f2' } },
-    ...basemaps.flatMap((_, i) => layersOf(`base${i}`)),
-  ],
-});
 
 const FA = {
   'NavigationControl.ZoomIn': 'نزدیک‌تر',
@@ -98,6 +28,29 @@ const FA = {
   'CooperativeGesturesHandler.MobileHelpText': 'نقشه را با دو انگشت جابه‌جا کنید',
 };
 
+/** Pages say it with `data-theme`, themselves or on a part. Until D4 none does: they are light. */
+export const themeAt = (el: Element): MapTheme =>
+  ['dark', 'ride'].includes(el.closest('[data-theme]')?.getAttribute('data-theme') ?? '')
+    ? 'dark'
+    : 'light';
+export const coloursOf = (map: maplibregl.Map) => mapColours[themeAt(map.getContainer())];
+
+/** picture points per px, enough for phones */
+const SHARP = 3;
+/** Gives the map the place symbols; a layer that uses them has to wait for this. */
+export const addSymbols = (map: maplibregl.Map) =>
+  Promise.all(
+    mapSymbols
+      .filter((name) => name.startsWith('place-'))
+      .map(async (name) => {
+        const px = SYMBOL_SIZE * SHARP;
+        const image = new Image(px, px);
+        image.src = `data:image/svg+xml,${encodeURIComponent(symbolSvg(name, themeAt(map.getContainer())))}`;
+        await image.decode();
+        map.addImage(name, image, { pixelRatio: SHARP });
+      }),
+  );
+
 /** A map with zoom buttons and town names. `ready` fires once sources and layers can be added. */
 export function createMap(
   container: HTMLElement,
@@ -110,12 +63,12 @@ export function createMap(
     maplibregl.addProtocol('pmtiles', protocol.tile);
   }
   for (const b of basemaps) {
-    const url = addressOf(b);
+    const url = addressOf(b, window.location.origin);
     if (!protocol.get(url)) protocol.add(new PMTiles(shared(new FetchSource(url))));
   }
   const map = new maplibregl.Map({
     container,
-    style: mapStyle(basemaps),
+    style: mapStyle(basemaps, themeAt(container), window.location.origin),
     ...(options.center ? {} : { bounds: IRAN }),
     attributionControl: { compact: false },
     locale: FA,
@@ -132,6 +85,11 @@ export function createMap(
   return map;
 }
 
+const nameCss = (map: maplibregl.Map) => {
+  const { names, halo } = coloursOf(map);
+  return `font-size:12px;color:${names};text-shadow:0 0 2px ${halo},0 0 3px ${halo},0 0 3px ${halo}`;
+};
+
 /** Names of the first features in view, as plain HTML; drawn again whenever the map comes to rest. */
 export function nameLabels(
   map: maplibregl.Map,
@@ -144,7 +102,7 @@ export function nameLabels(
     max = 25,
     anchor = 'bottom',
     offset,
-    css = 'font-size:12px;text-shadow:0 0 3px #fff,0 0 3px #fff',
+    css = nameCss(map),
   }: {
     sort?: (p: Record<string, unknown>) => number;
     /** what makes two features the same; by default their name */
@@ -202,11 +160,12 @@ export function numberPoints(
   map: maplibregl.Map,
   points: readonly { lat: number; lon: number }[],
 ): () => void {
+  const { disc, ring } = coloursOf(map);
   const markers = points.map((p, i) => {
     const el = document.createElement('span');
     el.textContent = (i + 1).toLocaleString('fa-IR');
     el.style.cssText =
-      'background:#0a6647;color:#fff;border:2px solid #fff;border-radius:50%;width:28px;height:28px;' +
+      `background:${disc};color:#fff;border:2px solid ${ring};border-radius:50%;width:28px;height:28px;` +
       'display:grid;place-items:center;font-weight:700;line-height:1;pointer-events:none';
     return new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map);
   });

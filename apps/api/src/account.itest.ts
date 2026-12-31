@@ -52,7 +52,9 @@ async function busyRider() {
       emergencyContacts: [{ name: 'همراه', phoneE164: '+989120000000' }],
     },
   });
-  const model = await prisma.motorcycleModel.findFirstOrThrow();
+  const model = await prisma.motorcycleModel.findFirstOrThrow({
+    where: { make: 'BMW', model: 'R 1250 GS' }, // a seeded one: other test files delete theirs
+  });
   await prisma.userMotorcycle.create({
     data: {
       userId,
@@ -152,9 +154,15 @@ beforeAll(async () => {
   h = await harness();
   superadmin = await h.as('superadmin');
   moderator = await h.as('moderator');
-  placeId = (await h.deps.prisma.place.findFirstOrThrow({ orderBy: { id: 'asc' } })).id;
+  // its own: any other could belong to a test file that deletes it meanwhile
+  placeId = randomUUID();
+  await h.deps.prisma
+    .$executeRaw`INSERT INTO "Place" (id, "categoryKey", name, point, source, "updatedAt") VALUES (${placeId}::uuid, 'fuel', 'پمپ حذف حساب', ST_SetSRID(ST_MakePoint(50, 37), 4326), 'admin', now())`;
 });
-afterAll(() => h.close());
+afterAll(async () => {
+  await h.deps.prisma.place.delete({ where: { id: placeId } });
+  await h.close();
+});
 
 describe('DELETE /me', () => {
   it('leaves nothing of the rider: rows, files, copies in the audit log, sessions', async () => {

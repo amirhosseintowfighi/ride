@@ -1,6 +1,14 @@
 'use client';
 import { formatNumberFa, type MapPlaces, type PlaceCategory } from '@ride/shared';
-import { createMap, nameLabels, type Basemap, type maplibregl } from '@ride/webmap';
+import { placeSymbol } from '@ride/ui';
+import {
+  addSymbols,
+  coloursOf,
+  createMap,
+  nameLabels,
+  type Basemap,
+  type maplibregl,
+} from '@ride/webmap';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { countSponsored } from '@/components/CountSponsored';
@@ -8,11 +16,16 @@ import { PaidBadge } from '@/components/ui';
 
 type Dot = MapPlaces['places'][number];
 const CLOSE_ZOOM = 9;
-const dots = (places: Dot[]) => ({
+/** from here on places are symbols, further away dots */
+const SYMBOL_ZOOM = 11;
+const dots = (places: Dot[], categories: PlaceCategory[]) => ({
   type: 'FeatureCollection' as const,
   features: places.map((p) => ({
     type: 'Feature' as const,
-    properties: p,
+    properties: {
+      ...p,
+      symbol: placeSymbol(categories.find((c) => c.key === p.category)?.icon, p.verified),
+    },
     geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
   })),
 });
@@ -41,13 +54,18 @@ export function MapView({
   const [rough, setRough] = useState(false);
   const wanted = useRef(place);
   const initial = useRef({ basemaps, start });
+  const known = useRef(categories);
 
   useEffect(() => {
     const { basemaps, start } = initial.current;
-    const m = createMap(box.current!, basemaps, { ...start }, (ready) => {
+    let gone = false;
+    const m = createMap(box.current!, basemaps, { ...start }, async (ready) => {
+      await addSymbols(ready);
+      if (gone) return;
+      const colours = coloursOf(ready);
       ready.addSource('places', {
         type: 'geojson',
-        data: dots([]),
+        data: dots([], []),
         cluster: true,
         clusterMaxZoom: 11,
         clusterRadius: 45,
@@ -59,8 +77,8 @@ export function MapView({
         source: 'places',
         filter: ['has', 'point_count'],
         paint: {
-          'circle-color': '#0a6647',
-          'circle-stroke-color': '#ffffff',
+          'circle-color': colours.disc,
+          'circle-stroke-color': colours.ring,
           'circle-stroke-width': 2,
           'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 100, 26],
         },
@@ -70,19 +88,30 @@ export function MapView({
         type: 'circle',
         source: 'places',
         filter: single,
+        maxzoom: SYMBOL_ZOOM,
         paint: {
           'circle-color': [
             'match',
             ['get', 'category'],
-            'fuel',
-            '#15803d',
             'hospital',
-            '#b91c1c',
-            '#1d4ed8',
+            colours.dangerDot,
+            colours.dot,
           ],
-          'circle-stroke-color': ['case', ['get', 'verified'], '#f59e0b', '#ffffff'],
-          'circle-stroke-width': 2.5,
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 6, 14, 10],
+          'circle-stroke-color': colours.halo,
+          'circle-stroke-width': 2,
+          'circle-radius': 6,
+        },
+      });
+      ready.addLayer({
+        id: 'place-symbols',
+        type: 'symbol',
+        source: 'places',
+        filter: single,
+        minzoom: SYMBOL_ZOOM,
+        layout: {
+          'icon-image': ['get', 'symbol'],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         },
       });
       // nothing to see: it only finds the paid ones, which must carry their label at every zoom
@@ -103,10 +132,13 @@ export function MapView({
         key: (p) => String(p.id),
         max: 200,
         anchor: 'top',
-        offset: [0, 12],
+        offset: [0, 16],
         css: 'background:#fff;color:#26302c;border:1px solid #26302c;border-radius:6px;padding:0 6px;font-size:13px',
       });
-      nameLabels(ready, ['places'], (p) => String(p.name), { minZoom: 13 });
+      nameLabels(ready, ['place-symbols'], (p) => String(p.name), {
+        minZoom: 13,
+        offset: [0, -14],
+      });
       setMap(ready);
     });
     const look = () =>
@@ -115,7 +147,7 @@ export function MapView({
       );
     look();
     m.on('moveend', look);
-    m.on('click', 'places', (e) => {
+    m.on('click', ['places', 'place-symbols'], (e) => {
       const p = e.features?.[0]?.properties as Dot | undefined;
       if (!p) return;
       setOpen(p);
@@ -130,11 +162,14 @@ export function MapView({
           m.easeTo({ center: (f.geometry as { coordinates: [number, number] }).coordinates, zoom }),
         );
     });
-    for (const layer of ['places', 'clusters']) {
+    for (const layer of ['places', 'place-symbols', 'clusters']) {
       m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''));
     }
-    return () => m.remove();
+    return () => {
+      gone = true;
+      m.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -155,7 +190,7 @@ export function MapView({
         const res = await fetch(`/api/places?${query}`, { signal });
         if (!res.ok) throw new Error(String(res.status));
         const { places, more } = (await res.json()) as MapPlaces;
-        (map.getSource('places') as maplibregl.GeoJSONSource).setData(dots(places));
+        (map.getSource('places') as maplibregl.GeoJSONSource).setData(dots(places, known.current));
         setState(more ? 'more' : 'ok');
         const asked = places.find((p) => p.id === wanted.current);
         if (asked) setOpen(asked);

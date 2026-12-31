@@ -162,6 +162,7 @@ describe('hazards on the map', () => {
       deps: { packs: createPackStore({ disk, baseUrl: 'http://api' }), positions: standing() },
     });
     await waitFor(() => expect(get('hazards').props.data.features).toHaveLength(1));
+    expect(get('hazards').props.data.features[0].properties.symbol).toMatch(/^hazard-[a-z]+$/);
     await act(async () =>
       get('hazards').props.onPress({
         nativeEvent: { features: [{ properties: { id: hazard.id } }] },

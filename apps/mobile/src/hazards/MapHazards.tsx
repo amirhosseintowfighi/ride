@@ -1,10 +1,12 @@
 import { GeoJSONSource, Layer } from '@maplibre/maplibre-react-native';
 import { HAZARDS_FA, type Hazard } from '@ride/shared';
+import { hazardSymbol, mapColours } from '@ride/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
+import { useMapTheme } from '../map/theme';
 import { useSession } from '../session/session';
 import { agoFa, peopleFa } from '../trips/format';
 import { colors, type } from '../theme';
@@ -50,6 +52,7 @@ export function HazardLayer({
   hazards: readonly Pick<Hazard, 'id' | 'type' | 'lat' | 'lon'>[];
   onPress: (id: string) => void;
 }) {
+  const m = mapColours[useMapTheme()];
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -57,7 +60,7 @@ export function HazardLayer({
         type: 'Feature' as const,
         id: h.id,
         geometry: { type: 'Point' as const, coordinates: [h.lon, h.lat] },
-        properties: { id: h.id, name: HAZARDS_FA[h.type] },
+        properties: { id: h.id, name: HAZARDS_FA[h.type], symbol: hazardSymbol(h.type) },
       })),
     }),
     [hazards],
@@ -73,13 +76,13 @@ export function HazardLayer({
       }}
     >
       <Layer
-        id="hazard-dots"
-        type="circle"
-        paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 6, 12, 14],
-          'circle-color': '#FACC15',
-          'circle-stroke-color': '#0A0A0A',
-          'circle-stroke-width': 3,
+        id="hazard-signs"
+        type="symbol"
+        layout={{
+          'icon-image': ['get', 'symbol'],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 1.1],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         }}
       />
       <Layer
@@ -91,9 +94,9 @@ export function HazardLayer({
           'text-font': ['Vazirmatn-Regular'],
           'text-size': 16,
           'text-anchor': 'top',
-          'text-offset': [0, 1],
+          'text-offset': [0, 1.2],
         }}
-        paint={{ 'text-halo-color': '#ffffff', 'text-halo-width': 2 }}
+        paint={{ 'text-color': m.names, 'text-halo-color': m.halo, 'text-halo-width': 2 }}
       />
     </GeoJSONSource>
   );

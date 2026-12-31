@@ -18,6 +18,7 @@ import {
   type PackPlace,
   type PlaceCategory,
 } from '@ride/shared';
+import { mapColours, placeSymbol } from '@ride/ui';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,11 +29,15 @@ import { getAppDeps, usePacks } from '../AppContext';
 import { HazardCard, HazardLayer, useHazards } from '../hazards/MapHazards';
 import { firstFix } from '../nav/firstFix';
 import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
+import { useMapTheme } from '../map/theme';
 import type { InstalledPack } from '../packs/disk';
 import { activePack } from '../packs/store';
 import { colors, fonts, touch, type } from '../theme';
 import { BigButton, Screen } from '../ui';
 import { kindFa, PlaceSearch } from './PlaceSearch';
+
+/** from here on places are symbols with a name, further away dots */
+const SYMBOL_ZOOM = 11;
 
 /** `initialQuery` opens search straight away: rekab://map?q=ماسوله */
 export function MapScreen({ initialQuery }: { initialQuery?: string }) {
@@ -113,9 +118,12 @@ function PackMap({
   const [hazardId, setHazardId] = useState<string | null>(null);
   const hazard = hazards.find((h) => h.id === hazardId);
 
-  const style = useMemo(() => mapStyle(`${path}/tiles.pmtiles`), [path]);
-  const pois = useMemo(
-    () => ({
+  const theme = useMapTheme();
+  const m = mapColours[theme];
+  const style = useMemo(() => mapStyle(`${path}/tiles.pmtiles`, theme), [path, theme]);
+  const pois = useMemo(() => {
+    const icons = Object.fromEntries((index?.categories ?? []).map((c) => [c.key, c.icon]));
+    return {
       type: 'FeatureCollection' as const,
       features: (index?.places ?? [])
         .filter((p) => !hidden.has(p.category))
@@ -123,11 +131,15 @@ function PackMap({
           type: 'Feature' as const,
           id: p.id,
           geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
-          properties: { id: p.id, name: p.name, category: p.category, verified: p.verified },
+          properties: {
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            symbol: placeSymbol(icons[p.category], p.verified),
+          },
         })),
-    }),
-    [index, hidden],
-  );
+    };
+  }, [index, hidden]);
 
   const choose = (hit: PackHit) => {
     setSearching(false);
@@ -193,34 +205,38 @@ function PackMap({
           <Layer
             id="poi-dots"
             type="circle"
+            maxzoom={SYMBOL_ZOOM}
             paint={{
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 14, 10],
-              'circle-color': [
-                'match',
-                ['get', 'category'],
-                'fuel',
-                '#15803D',
-                'hospital',
-                '#B91C1C',
-                '#1D4ED8',
-              ],
-              'circle-stroke-color': ['case', ['get', 'verified'], '#F59E0B', '#FFFFFF'],
-              'circle-stroke-width': 2,
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 11, 7],
+              'circle-color': ['match', ['get', 'category'], 'hospital', m.dangerDot, m.dot],
+              'circle-stroke-color': m.halo,
+              'circle-stroke-width': 1.5,
+            }}
+          />
+          <Layer
+            id="poi-symbols"
+            type="symbol"
+            minzoom={SYMBOL_ZOOM}
+            layout={{
+              'icon-image': ['get', 'symbol'],
+              'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 14, 1.1],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
             }}
           />
           <Layer
             id="poi-names"
             type="symbol"
-            minzoom={11}
+            minzoom={SYMBOL_ZOOM}
             layout={{
               'text-field': ['get', 'name'],
               'text-font': ['Vazirmatn-Regular'],
               'text-size': 15,
               'text-anchor': 'top',
-              'text-offset': [0, 0.8],
+              'text-offset': [0, 1.1],
               'text-optional': true,
             }}
-            paint={{ 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }}
+            paint={{ 'text-color': m.names, 'text-halo-color': m.halo, 'text-halo-width': 1.5 }}
           />
         </GeoJSONSource>
         <HazardLayer
