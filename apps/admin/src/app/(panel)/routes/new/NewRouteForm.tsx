@@ -7,7 +7,7 @@ import { createRouteAction } from '../actions';
 export function NewRouteForm() {
   const [state, action, pending] = useActionState(createRouteAction, {});
   return (
-    <form action={action} className="max-w-lg space-y-4">
+    <form action={action} className="card max-w-lg space-y-4 p-6">
       {state.error && <Alert>{state.error}</Alert>}
       <Field label="عنوان" htmlFor="title">
         <Input id="title" name="title" defaultValue={String(state.values?.title ?? '')} required />

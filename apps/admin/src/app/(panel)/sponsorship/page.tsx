@@ -1,56 +1,53 @@
 import { formatNumberFa, PLACEMENTS_FA, type AdminSponsorship, type Me } from '@ride/shared';
 import { apiForRender, canWriteAds } from '@/lib/session';
+import { Chip, Empty, Note, PageHead, Section, Summary } from '@/components/ui';
 import { LimitsForm, PackageForm } from './Forms';
 
-const box = 'rounded-md border border-zinc-200 bg-white p-3 text-sm';
+const box = 'card p-4';
 
 export default async function SponsorshipPage() {
   if (!canWriteAds(await apiForRender<Me>('/me', '/sponsorship')))
-    return <p>فقط ویراستارها این صفحه را می‌بینند.</p>;
+    return <Note>فقط ویراستارها این صفحه را می‌بینند.</Note>;
   const { packages, limits, payment } = await apiForRender<AdminSponsorship>(
     '/admin/sponsorship',
     '/sponsorship',
   );
   return (
     <main className="space-y-10">
-      <div>
-        <h1 className="mb-1 text-2xl font-bold">بسته‌ها و سقف‌ها</h1>
-        <p className="text-sm text-zinc-500">
-          {payment === 'none'
+      <PageHead
+        title="بسته‌ها و سقف‌ها"
+        note={
+          payment === 'none'
             ? 'پرداخت وصل نیست، پس کسب‌وکارها نمی‌توانند چیزی بخرند.'
             : payment === 'zarinpal'
               ? 'پرداخت با زرین‌پال است و پول واقعی جابه‌جا می‌شود.'
-              : 'پرداخت آزمایشی است: خرید تا آخر انجام می‌شود ولی پولی جابه‌جا نمی‌شود.'}
-        </p>
-      </div>
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">بسته‌ها</h2>
-        <p className="text-sm text-zinc-500">
-          هر بسته برای یک مکان است و خودکار تمدید نمی‌شود. کمپین‌های خریده‌شده با نام، مدت و قیمت
-          روز خرید می‌مانند.
-        </p>
+              : 'پرداخت آزمایشی است: خرید تا آخر انجام می‌شود ولی پولی جابه‌جا نمی‌شود.'
+        }
+      />
+      <Section
+        title="بسته‌ها"
+        note="هر بسته برای یک مکان است و خودکار تمدید نمی‌شود. کمپین‌های خریده‌شده با نام، مدت و قیمت روز خرید می‌مانند."
+      >
         <details className={box} data-testid="new-package">
-          <summary className="cursor-pointer font-semibold">بسته‌ی تازه</summary>
+          <Summary>بسته‌ی تازه</Summary>
           <div className="mt-4">
             <PackageForm />
           </div>
         </details>
-        {packages.length === 0 && (
-          <p className="text-sm text-zinc-500">هنوز بسته‌ای نیست و کسی نمی‌تواند نشان بخرد.</p>
-        )}
-        <ul className="space-y-2">
+        {packages.length === 0 && <Empty>هنوز بسته‌ای نیست و کسی نمی‌تواند نشان بخرد.</Empty>}
+        <ul className="space-y-4">
           {packages.map((p) => (
             <li key={p.id} className={box} data-testid="package">
               <p>
-                <span className="font-semibold">{p.name}</span> · {formatNumberFa(p.days)} روز ·{' '}
+                <span className="font-bold">{p.name}</span> · {formatNumberFa(p.days)} روز ·{' '}
                 {formatNumberFa(p.priceToman)} تومان{p.launch && ' (قیمت شروع)'} ·{' '}
                 {PLACEMENTS_FA[p.placement]} ·{' '}
-                <span className={p.active ? 'text-emerald-700' : 'text-zinc-500'}>
+                <Chip tone={p.active ? 'good' : 'off'}>
                   {p.active ? 'فروخته می‌شود' : 'فروخته نمی‌شود'}
-                </span>
+                </Chip>
               </p>
               <details>
-                <summary className="cursor-pointer text-orange-800">تغییر</summary>
+                <Summary quiet>تغییر</Summary>
                 <div className="mt-4">
                   <PackageForm now={p} />
                 </div>
@@ -58,13 +55,12 @@ export default async function SponsorshipPage() {
             </li>
           ))}
         </ul>
-      </section>
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">سقف‌ها</h2>
+      </Section>
+      <Section title="سقف‌ها">
         <div className={box} data-testid="limits">
           <LimitsForm limits={limits} />
         </div>
-      </section>
+      </Section>
     </main>
   );
 }

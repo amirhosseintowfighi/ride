@@ -143,7 +143,7 @@ One definition of colours in `packages/ui`, used by both styles. Source, layer n
 - "Dark terrain" means the land colour. We have no hillshade data and don't pretend to.
 
 - Navigation draws the route twice as wide, as before (10 px, casing 16).
-- The app takes the theme from the phone, navigation is always dark (D3). On the web it takes the theme from the nearest `data-theme`, without one from the browser (D4). The admin is marked light until D5. A map that is already open keeps its colours when the browser changes theme; the page around it follows at once.
+- The app takes the theme from the phone, navigation is always dark (D3). On the web it takes the theme from the nearest `data-theme`, without one from the browser (D4; the admin too since D5). A map that is already open keeps its colours when the browser changes theme; the page around it follows at once.
 
 **Checks:** the label check counts near-black pixels, which exist only on a light map. It stays as it is for light, and gets a twin for dark that counts pixels near `#C7D0D8`. The fuel filter check counted green pixels. All places have one colour now, so it hides the other categories first and counts the dots of what is left. Thresholds stayed. That the label checks fail without labels was shown once, see [D2](../manual-tests/D2.md).
 
@@ -204,6 +204,16 @@ As the web. **G** frame around **S** form on the contour motif; campaigns as car
 
 Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** bar. Tables: no stripes, 48 px rows, `line` between rows, numbers aligned, header sticks. Status chips: tint plus icon plus word. Charts: accent for the series that matters, neutrals for the others. Same links, same order, same labels.
 
+**As built, where the plan left room** (D5):
+
+- **A theme that a browser calls light is light,** as on the web: there is no switch.
+- **Numbers stand at the start of their column** with digits of equal width, like the words above them. Units follow the number in Persian, so this lines up the ones digits; at the far edge they would stand away from their heading.
+- **The head of a table sticks only in wide windows** (from 1280 px). Below that a table that doesn't fit scrolls sideways inside its card, and a browser can't do both.
+- **Queues stay cards, not tables:** they hold photos, comparisons and a reason to type.
+- **On a phone the links are behind the button «فهرست»;** they were a long list above every page. The button is the only new word in the panel.
+- **The old and the new value in the audit log** have an icon between them, where the character ← was. A screen reader says «شد».
+- **Sign-in** has the contour lines and a **G** frame around the solid form, as the business panel.
+
 ### Same everywhere
 
 «سپانسری» and «تبلیغ» look alike on all surfaces: solid, bordered, `ink` text, never accent, never glass. Mock data keeps its label «نمایشی».
@@ -226,6 +236,26 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 - **Frame time:** baseline from `main` first, then after D2 and D3, in the same run on the same machine: frames of the interface (`dumpsys gfxinfo`) and of the map (its own render events, because Android doesn't count them). Allowed: the 90th percentile at most 10% worse. The emulator draws in software, so this shows a regression but not how smooth a phone is. That goes into the phone checklist.
   - **Baseline (D1, today's screens, 30 December 2026)**, three rounds, median and 90th percentile in ms: map while dragging 152/168, 153/171, 156/170; a saved trip while scrolling 196/219, 197/227, 197/217; the gallery with real blur 193/226, 195/217, 181/212.
   - Rounds on one machine differ by about 6% at most. Another CI machine needed 1.6 times as long for the same screens, so **old numbers can't be compared with new ones**: D2 and D3 measure both on the same emulator, in the order main, branch, branch, main, because the machine itself changes over the minutes (`apps/mobile/scripts/emulator-design.sh`; only the JavaScript differs), and the run fails above 10%.
+- **Contrast audit (D5, 31 December 2026).** One reader for web and admin (`@ride/ui/seen`) measures every text on the page against what really lies behind it, glass over its worst background. No text of any size below 4.5:1, none below 13 px:
+  - tokens: every pair in this document, both themes, riding and glass;
+  - public web, account and business panel: every page, both themes, 360 px and 1280 px;
+  - admin: every page and the main states of each queue, both themes, 360 px and 1280 px;
+  - app: the colours each screen may use come from the checked pairs; the emulator photographs are looked at by eye. Its screens are not measured pixel by pixel.
+  - Not measured by the reader: disabled buttons (exempt), text inside photos, and the labels the map draws itself (they have their own check).
+- **Speed (D5).** Production builds of before and after, in turns on the same machine, as a slow phone (processor 4× slower, 1.6 Mbit/s, 150 ms); medians. `apps/web/scripts/speed.mjs` repeats it.
+
+  | | Script, kB | All, kB | First and largest paint, ms | Layout shift |
+  | --- | --- | --- | --- | --- |
+  | `/` | 186 → 151 | 345 → 335 | 700 → 780 | .017 → .003 |
+  | `/routes` | 186 → 151 | 354 → 321 | 708 → 752 | .019 → .005 |
+  | a route | 482 → 449 | 693 → 664 | 840 → 852 | .004 → .057 |
+  | `/map` | 483 → 451 | 828 → 800 | 784 → 840 | .006 → .004 |
+  | admin, sign-in | 139 → 148 | 257 → 272 | 684 → 704 | 0 → 0 |
+  | admin, places | 141 → 146 | 309 → 301 | 648 → 656 | .348 → .004 |
+  | admin, analytics | 297 → 264 | 420 → 400 | 728 → 704 | .308 → .004 |
+  | admin, users | 183 → 185 | 340 → 329 | 672 → 656 | .308 → .060 |
+
+  Before is `main` before D4 for the web, before D5 for the admin. The web paints 10 to 80 ms later for drawings and glass. The shift that is left comes from the typeface arriving after the first text; below .1 counts as good. The first measurement showed 45 kB more script on small admin pages: one drawing helper pulled in all of `@ride/shared` with its validation. The package is now marked as free of side effects, so a page gets only what it uses.
 - Evidence: small JPEGs in `docs/evidence/design/`.
 
 ## 6. Milestones
@@ -236,7 +266,7 @@ Light first, dark follows the system. Desktop: one **G** sidebar; phone: **S** b
 | D2 (built) | map colours light and dark, symbols, both label checks | labels proven on the emulator in both themes |
 | D3 (built) | app in both themes, launcher icon, splash | emulator photographs, frame time |
 | D4 (built) | web, business panel, link previews | Playwright, photographs |
-| D5 | admin, contrast audit, speed | everything measured again |
+| D5 (built) | admin, contrast audit, speed | everything measured again |
 
 D2 changes the map while the screens around it are still old, for as long as D3 and D4 take. That is fine on `main` as long as nothing is released in between.
 
@@ -247,7 +277,7 @@ D2 changes the map while the screens around it are still old, for as long as D3 
 3. **The theme follows the phone or browser,** dark without a preference. Riding screens and the landing page `/` are always dark. No switch. A browser reports "light" when its user never chose, so "without a preference" only happens in old browsers and on phones.
 4. `accent-text`, `control-line` and the darker light status colours are in.
 5. New launcher icon and splash from the contour motif, in D3.
-6. **Icons:** 45 from Lucide (ISC, copied paths, no dependency), 12 of our own.
+6. **Icons:** 46 from Lucide (ISC, copied paths, no dependency), 12 of our own.
 7. **Places in duotone,** the hospital stays red.
 
 ## 8. Working with it
@@ -257,6 +287,6 @@ D2 changes the map while the screens around it are still old, for as long as D3 
 - A map colour or symbol changed (`packages/ui/src/map.ts`): the same command writes the pictures for the app again (`apps/mobile/assets/map/sprite-*`). They are part of the app, so it needs a new build.
 - The mark changed (`packages/ui/src/brand.ts`): the same command writes the launcher icon and the splash.
 - Another Lucide icon: add its name in `packages/ui/scripts/icons.mjs` and run it as its first lines say.
-- Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. `apps/web/tests/e2e/design.spec.ts` opens every page in both themes, measures contrast, sizes and width, refuses colours of its own and leaves photographs in `apps/web/test-results/design`. App: `src/design` (`Txt`, `themed`, `useTheme`, `Glass`) and `src/ui` (cards, buttons, notes, fields). A test refuses colours written into a screen, touch targets below 64 dp and characters used as icons.
+- Web: `@import '@ride/ui/theme.css'`, then classes such as `bg-surface text-ink text-body rounded-card glass glass-map scrim ui-press`; drawings from `@ride/ui/web`. `apps/web/tests/e2e/design.spec.ts` opens every page in both themes, measures contrast, sizes and width, refuses colours of its own and leaves photographs in `apps/web/test-results/design`. Admin: the same, plus its building blocks in `apps/admin/src/components/ui.tsx` and `table-card` for tables; `apps/admin/tests/e2e/visual.spec.ts` checks it the same way. What both share: `@ride/ui/base.css` (page, focus, `card`, `link`), `@ride/webmap/map.css` (map buttons), `@ride/ui/seen` (the reader). App: `src/design` (`Txt`, `themed`, `useTheme`, `Glass`) and `src/ui` (cards, buttons, notes, fields). A test refuses colours written into a screen, touch targets below 64 dp and characters used as icons.
 
 **Assumptions:** the three "onboarding scenes" go on the sign-in, code and safety screens, since the app has no onboarding slides. "Convoy" is only a drawing; there is no such feature. The app has no separate place page, so "place detail" is the sheet on the map plus the reviews screen; the packs hold no photos, so it has an icon header.

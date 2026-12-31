@@ -6,6 +6,8 @@ export const STATUS_FA = {
   archived: 'بایگانی‌شده',
 } as const;
 
+export const STATUS_TONE = { draft: 'draft', published: 'good', archived: 'off' } as const;
+
 export const FACTOR_FA: Record<string, string> = {
   distance: 'مسافت',
   elevation: 'صعود',

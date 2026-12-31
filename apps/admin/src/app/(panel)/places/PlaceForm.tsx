@@ -2,7 +2,7 @@
 
 import type { AdminPlace, PlaceCategory } from '@ride/shared';
 import { useActionState } from 'react';
-import { Alert, Button, Field, Input, Select } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input, Select, Textarea } from '@/components/ui';
 import type { FormState } from './actions';
 import { FUEL_FA, PRICE_FA } from './fields';
 
@@ -45,7 +45,10 @@ export function PlaceForm({ place, categories, action, deleteAction, readOnly }:
       {(state.error || delState.error) && <Alert>{state.error ?? delState.error}</Alert>}
       {state.ok && <Alert tone="info">{state.ok}</Alert>}
       {readOnly && <Alert tone="info">نقش شما فقط خواندن است.</Alert>}
-      <form action={formAction} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <form
+        action={formAction}
+        className="card grid grid-cols-1 gap-x-6 gap-y-4 p-6 md:grid-cols-2"
+      >
         <fieldset disabled={readOnly || pending} className="contents">
           <Field label="نام" htmlFor="name" error={err('name')}>
             <Input id="name" name="name" defaultValue={d.name} required />
@@ -113,28 +116,26 @@ export function PlaceForm({ place, categories, action, deleteAction, readOnly }:
               <Input id="address" name="address" defaultValue={d.address} />
             </Field>
           </div>
-          <fieldset className="space-y-2 md:col-span-2">
-            <legend className="text-sm font-medium">
+          <fieldset className="md:col-span-2">
+            <legend className="font-medium">
               سوخت‌های موجود (فقط برای پمپ‌بنزین؛ فقط آنچه خودمان تأیید کرده‌ایم)
             </legend>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-x-6">
               {Object.entries(FUEL_FA).map(([k, v]) => (
-                <label key={k} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="fuelTypes"
-                    value={k}
-                    defaultChecked={d.fuelTypes.includes(k)}
-                  />
+                <Checkbox
+                  key={k}
+                  name="fuelTypes"
+                  value={k}
+                  defaultChecked={d.fuelTypes.includes(k)}
+                >
                   {v}
-                </label>
+                </Checkbox>
               ))}
             </div>
           </fieldset>
-          <label className="flex items-center gap-2 text-sm md:col-span-2">
-            <input type="checkbox" name="verified" defaultChecked={d.verified} />
+          <Checkbox className="md:col-span-2" name="verified" defaultChecked={d.verified}>
             خودمان آنجا بوده‌ایم و اطلاعات درست است (نشان «تأییدشده»)
-          </label>
+          </Checkbox>
           <div className="md:col-span-2">
             <Field
               label="یادداشت تجربه‌ی خودمان (داخلی؛ برای نشان «تأییدشده» لازم است)"
@@ -142,13 +143,7 @@ export function PlaceForm({ place, categories, action, deleteAction, readOnly }:
               error={err('testedNote')}
               hint="به موتورسوارها نشان داده نمی‌شود"
             >
-              <textarea
-                id="testedNote"
-                name="testedNote"
-                rows={3}
-                defaultValue={d.testedNote}
-                className="w-full rounded-md border border-zinc-300 bg-white p-3 text-sm"
-              />
+              <Textarea id="testedNote" name="testedNote" rows={3} defaultValue={d.testedNote} />
             </Field>
           </div>
           {!readOnly && (

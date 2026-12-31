@@ -2,7 +2,7 @@
 
 import type { MotorcycleModel } from '@ride/shared';
 import { useActionState } from 'react';
-import { Alert, Button, Field, Input, Select } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input, Select } from '@/components/ui';
 import type { FormState } from './actions';
 import { CATEGORY_FA, NUMBER_FIELDS } from './fields';
 
@@ -29,7 +29,10 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
     <div className="space-y-6">
       {(state.error || delState.error) && <Alert>{state.error ?? delState.error}</Alert>}
       {readOnly && <Alert tone="info">نقش شما فقط خواندن است.</Alert>}
-      <form action={formAction} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <form
+        action={formAction}
+        className="card grid grid-cols-1 gap-x-6 gap-y-4 p-6 md:grid-cols-2"
+      >
         <fieldset disabled={readOnly || pending} className="contents">
           <Field label="سازنده" htmlFor="make" error={err('make')}>
             <Input id="make" name="make" dir="ltr" defaultValue={d(val('make'))} required />
@@ -88,14 +91,13 @@ export function ModelForm({ model, action, deleteAction, readOnly }: Props) {
               />
             </Field>
           ))}
-          <label className="flex items-center gap-2 text-sm md:col-span-2">
-            <input
-              type="checkbox"
-              name="massIncludesFuel"
-              defaultChecked={(val('massIncludesFuel') as boolean | undefined) ?? true}
-            />
+          <Checkbox
+            className="md:col-span-2"
+            name="massIncludesFuel"
+            defaultChecked={(val('massIncludesFuel') as boolean | undefined) ?? true}
+          >
             وزن اعلام‌شده با سوخت است (وزن آماده‌ی حرکت)
-          </label>
+          </Checkbox>
           <Field
             label="منبع مشخصات (لینک برگه‌ی مشخصات سازنده)"
             htmlFor="specSource"

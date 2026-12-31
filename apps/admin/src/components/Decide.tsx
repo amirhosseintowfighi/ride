@@ -35,7 +35,7 @@ export function Decide({
               name="reason"
               aria-label={`${word} ${no.label}: ${about}`}
               placeholder={`${word} ${no.label}`}
-              className="w-48 flex-1"
+              className="w-48! flex-1"
             />
             <Button
               type="submit"

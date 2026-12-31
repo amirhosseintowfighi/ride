@@ -2,7 +2,7 @@
 
 import { AD_SLOTS_FA, jalaliDayNumeric, type AdminAd, type AdSlot } from '@ride/shared';
 import { useActionState } from 'react';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input } from '@/components/ui';
 import { deleteAdAction, saveAdAction, slotAction, type AdFormState } from './actions';
 
 /** From and to, as Jalali days. */
@@ -62,23 +62,22 @@ export function AdForm({ ad }: { ad?: AdminAd }) {
         {field('body', 'توضیح (اختیاری)')}
         {field('url', 'پیوند')}
         <PeriodFields prefix={id} state={state} saved={ad} />
-        <fieldset className="space-y-2 md:col-span-2">
-          <legend className="text-sm font-medium">کجا نشان داده شود</legend>
-          <div className="flex flex-wrap gap-4">
+        <fieldset className="md:col-span-2">
+          <legend className="font-medium">کجا نشان داده شود</legend>
+          <div className="flex flex-wrap gap-x-6">
             {Object.entries(AD_SLOTS_FA).map(([slot, fa]) => (
-              <label key={slot} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="slots"
-                  value={slot}
-                  defaultChecked={slots.includes(slot as AdSlot)}
-                />
+              <Checkbox
+                key={slot}
+                name="slots"
+                value={slot}
+                defaultChecked={slots.includes(slot as AdSlot)}
+              >
                 {fa}
-              </label>
+              </Checkbox>
             ))}
           </div>
           {state.fieldErrors?.slots && (
-            <p className="text-xs text-red-700">{state.fieldErrors.slots}</p>
+            <p className="text-caption text-danger">{state.fieldErrors.slots}</p>
           )}
         </fieldset>
       </fieldset>

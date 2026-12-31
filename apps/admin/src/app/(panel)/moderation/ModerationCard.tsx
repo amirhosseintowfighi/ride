@@ -4,7 +4,7 @@ import type { AdminPlacePhoto } from '@ride/shared';
 import { formatJalaliDate } from '@ride/shared';
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { Alert, Button, Input } from '@/components/ui';
+import { Alert, Button, Input, Warn } from '@/components/ui';
 import { moderatePhotoAction } from '../places/actions';
 
 type Item = AdminPlacePhoto & { placeId: string; placeName: string };
@@ -12,24 +12,21 @@ type Item = AdminPlacePhoto & { placeId: string; placeName: string };
 export function ModerationCard({ item, canModerate }: { item: Item; canModerate: boolean }) {
   const [state, action, pending] = useActionState(moderatePhotoAction.bind(null, item.id), {});
   return (
-    <li
-      className="space-y-2 rounded-md border border-zinc-200 bg-white p-3"
-      data-testid="queue-item"
-    >
+    <li className="card space-y-3 p-4" data-testid="queue-item">
       {/* plain img: staff-only proxy route, no image optimiser */}
       <img
         src={`/photos/${item.id}/${item.mediumUrl ? 'medium' : 'original'}`}
         alt={item.caption ?? `عکس ${item.placeName}`}
-        className="h-48 w-full rounded object-cover"
+        className="h-48 w-full rounded-control object-cover"
       />
-      <p className="text-sm">
-        <Link href={`/places/${item.placeId}`} className="text-orange-800 hover:underline">
+      <p>
+        <Link href={`/places/${item.placeId}`} className="link">
           {item.placeName}
         </Link>
-        <span className="text-zinc-500"> · {formatJalaliDate(new Date(item.createdAt))}</span>
+        <span className="text-muted"> · {formatJalaliDate(new Date(item.createdAt))}</span>
       </p>
-      {item.caption && <p className="text-sm text-zinc-600">{item.caption}</p>}
-      {item.rejectReason && <p className="text-sm text-red-700">دلیل رد: {item.rejectReason}</p>}
+      {item.caption && <p className="text-muted">{item.caption}</p>}
+      {item.rejectReason && <Warn>دلیل رد: {item.rejectReason}</Warn>}
       {state.error && <Alert>{state.error}</Alert>}
       {canModerate && (
         <form action={action} className="flex flex-wrap items-center gap-2">
@@ -40,7 +37,7 @@ export function ModerationCard({ item, canModerate }: { item: Item; canModerate:
             name="reason"
             aria-label={`دلیل رد عکس ${item.placeName}`}
             placeholder="دلیل رد"
-            className="w-48 flex-1"
+            className="w-48! flex-1"
           />
           <Button
             type="submit"

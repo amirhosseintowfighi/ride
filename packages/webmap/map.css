@@ -1,0 +1,32 @@
+/* MapLibre brings its own white buttons and font */
+.maplibregl-map {
+  font: var(--text-caption) / var(--text-caption--line-height) var(--font-sans) !important;
+}
+.maplibregl-ctrl-group {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-map-border);
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
+}
+.maplibregl-ctrl-group button {
+  width: 48px !important;
+  height: 48px !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-color: var(--ui-line) !important;
+}
+@media not (prefers-color-scheme: light) {
+  .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+}
+.maplibregl-ctrl-attrib {
+  background: var(--ui-map-solid) !important;
+  color: var(--ui-ink);
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit !important;
+}
+.maplibregl-cooperative-gesture-screen {
+  font-size: 1rem !important;
+}

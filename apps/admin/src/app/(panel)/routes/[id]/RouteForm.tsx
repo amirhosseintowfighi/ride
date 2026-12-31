@@ -2,7 +2,7 @@
 
 import { ROUTE_TAGS_FA, SEASONS_FA, toPersianDigits, type AdminRoute } from '@ride/shared';
 import { useActionState } from 'react';
-import { Alert, Button, Field, Input, Select } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input, Section, Select, Textarea } from '@/components/ui';
 import { updateRouteAction } from '../actions';
 
 const LEVELS = Array.from({ length: 19 }, (_, i) => 1 + i / 2);
@@ -12,46 +12,33 @@ export function RouteForm({ route, readOnly }: { route: AdminRoute; readOnly: bo
   // the last submitted values, else the saved route (React resets the form after an action)
   const v = (state.values ?? route) as AdminRoute;
   const boxes = (name: 'tags' | 'seasons', labels: Record<string, string>) => (
-    <div className="flex flex-wrap gap-4">
+    <div className="flex flex-wrap gap-x-6">
       {Object.entries(labels).map(([k, fa]) => (
-        <label key={k} className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name={name}
-            value={k}
-            defaultChecked={(v[name] as string[]).includes(k)}
-          />
+        <Checkbox key={k} name={name} value={k} defaultChecked={(v[name] as string[]).includes(k)}>
           {fa}
-        </label>
+        </Checkbox>
       ))}
     </div>
   );
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-bold">مشخصات</h2>
+    <Section title="مشخصات">
       {state.error && <Alert>{state.error}</Alert>}
       {state.ok && <Alert tone="info">{state.ok}</Alert>}
       {readOnly && <Alert tone="info">نقش شما فقط خواندن است.</Alert>}
-      <form action={action}>
+      <form action={action} className="card p-6">
         <fieldset disabled={readOnly || pending} className="space-y-4">
           <Field label="عنوان" htmlFor="title">
             <Input id="title" name="title" defaultValue={v.title} required />
           </Field>
           <Field label="توضیح مسیر" htmlFor="summary">
-            <textarea
-              id="summary"
-              name="summary"
-              rows={3}
-              defaultValue={v.summary ?? ''}
-              className="w-full rounded-md border border-zinc-300 bg-white p-3 text-sm"
-            />
+            <Textarea id="summary" name="summary" rows={3} defaultValue={v.summary ?? ''} />
           </Field>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">ویژگی‌ها</legend>
+          <fieldset>
+            <legend className="font-medium">ویژگی‌ها</legend>
             {boxes('tags', ROUTE_TAGS_FA)}
           </fieldset>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">فصل‌های مناسب</legend>
+          <fieldset>
+            <legend className="font-medium">فصل‌های مناسب</legend>
             {boxes('seasons', SEASONS_FA)}
           </fieldset>
           <Field
@@ -75,6 +62,6 @@ export function RouteForm({ route, readOnly }: { route: AdminRoute; readOnly: bo
           {!readOnly && <Button type="submit">ذخیره‌ی تغییرات</Button>}
         </fieldset>
       </form>
-    </section>
+    </Section>
   );
 }

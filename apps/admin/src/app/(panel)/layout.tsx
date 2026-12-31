@@ -1,68 +1,70 @@
 import type { Me } from '@ride/shared';
 import { t, toPersianDigits } from '@ride/shared';
-import Link from 'next/link';
+import { Contour, Icon } from '@ride/ui/web';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { Menu, type MenuLink } from '@/components/Menu';
 import { ROLE_FA } from '@/lib/roles';
 import { apiForRender, canReviewBusiness, isStaff, isSuperadmin } from '@/lib/session';
 import { logoutAction } from './actions';
 
 const LINKS = [
-  ['/', 'وضعیت سرویس'],
-  ['/analytics', 'آمار'],
-  ['/catalog', 'کاتالوگ موتورسیکلت'],
-  ['/places', 'مکان‌ها'],
-  ['/routes', 'مسیرها'],
-  ['/ads', 'تبلیغ‌ها'],
-  ['/moderation', 'بررسی عکس‌ها'],
-  ['/moderation/reviews', 'بررسی نظرها'],
-  ['/moderation/hazards', 'خطرها'],
-  ['/moderation/replies', 'پاسخ صاحب مکان‌ها'],
-] as const;
+  ['/', 'وضعیت سرویس', 'done'],
+  ['/analytics', 'آمار', 'chart'],
+  ['/catalog', 'کاتالوگ موتورسیکلت', 'motorcycle'],
+  ['/places', 'مکان‌ها', 'pin'],
+  ['/routes', 'مسیرها', 'route'],
+  ['/ads', 'تبلیغ‌ها', 'sound'],
+  ['/moderation', 'بررسی عکس‌ها', 'camera'],
+  ['/moderation/reviews', 'بررسی نظرها', 'star'],
+  ['/moderation/hazards', 'خطرها', 'warning'],
+  ['/moderation/replies', 'پاسخ صاحب مکان‌ها', 'edit'],
+] as const satisfies readonly MenuLink[];
 const BUSINESS_LINKS = [
-  ['/businesses', 'کسب‌وکارها'],
-  ['/claims', 'درخواست‌های مکان'],
-  ['/campaigns', 'کمپین‌ها'],
-  ['/sponsorship', 'بسته‌ها و سقف‌ها'],
-] as const;
+  ['/businesses', 'کسب‌وکارها', 'store'],
+  ['/claims', 'درخواست‌های مکان', 'flag'],
+  ['/campaigns', 'کمپین‌ها', 'calendar'],
+  ['/sponsorship', 'بسته‌ها و سقف‌ها', 'shield'],
+] as const satisfies readonly MenuLink[];
 const SUPERADMIN_LINKS = [
-  ['/users', 'کاربران'],
-  ['/audit', 'سابقه‌ی کارها'],
-] as const;
+  ['/users', 'کاربران', 'user'],
+  ['/audit', 'سابقه‌ی کارها', 'clock'],
+] as const satisfies readonly MenuLink[];
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const me = await apiForRender<Me>('/me', '/');
   if (!isStaff(me)) redirect('/login');
 
   return (
-    // the panel is light until D5, and so are its maps
-    <div className="min-h-screen" data-theme="light">
-      <header className="border-b border-zinc-200 bg-white">
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3">
-          <span className="font-bold">{t('app.name')}</span>
-          {[
-            ...LINKS,
-            ...(canReviewBusiness(me) ? BUSINESS_LINKS : []),
-            ...(isSuperadmin(me) ? SUPERADMIN_LINKS : []),
-          ].map(([href, label]) => (
-            <Link key={href} href={href} className="text-sm hover:underline">
-              {label}
-            </Link>
-          ))}
-          <span className="ms-auto text-sm text-zinc-500" data-testid="whoami">
+    <div className="lg:grid lg:grid-cols-[17rem_1fr]">
+      <header className="z-20 lg:sticky lg:top-0 lg:isolate lg:h-screen lg:p-3">
+        <Contour className="absolute inset-0 -z-10 size-full max-lg:hidden" opacity={0.06} />
+        <Menu
+          name={t('app.name')}
+          groups={[
+            LINKS,
+            ...(canReviewBusiness(me) ? [BUSINESS_LINKS] : []),
+            ...(isSuperadmin(me) ? [SUPERADMIN_LINKS] : []),
+          ]}
+        >
+          <span data-testid="whoami">
             {me.displayName ?? (
               <span dir="ltr">{toPersianDigits(`0${me.phoneE164.slice(3)}`)}</span>
             )}{' '}
             · {ROLE_FA[me.role]}
           </span>
           <form action={logoutAction}>
-            <button type="submit" className="text-sm text-zinc-600 underline">
+            <button
+              type="submit"
+              className="flex min-h-12 items-center gap-2 font-medium lg:min-h-10"
+            >
+              <Icon name="logout" size={20} />
               خروج
             </button>
           </form>
-        </nav>
+        </Menu>
       </header>
-      <div className="mx-auto max-w-5xl p-6">{children}</div>
+      <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 lg:p-8">{children}</div>
     </div>
   );
 }

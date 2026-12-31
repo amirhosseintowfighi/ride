@@ -1,9 +1,33 @@
 @import 'tailwindcss';
-/* only the gallery uses it until D5 */
 @import '@ride/ui/theme.css';
+@import '@ride/ui/base.css';
+@import '@ride/webmap/map.css';
 
+/* docs/design/DESIGN.md decides; every colour and size comes from packages/ui */
 @theme {
   --font-sans: var(--font-vazirmatn), system-ui, sans-serif;
 }
 
-/* RTL by default (html dir="rtl"). Prefer logical utilities: ps-/pe-/ms-/me-/start-/end-. */
+/* a table that is wider than the window scrolls in its own card; otherwise its head stays in view */
+@utility table-card {
+  @apply card max-xl:overflow-x-auto;
+  table {
+    @apply w-full tabular-nums;
+  }
+  thead th {
+    @apply sticky top-0 bg-surface text-start text-caption whitespace-nowrap text-muted;
+  }
+  thead th:first-child {
+    border-start-start-radius: var(--radius-card);
+  }
+  thead th:last-child {
+    border-start-end-radius: var(--radius-card);
+  }
+  th,
+  td {
+    @apply h-12 px-4 py-2;
+  }
+  tbody tr {
+    @apply border-t border-line;
+  }
+}

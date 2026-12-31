@@ -17,12 +17,10 @@ function CategoryRow({ c, canWrite }: { c: Row; canWrite: boolean }) {
   const [state, save, saving] = useActionState(updateCategoryAction.bind(null, c.key), {});
   const [delState, del, deleting] = useActionState(deleteCategoryAction.bind(null, c.key), {});
   return (
-    <tr className="border-b border-zinc-100 align-top" data-testid={`category-${c.key}`}>
-      <td className="p-2" dir="ltr">
-        {c.key}
-      </td>
-      <td className="p-2">
-        <form action={save} className="flex gap-2">
+    <tr data-testid={`category-${c.key}`}>
+      <td dir="ltr">{c.key}</td>
+      <td>
+        <form action={save} className="flex min-w-96 gap-2">
           <Input
             name="nameFa"
             aria-label={`نام دسته‌ی ${c.key}`}
@@ -34,7 +32,7 @@ function CategoryRow({ c, canWrite }: { c: Row; canWrite: boolean }) {
             aria-label={`ترتیب دسته‌ی ${c.key}`}
             defaultValue={c.order}
             dir="ltr"
-            className="w-20"
+            className="w-20!"
             disabled={!canWrite}
           />
           {canWrite && (
@@ -45,13 +43,13 @@ function CategoryRow({ c, canWrite }: { c: Row; canWrite: boolean }) {
         </form>
         {(state.error || delState.error) && <Alert>{state.error ?? delState.error}</Alert>}
       </td>
-      <td className="p-2">{toPersianDigits(String(c.placeCount))}</td>
-      <td className="p-2">
+      <td>{toPersianDigits(String(c.placeCount))}</td>
+      <td>
         {canWrite && (
           <form action={del}>
-            <button type="submit" disabled={deleting} className="text-sm text-red-700 underline">
+            <Button type="submit" variant="quietDanger" disabled={deleting}>
               حذف
-            </button>
+            </Button>
           </form>
         )}
       </td>
@@ -63,23 +61,28 @@ export function CategoryRows({ rows, canWrite }: { rows: Row[]; canWrite: boolea
   const [state, create, creating] = useActionState<FormState, FormData>(createCategoryAction, {});
   return (
     <div className="space-y-6">
-      <table className="w-full bg-white text-sm">
-        <thead className="text-zinc-500">
-          <tr className="border-b">
-            <th className="p-2 text-start">کلید</th>
-            <th className="p-2 text-start">نام و ترتیب</th>
-            <th className="p-2 text-start">تعداد مکان</th>
-            <th className="p-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((c) => (
-            <CategoryRow key={c.key} c={c} canWrite={canWrite} />
-          ))}
-        </tbody>
-      </table>
+      <div className="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>کلید</th>
+              <th>نام و ترتیب</th>
+              <th>تعداد مکان</th>
+              <th aria-label="حذف" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => (
+              <CategoryRow key={c.key} c={c} canWrite={canWrite} />
+            ))}
+          </tbody>
+        </table>
+      </div>
       {canWrite && (
-        <form action={create} className="grid grid-cols-1 gap-3 md:grid-cols-5 md:items-end">
+        <form
+          action={create}
+          className="card grid grid-cols-1 gap-4 p-4 md:grid-cols-5 md:items-end"
+        >
           <Field label="کلید (انگلیسی)" htmlFor="key" error={state.fieldErrors?.key}>
             <Input id="key" name="key" dir="ltr" placeholder="viewpoint" required />
           </Field>

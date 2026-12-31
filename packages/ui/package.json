@@ -8,6 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./web": "./src/web.tsx",
+    "./seen": "./src/seen.ts",
+    "./base.css": "./base.css",
     "./theme.css": "./theme.css"
   },
   "scripts": {

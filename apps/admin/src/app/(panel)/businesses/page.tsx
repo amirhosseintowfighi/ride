@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { Decide } from '@/components/Decide';
 import { Queue, queueParams, type QueueParams } from '@/components/Queue';
+import { Note } from '@/components/ui';
 import { apiForRender, canReviewBusiness } from '@/lib/session';
 import { businessStatusAction } from '../businessActions';
 
@@ -16,7 +17,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: Q
   const { state, n } = await queueParams(searchParams, BUSINESS_STATUS_FA);
   const here = `/businesses?state=${state}&page=${n}`;
   if (!canReviewBusiness(await apiForRender<Me>('/me', here)))
-    return <p>فقط ویراستارها کسب‌وکارها را می‌بینند.</p>;
+    return <Note>فقط ویراستارها کسب‌وکارها را می‌بینند.</Note>;
   const page = await apiForRender<{ items: AdminBusiness[]; total: number; pageSize: number }>(
     `/admin/businesses?status=${state}&page=${n}`,
     here,
@@ -29,30 +30,19 @@ export default async function BusinessesPage({ searchParams }: { searchParams: Q
       {...{ state, n, page }}
     >
       {page.items.map((b) => (
-        <li
-          key={`${b.id}-${b.status}`}
-          data-testid="business"
-          className="space-y-2 rounded-md border border-zinc-200 bg-white p-3 text-sm"
-        >
+        <li key={`${b.id}-${b.status}`} data-testid="business" className="card space-y-3 p-4">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-semibold">{b.name}</span>
+            <span className="font-bold">{b.name}</span>
             <bdi dir="ltr">{toPersianDigits(b.contactPhone)}</bdi>
-            <span className="text-zinc-500">از {formatJalaliDate(new Date(b.createdAt))}</span>
-            <Link
-              href={`/audit?entityId=${b.id}`}
-              className="ms-auto text-orange-800 hover:underline"
-            >
+            <span className="text-muted">از {formatJalaliDate(new Date(b.createdAt))}</span>
+            <Link href={`/audit?entityId=${b.id}`} className="link ms-auto">
               سابقه
             </Link>
           </p>
-          <p className="text-zinc-500">
+          <p className="text-muted">
             {formatNumberFa(b.openClaims)} درخواست باز
             {b.places.map((p) => (
-              <Link
-                key={p.id}
-                href={`/places/${p.id}`}
-                className="ms-3 text-orange-800 hover:underline"
-              >
+              <Link key={p.id} href={`/places/${p.id}`} className="link ms-3">
                 {p.name}
               </Link>
             ))}

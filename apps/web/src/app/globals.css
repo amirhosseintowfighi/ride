@@ -1,54 +1,13 @@
 @import 'tailwindcss';
 @import '@ride/ui/theme.css';
+@import '@ride/ui/base.css';
+@import '@ride/webmap/map.css';
 
 /* docs/design/DESIGN.md decides; every colour and size comes from packages/ui */
 @theme {
   --font-sans: var(--font-vazirmatn), system-ui, sans-serif;
 }
 
-@layer base {
-  html {
-    color-scheme: light dark;
-  }
-  body {
-    @apply bg-bg font-sans text-body text-ink antialiased;
-  }
-  :focus-visible {
-    outline: 3px solid var(--ui-accent-text);
-    outline-offset: 2px;
-  }
-  h1,
-  h2 {
-    text-wrap: balance;
-  }
-  /* the arrow of the browser sticks to the edge */
-  select {
-    appearance: none;
-    background-image:
-      linear-gradient(45deg, transparent 50%, var(--ui-muted) 50%),
-      linear-gradient(-45deg, transparent 50%, var(--ui-muted) 50%);
-    background-position:
-      left 1rem center,
-      left 1.375rem center;
-    background-size: 0.375rem 0.375rem;
-    background-repeat: no-repeat;
-  }
-  button:not(:disabled),
-  summary {
-    cursor: pointer;
-  }
-}
-
-@utility card {
-  border-radius: var(--radius-card);
-  background-color: var(--ui-surface);
-  box-shadow: var(--ui-elevation);
-}
-@utility link {
-  color: var(--ui-accent-text);
-  text-decoration-line: underline;
-  text-underline-offset: 4px;
-}
 /* the lines of a map behind forms and titles; decoration, no real place */
 @utility contour {
   background-color: var(--ui-ink);
@@ -71,37 +30,4 @@
   html {
     scroll-padding-bottom: 6rem;
   }
-}
-
-/* MapLibre brings its own white buttons and font */
-.maplibregl-map {
-  font: var(--text-caption) / var(--text-caption--line-height) var(--font-sans) !important;
-}
-.maplibregl-ctrl-group {
-  background: var(--ui-surface) !important;
-  border: 1px solid var(--ui-map-border);
-  border-radius: var(--radius-control) !important;
-  box-shadow: none !important;
-}
-.maplibregl-ctrl-group button {
-  width: 48px !important;
-  height: 48px !important;
-}
-.maplibregl-ctrl-group button + button {
-  border-color: var(--ui-line) !important;
-}
-@media not (prefers-color-scheme: light) {
-  .maplibregl-ctrl-icon {
-    filter: invert(1);
-  }
-}
-.maplibregl-ctrl-attrib {
-  background: var(--ui-map-solid) !important;
-  color: var(--ui-ink);
-}
-.maplibregl-ctrl-attrib a {
-  color: inherit !important;
-}
-.maplibregl-cooperative-gesture-screen {
-  font-size: 1rem !important;
 }

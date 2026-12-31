@@ -10,7 +10,7 @@ export function StatusButtons({ id, status }: { id: string; status: RouteStatus 
   return (
     <form action={action} className="space-y-2">
       {state.error && <Alert>{state.error}</Alert>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {status !== 'published' && (
           <Button type="submit" name="status" value="published" disabled={pending}>
             انتشار

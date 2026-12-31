@@ -37,7 +37,7 @@ export default defineConfig({
       port: ADMIN_PORT,
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { API_URL, NEXT_TELEMETRY_DISABLED: '1' },
+      env: { API_URL, NEXT_PUBLIC_API_URL: API_URL, NEXT_TELEMETRY_DISABLED: '1' },
     },
   ],
 });

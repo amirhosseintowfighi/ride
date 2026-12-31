@@ -1,7 +1,8 @@
 import type { AdminUser, Me } from '@ride/shared';
 import { formatNumberFa, USER_STATUS_FA } from '@ride/shared';
+import { Icon } from '@ride/ui/web';
 import { Pager } from '@/components/Pager';
-import { Button, Field, Input, Select } from '@/components/ui';
+import { Button, Empty, Field, Input, Note, PageHead, Select } from '@/components/ui';
 import { ROLE_FA } from '@/lib/roles';
 import { apiForRender, isSuperadmin } from '@/lib/session';
 import { UserRow } from './UserRow';
@@ -18,20 +19,19 @@ export default async function UsersPage({
   const base = `/users?${q}`;
   const here = `${base}&page=${n}`;
   if (!isSuperadmin(await apiForRender<Me>('/me', here)))
-    return <p>فقط مدیر کل حساب‌ها را می‌بیند.</p>;
+    return <Note>فقط مدیر کل حساب‌ها را می‌بیند.</Note>;
   const list = await apiForRender<{ items: AdminUser[]; total: number; pageSize: number }>(
     `/admin/users?${q}&page=${n}`,
     here,
   );
   return (
-    <main>
-      <h1 className="mb-1 text-2xl font-bold">کاربران</h1>
-      <p className="mb-4 text-sm text-zinc-500">
-        تعلیق و مسدود کردن همان لحظه کاربر را بیرون می‌برد. با مسدود کردن، خطرهایی که گزارش کرده هم
-        از نقشه برداشته می‌شود.
-      </p>
-      <form className="mb-6 flex flex-wrap items-end gap-3">
-        <div className="w-64">
+    <main className="space-y-6">
+      <PageHead
+        title="کاربران"
+        note="تعلیق و مسدود کردن همان لحظه کاربر را بیرون می‌برد. با مسدود کردن، خطرهایی که گزارش کرده هم از نقشه برداشته می‌شود."
+      />
+      <form className="flex flex-wrap items-end gap-3">
+        <div className="w-64 max-w-full">
           <Field label="شماره یا نام" htmlFor="q">
             <Input id="q" name="q" defaultValue={sp.q} />
           </Field>
@@ -49,12 +49,13 @@ export default async function UsersPage({
           </Field>
         </div>
         <Button type="submit" variant="secondary">
+          <Icon name="search" size={20} />
           جست‌وجو
         </Button>
-        <span className="ms-auto text-sm text-zinc-500">{formatNumberFa(list.total)} کاربر</span>
+        <span className="ms-auto text-muted">{formatNumberFa(list.total)} کاربر</span>
       </form>
       {list.items.length === 0 ? (
-        <p className="text-zinc-500">کسی پیدا نشد.</p>
+        <Empty>کسی پیدا نشد.</Empty>
       ) : (
         <ul className="space-y-3">
           {list.items.map((u) => (

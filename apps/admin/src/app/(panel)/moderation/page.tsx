@@ -1,6 +1,6 @@
 import type { AdminPlacePhoto, Me } from '@ride/shared';
 import { toPersianDigits } from '@ride/shared';
-import Link from 'next/link';
+import { Empty, Note, PageHead, Tabs } from '@/components/ui';
 import { apiForRender, canModerate } from '@/lib/session';
 import { MODERATION_FA } from '../places/fields';
 import { ModerationCard } from './ModerationCard';
@@ -21,30 +21,25 @@ export default async function ModerationPage({
     apiForRender<{ items: Item[]; total: number }>(`/admin/photos?moderation=${state}`, here),
   ]);
   return (
-    <main>
-      <h1 className="mb-4 text-2xl font-bold">بررسی عکس‌ها</h1>
-      <nav className="mb-6 flex gap-4 text-sm" aria-label="وضعیت">
-        {STATES.map((s) => (
-          <Link
-            key={s}
-            href={`/moderation?state=${s}`}
-            aria-current={s === state ? 'page' : undefined}
-            className={s === state ? 'font-bold' : 'text-orange-800 hover:underline'}
-          >
-            {MODERATION_FA[s]}
-          </Link>
-        ))}
-        <span className="ms-auto text-zinc-500">{toPersianDigits(String(page.total))} عکس</span>
-      </nav>
+    <main className="space-y-6">
+      <PageHead title="بررسی عکس‌ها" />
+      <Tabs
+        label="وضعیت"
+        items={STATES.map((s) => ({
+          href: `/moderation?state=${s}`,
+          label: MODERATION_FA[s],
+          on: s === state,
+        }))}
+      >
+        {toPersianDigits(String(page.total))} عکس
+      </Tabs>
       {!canModerate(me) && state === 'pending' && (
-        <p className="mb-4 text-sm text-zinc-500">
-          فقط ناظرها می‌توانند عکس‌ها را تأیید یا رد کنند.
-        </p>
+        <Note>فقط ناظرها می‌توانند عکس‌ها را تأیید یا رد کنند.</Note>
       )}
       {page.items.length === 0 ? (
-        <p className="text-zinc-500">صف خالی است.</p>
+        <Empty>صف خالی است.</Empty>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {page.items.map((i) => (
             <ModerationCard
               key={i.id}
