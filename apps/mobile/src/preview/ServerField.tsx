@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getAppDeps } from '../AppContext';
 import { reconcileSession, useSession } from '../session/session';
-import { BigButton, Card, ErrorText, Field, Note } from '../ui';
+import { BigButton, Card, ErrorText, Field, Note, Txt } from '../ui';
 import { PreviewMark } from './PreviewMark';
 import { checkServer, isPreview, parseServer } from './server';
 
@@ -59,6 +59,10 @@ function Editor({ live }: { live: boolean }) {
             ? 'سروری جواب نداد. گوشی و کامپیوتر روی یک وای‌فای باشند و فایروال راه بدهد.'
             : null}
       </ErrorText>
+      {live && (
+        // made by `pnpm preview:serve` (apps/api/src/preview/seed.ts)
+        <Txt tone="muted">حساب نمایشی: شماره‌ی ۰۹۰۰۰۰۰۰۰۰۰. هر شماره‌ی دیگری هم می‌شود.</Txt>
+      )}
       <BigButton
         variant="secondary"
         label={state === 'busy' ? 'در حال امتحان…' : 'ذخیره و امتحان اتصال'}
