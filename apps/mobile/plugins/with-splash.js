@@ -31,11 +31,15 @@ const SPLASH = `<layer-list xmlns:android="http://schemas.android.com/apk/res/an
   </item>
 </layer-list>
 `;
-/** Android 12 and later draw the launcher icon themselves; only the ground is ours. */
+/** Android 12 and later show only a circle of two thirds of the picture; without one, the launcher icon cut square. */
+const LOGO_V31 = `<inset xmlns:android="http://schemas.android.com/apk/res/android"
+  android:drawable="@drawable/splashscreen_logo" android:inset="20%"/>
+`;
 const V31 = `<resources>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/splash</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
   </style>
 </resources>
 `;
@@ -77,6 +81,8 @@ module.exports = (config) => {
         join(res, 'drawable-xxxhdpi/splashscreen_logo.png'),
       );
       writeFileSync(join(res, 'drawable/splash.xml'), SPLASH);
+      mkdirSync(join(res, 'drawable-v31'), { recursive: true });
+      writeFileSync(join(res, 'drawable-v31/splash_logo.xml'), LOGO_V31);
       writeFileSync(join(res, 'values-v31/styles.xml'), V31);
       return c;
     },

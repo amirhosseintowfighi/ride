@@ -179,7 +179,7 @@ Every `testID`, label and order of actions stays. **S** = solid, **G** = glass.
 - **Recording shows the distance large, not the speed.** The recording screen has never shown the speed of the moment. That would be new content.
 - **Chips are 44 dp high to the eye, 64 dp to the finger.** They lie over the map all the time.
 - **Riding sizes come by themselves:** in the `ride` theme `body`, `h2`, `h1` and `display` become the riding styles, so a screen part can be used in both. The largest number of the crash countdown is twice `ride-huge`.
-- **One splash for both themes:** the mark on the dark ground. Android 12 and later show the launcher icon there. Until the first screen is drawn, the ground is that of the theme.
+- **One splash for both themes:** the mark on the dark ground. Android 12 and later show a picture only inside a circle, so it is drawn smaller there. Until the first screen is drawn, the ground is that of the theme.
 
 ### Public web (D4)
 

@@ -24,8 +24,8 @@ const RINGS = [9, 18, 27, 37, 48, 60, 73, 87];
 /** comes from beyond the edge, turns twice, and ends at the summit */
 const ROAD = 'M22 112C22 92 40 86 57 83C74 80 82 74 76 66C70 58 48 68 42 60C38 54 46 50 51 48';
 
-const doc = (inside: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" fill="none" stroke-linecap="round" stroke-linejoin="round">${inside}</svg>`;
+const doc = (inside: string, frame = `0 0 ${SIZE} ${SIZE}`) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${frame}" fill="none" stroke-linecap="round" stroke-linejoin="round">${inside}</svg>`;
 const paper = `<rect width="${SIZE}" height="${SIZE}" fill="${bg}"/>`;
 const hill = (rings = RINGS) =>
   `<g stroke="${ink}" stroke-width="1.2" stroke-opacity=".26">${rings.map((r) => `<path d="${ring(r)}"/>`).join('')}</g>`;
@@ -43,5 +43,7 @@ export const brand = {
   /** on `bg`: the mountain up to its fifth line, where the road comes in */
   splash: doc(
     `<clipPath id="w"><path d="${ring(RINGS[4]!)}"/></clipPath>${hill(RINGS.slice(0, 5))}<g clip-path="url(#w)">${road(accent, bg)}</g>`,
+    // the fifth line is a little larger than an icon
+    '-8 -5 116 116',
   ),
 } as const;

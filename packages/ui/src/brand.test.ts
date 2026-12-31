@@ -26,3 +26,14 @@ it('the summit is where every launcher shows it', () => {
   const [, x, y] = /<circle cx="(\d+)" cy="(\d+)" r="6"/.exec(brand.foreground)!;
   expect(Math.hypot(Number(x) - 54, Number(y) - 54) + 6).toBeLessThan(33);
 });
+
+it('the splash is not cut off by its own edge: nothing is around it but the ground', async () => {
+  const { data, info } = await sharp(Buffer.from(brand.splash), { density: 400 })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const alpha = (x: number, y: number) => data[(y * w + x) * 4 + 3]!;
+  for (let x = 0; x < w; x++) expect(alpha(x, 0) + alpha(x, h - 1)).toBe(0);
+  for (let y = 0; y < h; y++) expect(alpha(0, y) + alpha(w - 1, y)).toBe(0);
+});
