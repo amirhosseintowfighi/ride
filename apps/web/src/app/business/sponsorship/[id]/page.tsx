@@ -8,7 +8,16 @@ import {
 } from '@ride/shared';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { button, Facts, Note, Page, Section, SponsoredMark, Status } from '@/components/ui';
+import {
+  button,
+  Facts,
+  Note,
+  Page,
+  PreviewMark,
+  Section,
+  SponsoredMark,
+  Status,
+} from '@/components/ui';
 import { CAMPAIGN_TONE } from '../../labels';
 import { DraftButtons, OwnerButtons } from '../forms';
 import { periodFa, toman } from '../labels';
@@ -65,6 +74,7 @@ export default async function CampaignPage({
       : `${lastDay ? `تا ${lastDay}` : 'تا دوازده ماه'} برای یک کمپین دیگر می‌ماند.`;
   return (
     <Page title={c.placeName} motif>
+      <PreviewMark />
       <Status tone={CAMPAIGN_TONE[c.status]} testId="campaign-status">
         {CAMPAIGN_STATUS_FA[c.status]}
       </Status>

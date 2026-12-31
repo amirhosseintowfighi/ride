@@ -1,3 +1,4 @@
+import { PreviewMark } from '../preview/PreviewMark';
 import type { Ad, AdSlot as Slot } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
@@ -75,6 +76,7 @@ function AdCard({ slot, ad }: { slot: Slot; ad: Ad }) {
           {ad.advertiser}
         </Txt>
       </View>
+      {ad.sample && <PreviewMark />}
       <Txt as="h2">{ad.title}</Txt>
       {ad.body && <Txt>{ad.body}</Txt>}
     </Pressable>

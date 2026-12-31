@@ -9,7 +9,15 @@ import { CountedLink, CountOpened } from '@/components/CountPlace';
 import { CountSponsored } from '@/components/CountSponsored';
 import { Photos } from '@/components/Photos';
 import { Reviews } from '@/components/Reviews';
-import { ActionBar, button, JsonLd, Page, ratingLd, SponsoredMark } from '@/components/ui';
+import {
+  ActionBar,
+  button,
+  JsonLd,
+  Page,
+  PreviewMark,
+  ratingLd,
+  SponsoredMark,
+} from '@/components/ui';
 import { getCategories, getPlace } from '@/lib/api';
 import { SITE_URL } from '@/lib/config';
 
@@ -66,6 +74,7 @@ export default async function PlacePage({ params }: Props) {
       {p.sponsored && (
         <>
           <SponsoredMark label={p.sponsored.label} />
+          <PreviewMark />
           <CountSponsored event="click" ids={[p.id]} />
         </>
       )}

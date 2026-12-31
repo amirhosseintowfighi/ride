@@ -1,6 +1,6 @@
 import { CAMPAIGN_STATUS_FA, formatNumberFa } from '@ride/shared';
 import Link from 'next/link';
-import { button, Note, Page, RowLink, SponsoredMark, Status } from '@/components/ui';
+import { button, Note, Page, PreviewMark, RowLink, SponsoredMark, Status } from '@/components/ui';
 import { CAMPAIGN_TONE } from '../labels';
 import { periodFa } from './labels';
 import { mySponsorship } from './load';
@@ -10,6 +10,7 @@ export default async function SponsorshipPage() {
   const closed = payment === 'none' || packages.length === 0;
   return (
     <Page title="نشان سپانسری" motif>
+      <PreviewMark />
       <p>
         مکانت روی نقشه، در جست‌وجو و در صفحه‌ی خودش با این نشان و یک جمله‌ی کوتاه از تو دیده می‌شود:
       </p>

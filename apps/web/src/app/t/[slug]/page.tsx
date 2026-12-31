@@ -11,7 +11,15 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ElevationChart } from '@/components/ElevationChart';
 import LineMap from '@/components/LineMap';
-import { DifficultyFactors, Facts, Note, outOfTen, Page, Section } from '@/components/ui';
+import {
+  DifficultyFactors,
+  Facts,
+  Note,
+  outOfTen,
+  Page,
+  PreviewMark,
+  Section,
+} from '@/components/ui';
 import { getBasemaps, getSharedTrip } from '@/lib/api';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -51,6 +59,7 @@ export default async function SharedTripPage({ params }: Props) {
           {SHOWN.filter((w) => trip.warnings.includes(w)).map((w) => (
             <Note key={w}>{WARNING_FA[w]}</Note>
           ))}
+          {trip.warnings.includes('mock_geometry') && <PreviewMark />}
         </div>
         <LineMap
           line={trip.geometry as [number, number][]}
@@ -72,6 +81,7 @@ export default async function SharedTripPage({ params }: Props) {
                   : []),
               ]}
             />
+            {trip.warnings.includes('mock_elevation') && <PreviewMark />}
             {profile.elevationM && (
               <ElevationChart distM={profile.distM} elevationM={profile.elevationM} />
             )}

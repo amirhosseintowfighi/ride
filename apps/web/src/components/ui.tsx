@@ -1,6 +1,7 @@
 import {
   formatDecimalFa,
   formatNumberFa,
+  t,
   type CuratedRouteSummary,
   type Rating,
 } from '@ride/shared';
@@ -96,6 +97,17 @@ export function SponsoredMark({ label }: { label: string }) {
     </span>
   );
 }
+
+/** Beside everything made up, on the test server for phones only (APP_ENV=preview). */
+export const PreviewMark = () =>
+  process.env.NEXT_PUBLIC_PREVIEW ? (
+    <p
+      className="w-fit rounded-control border border-warning bg-surface px-3 py-1 text-caption text-ink"
+      data-testid="preview-mark"
+    >
+      {t('preview.mark')}
+    </p>
+  ) : null;
 
 const NOTE = {
   warning: 'border-warning text-warning',

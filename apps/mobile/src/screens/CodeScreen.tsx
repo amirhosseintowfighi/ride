@@ -1,12 +1,13 @@
 import { otpCodeSchema, toPersianDigits } from '@ride/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useSession } from '../session/session';
 import { AuthHero } from '../design/AuthHero';
-import { BigButton, ErrorText, Field, Screen, Txt } from '../ui';
+import { isPreview } from '../preview/server';
+import { BigButton, ErrorText, Field, Note, Screen, Txt } from '../ui';
 
 export function CodeScreen({
   phoneE164,
@@ -29,6 +30,12 @@ export function CodeScreen({
     return () => clearTimeout(t);
   }, [wait]);
 
+  const [sample, setSample] = useState<string | null>(null);
+  const showSample = useCallback(() => {
+    if (isPreview()) void api.previewCode(phoneE164).then(setSample, () => {});
+  }, [api, phoneE164]);
+  useEffect(showSample, [showSample]);
+
   const verify = async () => {
     const parsed = otpCodeSchema.safeParse(code);
     if (!parsed.success) return setError('کد ۶ رقمی را وارد کن.');
@@ -50,6 +57,7 @@ export function CodeScreen({
     try {
       const r = await api.requestOtp(phoneE164);
       setWait(r.resendAfterS);
+      showSample();
       setError(null);
     } catch (e) {
       setError(errorFa(e));
@@ -72,6 +80,11 @@ export function CodeScreen({
           testID="code-input"
         />
       </AuthHero>
+      {sample && (
+        <Note kind="info" testID="preview-code">
+          کد نمایشی: {toPersianDigits(sample)}
+        </Note>
+      )}
       <ErrorText>{error}</ErrorText>
       <BigButton
         label={busy ? 'در حال بررسی…' : 'ورود'}

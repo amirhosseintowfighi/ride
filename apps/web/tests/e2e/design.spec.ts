@@ -33,6 +33,8 @@ async function look(page: Page, path: string, { dark = false } = {}) {
     const text = await page.evaluate(readText);
     expect(text.length, where).toBeGreaterThan(5);
     expect(faults(text), where).toEqual({ contrast: [], small: [], charactersAsIcons: [] });
+    // only the test server for phones has it
+    await expect(page.getByTestId('preview-mark'), where).toHaveCount(0);
     const low = await page
       .locator('button:visible,summary:visible,select:visible,textarea:visible,nav a:visible')
       .evaluateAll((all) =>

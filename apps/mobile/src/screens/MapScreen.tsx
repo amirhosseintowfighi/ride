@@ -1,3 +1,4 @@
+import { PreviewMark } from '../preview/PreviewMark';
 import {
   Camera,
   GeoJSONSource,
@@ -471,6 +472,7 @@ function PlaceCard({
   return (
     <MapSheet icon={kindIcon(hit, index?.categories)} title={hit.name} testID="place-card">
       {sponsored && <SponsoredMark label={sponsored} />}
+      {sponsored && <PreviewMark />}
       <Txt tone="muted">
         {kindFa(hit, index?.categories)}
         {place ? (place.verified ? ' · تأییدشده' : ' · تأییدنشده') : ''}

@@ -40,7 +40,7 @@ jobs:
         id: apk
         env:
           GH_TOKEN: ${{ github.token }}
-          NAME: app-debug-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**') }}
+          NAME: app-debug-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/package.json', 'apps/mobile/app.json', 'apps/mobile/app.config.ts', 'apps/mobile/plugins/**', 'apps/mobile/assets/**', 'apps/mobile/modules/**') }}
         run: |
           run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=100" --jq "[.artifacts[]
             | select((.expired | not) and .workflow_run.head_repository_id == $GITHUB_REPOSITORY_ID)][0].workflow_run.id // empty")"

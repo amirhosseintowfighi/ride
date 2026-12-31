@@ -1,3 +1,4 @@
+import { PreviewMark } from '../preview/PreviewMark';
 import { fuelRange, planFuelStops } from '@ride/models';
 import {
   formatJalaliDate,
@@ -54,6 +55,7 @@ export function TripView({
       <Warnings of={plan.warnings.filter((w) => SAFETY.has(w))} />
 
       <RouteMap lines={line} />
+      {plan.warnings.includes('mock_geometry') && <PreviewMark />}
 
       {onPick && plan.alternatives.length > 1 && (
         <View style={s.row}>
@@ -103,6 +105,7 @@ export function TripView({
 
       {elevation && plan.profile.elevationM && (
         <Section title="ارتفاع">
+          {plan.warnings.includes('mock_elevation') && <PreviewMark />}
           <ElevationChart
             distM={plan.profile.distM}
             elevationM={plan.profile.elevationM}
@@ -148,6 +151,7 @@ export function TripView({
 
       {weather && (
         <Section title="هوای مسیر">
+          {plan.warnings.includes('mock_weather') && <PreviewMark />}
           {weather.score && (
             <Txt as="h2" testID="weather-score">
               امتیاز {formatNumberFa(weather.score.score)} از {formatNumberFa(100)}

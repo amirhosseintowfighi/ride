@@ -27,6 +27,7 @@ import {
 import { createSafetyNotice, type SafetyNotice } from './safety/notice';
 import { smsComposer, type SmsComposer } from './safety/sms';
 import { useSession } from './session/session';
+import { createServerSetting, type ServerSetting } from './preview/server';
 import { rideTracker } from '../modules/ride-tracker';
 import { createTripDisk, type TripDisk } from './trips/disk';
 import type { StoreApi } from 'zustand/vanilla';
@@ -70,13 +71,10 @@ export interface AppDeps {
   notice: SafetyNotice;
   shake: ShakeSensor;
   crashSetting: CrashSetting;
+  server: ServerSetting;
   /** where the API and the share pages live */
-  baseUrl: string;
+  readonly baseUrl: string;
 }
-
-// Android emulator reaches the host machine at 10.0.2.2. On a real phone set EXPO_PUBLIC_API_URL
-// to http://<your-LAN-IP>:4000 (and API_HOST=0.0.0.0 on the API). See docs/manual-tests/M1.md.
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:4000';
 
 let deps: AppDeps | null = null;
 
@@ -101,12 +99,16 @@ export function getAppDeps(): AppDeps {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
   });
+  // read at every request: a preview build can change it
+  const server = createServerSetting();
   const rides = createRideDisk();
   const fuelContext = fuelContextFrom(queryClient);
   deps = {
     api: createApi(
       new ApiClient({
-        baseUrl: API_URL,
+        get baseUrl() {
+          return server.url();
+        },
         // refresh token only; the access token stays in memory (ApiClient)
         store: secureTokenStore,
         onSessionExpired: () => useSession.getState().set('signedOut'),
@@ -117,7 +119,12 @@ export function getAppDeps(): AppDeps {
       }),
     ),
     queryClient,
-    packs: createPackStore({ disk: createPackDisk(), baseUrl: API_URL }),
+    packs: createPackStore({
+      disk: createPackDisk(),
+      get baseUrl() {
+        return server.url();
+      },
+    }),
     openIndex: openPackIndex,
     cache: createAccountCache(),
     trips: createTripDisk(),
@@ -136,7 +143,10 @@ export function getAppDeps(): AppDeps {
     notice: createSafetyNotice(),
     shake: shakeSensor,
     crashSetting: createCrashSetting(),
-    baseUrl: API_URL,
+    server,
+    get baseUrl() {
+      return server.url();
+    },
   };
   return deps;
 }
