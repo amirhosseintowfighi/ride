@@ -560,6 +560,14 @@ _Sponsorship (W4)_
 - **Our own contrast check, no axe:** it reads the colours the browser really shows, and over the map it takes the worst case, white and black. It does not see text inside pictures or on the map itself; those are tested in `packages/ui`.
 - What differs from the plan is listed in [DESIGN §4](./design/DESIGN.md).
 
+### D-069: the admin in the new design, and what was measured (D5)
+
+- **The admin follows the browser's theme** and uses the same colours, drawings and glass as the rest. Texts, links, labels and test ids are the old ones; new is only the button «فهرست» on phones. Where the plan left room, [DESIGN](./design/DESIGN.md) §4 says what was chosen.
+- **One reader for contrast and sizes** (`@ride/ui/seen`) for web and admin, so both are held to the same rule. No new dependency.
+- **`@ride/shared` is marked `sideEffects: false`.** Every page of the web loaded the whole validation library, 35 kB of it unused. A module that does something when it is imported must not be added to that package any more.
+- **Speed is measured by hand, not in CI:** `apps/web/scripts/speed.mjs` compares two running builds. Times on a shared CI machine vary too much for a limit. The frame times of the app stay a limit in CI.
+- **`user:role` takes several numbers,** so the test setup needs four starts instead of 27.
+
 ## Before store upload (checklist)
 
 Don't ship any of these by accident:

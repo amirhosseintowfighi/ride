@@ -1,7 +1,9 @@
 import type { AuditEntry, Me } from '@ride/shared';
 import { formatJalaliDate, formatNumberFa, formatTehranTime } from '@ride/shared';
+import { Icon } from '@ride/ui/web';
 import Link from 'next/link';
 import { Pager } from '@/components/Pager';
+import { Empty, Note, PageHead, Tabs } from '@/components/ui';
 import { apiForRender, isSuperadmin } from '@/lib/session';
 
 const AREAS: Record<string, string> = {
@@ -67,77 +69,67 @@ export default async function AuditPage({
   if (sp.area && sp.area in AREAS) q.set('area', sp.area);
   const here = `/audit?${q}&page=${n}`;
   if (!isSuperadmin(await apiForRender<Me>('/me', here)))
-    return <p>فقط مدیر کل سابقه‌ی کارها را می‌بیند.</p>;
+    return <Note>فقط مدیر کل سابقه‌ی کارها را می‌بیند.</Note>;
   const list = await apiForRender<{ items: AuditEntry[]; total: number; pageSize: number }>(
     `/admin/audit?${q}&page=${n}`,
     here,
   );
   const area = q.get('area');
   return (
-    <main>
-      <h1 className="mb-4 text-2xl font-bold">سابقه‌ی کارها</h1>
-      <nav className="mb-6 flex flex-wrap gap-4 text-sm" aria-label="بخش">
-        <Link href="/audit" className={q.size ? 'text-orange-800 hover:underline' : 'font-bold'}>
-          همه
-        </Link>
-        {Object.entries(AREAS).map(([k, fa]) => (
-          <Link
-            key={k}
-            href={`/audit?area=${k}`}
-            className={k === area ? 'font-bold' : 'text-orange-800 hover:underline'}
-          >
-            {fa}
-          </Link>
-        ))}
-        <span className="ms-auto text-zinc-500">{formatNumberFa(list.total)} کار</span>
-      </nav>
+    <main className="space-y-6">
+      <PageHead title="سابقه‌ی کارها" />
+      <Tabs
+        label="بخش"
+        items={[
+          { href: '/audit', label: 'همه', on: !q.size },
+          ...Object.entries(AREAS).map(([k, label]) => ({
+            href: `/audit?area=${k}`,
+            label,
+            on: k === area,
+          })),
+        ]}
+      >
+        {formatNumberFa(list.total)} کار
+      </Tabs>
       {list.items.length === 0 ? (
-        <p className="text-zinc-500">کاری ثبت نشده.</p>
+        <Empty>کاری ثبت نشده.</Empty>
       ) : (
         <ul className="space-y-3">
           {list.items.map((e) => (
-            <li
-              key={e.id}
-              className="rounded-md border border-zinc-200 bg-white p-3 text-sm"
-              data-testid="audit-entry"
-            >
+            <li key={e.id} className="card p-4" data-testid="audit-entry">
               <p className="flex flex-wrap gap-x-4">
-                <span className="font-semibold">{actionFa(e.action)}</span>
-                <span className="text-zinc-500">
+                <span className="font-bold">{actionFa(e.action)}</span>
+                <span className="text-muted">
                   {formatJalaliDate(new Date(e.at))}، {formatTehranTime(new Date(e.at))}
                 </span>
                 {e.actorId ? (
-                  <Link
-                    href={`/audit?actorId=${e.actorId}`}
-                    className="text-orange-800 hover:underline"
-                  >
+                  <Link href={`/audit?actorId=${e.actorId}`} className="link">
                     {e.actorName ?? 'بدون نام'}
                   </Link>
                 ) : (
-                  <span className="text-zinc-500">سیستم یا حساب پاک‌شده</span>
+                  <span className="text-muted">سیستم یا حساب پاک‌شده</span>
                 )}
                 {e.entityId && !q.has('entityId') && (
-                  <Link
-                    href={`/audit?entityId=${encodeURIComponent(e.entityId)}`}
-                    className="text-orange-800 hover:underline"
-                  >
+                  <Link href={`/audit?entityId=${encodeURIComponent(e.entityId)}`} className="link">
                     همه‌ی کارهای این مورد
                   </Link>
                 )}
               </p>
               {changes(e.before, e.after).length === 0 && (
-                <p className="mt-2 text-zinc-500">جزئیاتی ثبت نشده.</p>
+                <p className="mt-2 text-muted">جزئیاتی ثبت نشده.</p>
               )}
               <dl className="mt-2 space-y-1">
                 {changes(e.before, e.after).map(([k, a, b]) => (
                   <div key={k} className="flex gap-2">
-                    <dt className="shrink-0 text-zinc-500" dir="ltr">
+                    <dt className="shrink-0 text-muted" dir="ltr">
                       {k}
                     </dt>
                     <dd className="line-clamp-2 break-all">
                       {e.before ? (
                         <>
-                          <bdi>{a}</bdi> ← <bdi>{b}</bdi>
+                          <bdi>{a}</bdi>{' '}
+                          <Icon name="next" size={16} label="شد" className="inline text-muted" />{' '}
+                          <bdi>{b}</bdi>
                         </>
                       ) : (
                         <bdi>{b}</bdi>

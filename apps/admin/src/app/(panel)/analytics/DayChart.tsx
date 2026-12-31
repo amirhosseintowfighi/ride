@@ -13,44 +13,44 @@ const short = (day: string) => {
   return toPersianDigits(`${j.jm}/${j.jd}`);
 };
 
+const TICK = { fontSize: 13, fill: 'var(--ui-muted)' };
+
 /** One measure per day, one colour. The title above says what it is. */
 export function DayChart({ data, unit }: { data: DayValue[]; unit: string }) {
   if (data.every((d) => d.value === 0))
-    return (
-      <p className="flex h-44 items-center justify-center text-sm text-zinc-500">هنوز عددی نیست.</p>
-    );
+    return <p className="flex h-44 items-center justify-center text-muted">هنوز عددی نیست.</p>;
   return (
     <div dir="ltr" className="h-44">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="#e4e4e7" />
+          <CartesianGrid vertical={false} stroke="var(--ui-line)" />
           <XAxis
             dataKey="day"
             tickFormatter={short}
-            tick={{ fontSize: 12, fill: '#71717a' }}
+            tick={TICK}
             tickLine={false}
-            axisLine={{ stroke: '#d4d4d8' }}
+            axisLine={{ stroke: 'var(--ui-control-line)' }}
             minTickGap={24}
           />
           <YAxis
-            width={44}
+            width={48}
             allowDecimals={false}
             tickFormatter={(v: number) => formatNumberFa(v)}
-            tick={{ fontSize: 12, fill: '#71717a' }}
+            tick={TICK}
             tickLine={false}
             axisLine={false}
           />
           <Tooltip
-            cursor={{ fill: '#f4f4f5' }}
+            cursor={{ fill: 'var(--ui-line)' }}
             content={({ active, payload }) => {
               const d = payload?.[0]?.payload as DayValue | undefined;
               return active && d ? (
                 <div
                   dir="rtl"
-                  className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm"
+                  className="rounded-control border border-control-line bg-surface px-3 py-2"
                 >
-                  <p className="text-zinc-500">{formatJalaliDate(date(d.day))}</p>
-                  <p className="font-semibold">
+                  <p className="text-caption text-muted">{formatJalaliDate(date(d.day))}</p>
+                  <p className="font-bold">
                     {formatNumberFa(Math.round(d.value))} {unit}
                   </p>
                 </div>
@@ -59,7 +59,7 @@ export function DayChart({ data, unit }: { data: DayValue[]; unit: string }) {
           />
           <Bar
             dataKey="value"
-            fill="#c2410c"
+            fill="var(--ui-accent)"
             radius={[4, 4, 0, 0]}
             maxBarSize={24}
             isAnimationActive={false}

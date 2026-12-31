@@ -1,6 +1,7 @@
 import type { Me, PlaceCategory } from '@ride/shared';
 import { redirect } from 'next/navigation';
 import { apiForRender, canWritePlaces } from '@/lib/session';
+import { PageHead } from '@/components/ui';
 import { createPlaceAction } from '../actions';
 import { PlaceForm } from '../PlaceForm';
 
@@ -11,8 +12,8 @@ export default async function NewPlacePage() {
   ]);
   if (!canWritePlaces(me)) redirect('/places');
   return (
-    <main>
-      <h1 className="mb-6 text-2xl font-bold">افزودن مکان</h1>
+    <main className="space-y-6">
+      <PageHead title="افزودن مکان" />
       <PlaceForm categories={categories} action={createPlaceAction} readOnly={false} />
     </main>
   );

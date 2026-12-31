@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { composite, contrast, glass, themes } from '@ride/ui';
+import { glass, themes } from '@ride/ui';
+import { faults, ownColours, readText } from '@ride/ui/seen';
 import type { MyBusiness, SearchAnswer } from '@ride/shared';
 import { expect, request, test, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL } from '../../playwright.config';
@@ -13,53 +14,6 @@ import { asStaff, logIn, newPhone, ok, watch } from './helpers';
  */
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-
-interface Seen {
-  text: string;
-  ink: string;
-  size: number;
-  /** what lies behind it, the lowest first; null = a map or a photo, which can have any colour */
-  layers: (string | null)[];
-}
-/** All text on the page with its colour and everything that is painted behind it. */
-const readText = (page: Page) =>
-  page.evaluate(() => {
-    const seen: Seen[] = [];
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) {
-      const text = walk.currentNode.textContent!.trim();
-      const el = walk.currentNode.parentElement!;
-      const box = el.getBoundingClientRect();
-      if (!text || el.closest('script,style,noscript,option,.sr-only,.maplibregl-canvas-container'))
-        continue;
-      if (!el.checkVisibility({ checkVisibilityCSS: true }) || box.width < 2) continue;
-      const layers: Seen['layers'] = [];
-      for (let at: Element | null = el; at; at = at.parentElement) {
-        const css = getComputedStyle(at);
-        if (css.backgroundColor !== 'rgba(0, 0, 0, 0)') layers.unshift(css.backgroundColor);
-        if (/^rgb\(/.test(css.backgroundColor)) break;
-        if (at.matches('[data-over]')) {
-          layers.unshift(null);
-          break;
-        }
-      }
-      const css = getComputedStyle(el);
-      seen.push({
-        text: text.slice(0, 40),
-        ink: css.color,
-        size: parseFloat(css.fontSize),
-        layers,
-      });
-    }
-    return seen;
-  });
-const worst = ({ ink, layers }: Seen) =>
-  Math.min(
-    ...['rgb(0,0,0)', 'rgb(255,255,255)'].map((any) => {
-      const under = composite(...layers.map((l) => l ?? any));
-      return contrast(composite(under, ink), under);
-    }),
-  );
 
 /** `dark`: the page is always dark, whatever the visitor's system says */
 async function look(page: Page, path: string, { dark = false } = {}) {
@@ -76,16 +30,9 @@ async function look(page: Page, path: string, { dark = false } = {}) {
     const where = `${path} ${scheme}`;
     const theme = themes[dark ? 'dark' : scheme];
     await expect(page.locator('body'), where).toHaveCSS('background-color', rgb(theme.bg));
-    const text = await readText(page);
+    const text = await page.evaluate(readText);
     expect(text.length, where).toBeGreaterThan(5);
-    const bad = (list: Seen[]) =>
-      list.map((s) => `${s.text} (${worst(s).toFixed(1)}, ${s.size}px)`);
-    expect(bad(text.filter((s) => worst(s) < 4.5)), `${where}: contrast`).toEqual([]);
-    expect(bad(text.filter((s) => s.size < 13)), `${where}: too small`).toEqual([]);
-    expect(
-      text.filter((s) => /[★☆×✕✓→←▲▼]|\p{Extended_Pictographic}/u.test(s.text.replace('©', ''))),
-      `${where}: characters as icons`,
-    ).toEqual([]);
+    expect(faults(text), where).toEqual({ contrast: [], small: [], charactersAsIcons: [] });
     const low = await page
       .locator('button:visible,summary:visible,select:visible,textarea:visible,nav a:visible')
       .evaluateAll((all) =>
@@ -254,10 +201,8 @@ test('nothing moves for people who ask for less motion', async ({ page }) => {
 
 test('no page has a colour of its own', () => {
   const src = join(import.meta.dirname, '../../src');
-  const own =
-    /#[0-9a-f]{3,8}\b(?=['";),\s])|\b(?:bg|text|border|stroke|fill|ring)-(?:white|black|(?:red|amber|green|zinc|gray|slate|stone|blue|orange)-\d+)\b/gi;
   const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .filter((f) => /\.(tsx?|css)$/.test(f))
-    .flatMap((f) => (readFileSync(join(src, f), 'utf8').match(own) ?? []).map((c) => `${f}: ${c}`));
+    .flatMap((f) => ownColours(readFileSync(join(src, f), 'utf8')).map((c) => `${f}: ${c}`));
   expect(found).toEqual([]);
 });

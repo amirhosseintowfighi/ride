@@ -2,7 +2,7 @@
 
 import { toPersianDigits, type Limits, type SponsorshipPackage } from '@ride/shared';
 import { useActionState } from 'react';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Alert, Button, Checkbox, Field, Input } from '@/components/ui';
 import { saveLimitsAction, savePackageAction, type FormState } from './actions';
 import { LIMITS_FA } from './limits';
 
@@ -44,22 +44,12 @@ export function PackageForm({ now }: { now?: SponsorshipPackage }) {
             defaultValue={v?.priceToman ?? fa(now?.priceToman)}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="active"
-            defaultChecked={v ? v.active === 'on' : (now?.active ?? true)}
-          />
+        <Checkbox name="active" defaultChecked={v ? v.active === 'on' : (now?.active ?? true)}>
           فروخته می‌شود
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="launch"
-            defaultChecked={v ? v.launch === 'on' : (now?.launch ?? false)}
-          />
+        </Checkbox>
+        <Checkbox name="launch" defaultChecked={v ? v.launch === 'on' : (now?.launch ?? false)}>
           با برچسب «قیمت شروع»
-        </label>
+        </Checkbox>
       </fieldset>
       <Button type="submit" disabled={pending}>
         {now ? 'ذخیره' : 'ساختن بسته'}

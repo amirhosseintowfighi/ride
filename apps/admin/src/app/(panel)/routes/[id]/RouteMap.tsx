@@ -112,7 +112,7 @@ export function RouteMap({
       dir="ltr"
       data-testid="route-map"
       data-ready={map ? 'true' : 'false'}
-      className="h-[28rem] overflow-hidden rounded-md border border-zinc-300"
+      className="h-[28rem] overflow-hidden rounded-card border border-line"
     />
   );
 }

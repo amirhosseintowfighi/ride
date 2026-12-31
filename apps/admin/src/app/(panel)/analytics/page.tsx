@@ -2,6 +2,7 @@ import type { Analytics, Me } from '@ride/shared';
 import { AD_SLOTS_FA, formatJalaliDate, formatNumberFa } from '@ride/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { PageHead, Summary, Tabs } from '@/components/ui';
 import { apiForRender, canReviewBusiness } from '@/lib/session';
 import { DayChart } from './DayChart';
 
@@ -9,20 +10,20 @@ const PERIODS = [7, 30, 90];
 const fa = (n: number) => formatNumberFa(Math.round(n));
 
 const Card = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
-  <section className="rounded-xl border border-zinc-200 bg-white p-4">
-    <h2 className="font-semibold">{title}</h2>
-    {note && <p className="text-xs text-zinc-500">{note}</p>}
+  <section className="card h-full p-4">
+    <h2 className="font-bold">{title}</h2>
+    {note && <p className="text-caption text-muted">{note}</p>}
     <div className="mt-3">{children}</div>
   </section>
 );
 
 /** A row of a ranking: name, bar, number. */
 const Row = ({ name, n, of }: { name: ReactNode; n: number; of: number }) => (
-  <li className="grid grid-cols-[10rem_1fr_3rem] items-center gap-3 text-sm">
+  <li className="grid grid-cols-[10rem_1fr_3rem] items-center gap-3">
     <span>{name}</span>
     <span className="h-3">
       <span
-        className="block h-3 rounded-e bg-orange-700"
+        className="block h-3 rounded-e bg-accent"
         style={{ width: `${of ? (100 * n) / of : 0}%` }}
       />
     </span>
@@ -60,32 +61,30 @@ export default async function AnalyticsPage({
       : []),
   ];
   return (
-    <main className="space-y-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-2xl font-bold">آمار</h1>
-        <nav className="flex gap-4 text-sm" aria-label="بازه">
-          {PERIODS.map((p) => (
-            <Link
-              key={p}
-              href={`/analytics?days=${p}`}
-              aria-current={p === days ? 'page' : undefined}
-              className={p === days ? 'font-bold' : 'text-orange-800 hover:underline'}
-            >
-              {fa(p)} روز
-            </Link>
-          ))}
-        </nav>
-        <p className="ms-auto text-sm">
-          منتظر بررسی:{' '}
-          {waiting.map((w) => (
-            <Link key={w.href} href={w.href} className="ms-3 text-orange-800 hover:underline">
-              {fa(w.n)} {w.label}
-            </Link>
-          ))}
-        </p>
-      </div>
-      <p className="text-sm text-zinc-500">
-        روزها به وقت تهران است و امروز هنوز تمام نشده. کارکنان شمرده نمی‌شوند.
+    <main className="space-y-6">
+      <PageHead
+        title="آمار"
+        note="روزها به وقت تهران است و امروز هنوز تمام نشده. کارکنان شمرده نمی‌شوند."
+      />
+      <Tabs
+        label="بازه"
+        items={PERIODS.map((p) => ({
+          href: `/analytics?days=${p}`,
+          label: `${fa(p)} روز`,
+          on: p === days,
+        }))}
+      />
+      <p className="flex flex-wrap items-center gap-x-4">
+        منتظر بررسی:
+        {waiting.map((w) => (
+          <Link
+            key={w.href}
+            href={w.href}
+            className="link inline-flex min-h-12 items-center lg:min-h-0"
+          >
+            {fa(w.n)} {w.label}
+          </Link>
+        ))}
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -109,14 +108,14 @@ export default async function AnalyticsPage({
           note="چند بار «این مسیر را برو» زده شده؛ هر نفر در هر روز یک بار"
         >
           {a.routes.length === 0 ? (
-            <p className="text-sm text-zinc-500">هنوز کسی مسیری را به برنامه‌ریز نبرده.</p>
+            <p className="text-muted">هنوز کسی مسیری را به برنامه‌ریز نبرده.</p>
           ) : (
             <ol className="space-y-2">
               {a.routes.map((r) => (
                 <Row
                   key={r.id}
                   name={
-                    <Link href={`/routes/${r.id}`} className="text-orange-800 hover:underline">
+                    <Link href={`/routes/${r.id}`} className="link">
                       {r.title}
                     </Link>
                   }
@@ -132,11 +131,11 @@ export default async function AnalyticsPage({
           title="تبلیغ‌ها"
           note="هر بار دیده شدن، نه هر نفر. ثبت نمی‌شود چه کسی دیده؛ برای همین عددها تقریبی‌اند."
         >
-          <table className="w-full text-sm">
+          <table className="w-full tabular-nums">
             <thead>
-              <tr className="text-zinc-500">
+              <tr className="text-caption text-muted">
                 {['جا', 'دیده شد', 'باز شد'].map((h) => (
-                  <th key={h} scope="col" className="py-1 text-start font-normal">
+                  <th key={h} scope="col" className="py-1 text-start">
                     {h}
                   </th>
                 ))}
@@ -147,7 +146,11 @@ export default async function AnalyticsPage({
                 ...a.ads.slots.map((s) => ({ ...s, name: AD_SLOTS_FA[s.slot] })),
                 { ...a.ads.places, slot: 'places', name: 'مکان‌های سپانسری' },
               ].map((s) => (
-                <tr key={s.slot} className="border-t border-zinc-100" data-testid={`ads-${s.slot}`}>
+                <tr
+                  key={s.slot}
+                  className="border-t border-line [&>td]:h-10"
+                  data-testid={`ads-${s.slot}`}
+                >
                   <td className="py-1">{s.name}</td>
                   <td>{fa(s.views)}</td>
                   <td>{fa(s.clicks)}</td>
@@ -155,21 +158,21 @@ export default async function AnalyticsPage({
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-sm">
-            <Link href="/ads" className="text-orange-800 hover:underline">
+          <p className="mt-3">
+            <Link href="/ads" className="link">
               جزئیات هر تبلیغ
             </Link>
           </p>
         </Card>
       </div>
 
-      <details className="rounded-xl border border-zinc-200 bg-white p-4 text-sm">
-        <summary className="cursor-pointer">جدول عددها</summary>
-        <table className="mt-3 w-full">
+      <details className="card p-4">
+        <Summary>جدول عددها</Summary>
+        <table className="mt-2 w-full tabular-nums">
           <thead>
-            <tr className="text-start text-zinc-500">
+            <tr className="text-caption text-muted">
               {['روز', 'فعال', 'حساب تازه', 'سفر', 'کیلومتر'].map((h) => (
-                <th key={h} scope="col" className="py-1 text-start font-normal">
+                <th key={h} scope="col" className="py-1 text-start">
                   {h}
                 </th>
               ))}
@@ -177,7 +180,7 @@ export default async function AnalyticsPage({
           </thead>
           <tbody>
             {a.days.toReversed().map((d) => (
-              <tr key={d.day} className="border-t border-zinc-100" data-testid="day-row">
+              <tr key={d.day} className="border-t border-line [&>td]:h-10" data-testid="day-row">
                 <td className="py-1">{formatJalaliDate(new Date(`${d.day}T08:00:00Z`))}</td>
                 <td>{fa(d.activeRiders)}</td>
                 <td>{fa(d.newRiders)}</td>

@@ -21,6 +21,8 @@ export const MODERATION_FA = {
   rejected: 'ردشده',
 } as const;
 
+export const MODERATION_TONE = { pending: 'waiting', approved: 'good', rejected: 'bad' } as const;
+
 /** Map an API place error code to a sentence an editor understands. */
 export function placeErrorFa(code: string): string {
   switch (code) {

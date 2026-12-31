@@ -1,4 +1,5 @@
 import { formatJalaliDate, t } from '@ride/shared';
+import { Chip, Note, PageHead } from '@/components/ui';
 import { getJson, type HealthResponse, type ReadyResponse } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -22,44 +23,41 @@ export default async function HomePage() {
   ]);
 
   return (
-    <main>
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">{t('app.name')} · پنل مدیریت</h1>
-        <p className="mt-1 text-zinc-500">{formatJalaliDate(new Date())}</p>
-      </header>
-
-      <section
-        aria-labelledby="health-title"
-        className="rounded-xl border border-zinc-200 bg-white p-6"
-      >
-        <h2 id="health-title" className="mb-4 text-xl font-semibold">
+    <main className="space-y-6">
+      <PageHead title={`${t('app.name')} · پنل مدیریت`} note={formatJalaliDate(new Date())} />
+      <section aria-labelledby="health-title" className="space-y-4">
+        <h2 id="health-title" className="text-h2">
           {t('health.title')}
         </h2>
-
         {!health ? (
-          <p role="status" className="text-red-700">
-            سرور API در دسترس نیست. اول <code dir="ltr">pnpm dev</code> را اجرا کن.
-          </p>
+          <div role="status">
+            <Note tone="error">
+              سرور API در دسترس نیست. اول <code dir="ltr">pnpm dev</code> را اجرا کن.
+            </Note>
+          </div>
         ) : (
           <>
-            <p
-              role="status"
-              className={ready?.status === 'ready' ? 'text-emerald-700' : 'text-amber-700'}
-            >
-              {ready?.status === 'ready' ? t('health.ok') : t('health.degraded')}
+            <p role="status">
+              {ready?.status === 'ready' ? (
+                <Chip tone="good">{t('health.ok')}</Chip>
+              ) : (
+                <Chip tone="waiting">{t('health.degraded')}</Chip>
+              )}
             </p>
-            <table className="mt-4 w-full text-sm">
-              <tbody>
-                {Object.entries(health.providers).map(([key, impl]) => (
-                  <tr key={key} className="border-t border-zinc-100">
-                    <td className="py-2">{PROVIDER_LABELS[key] ?? key}</td>
-                    <td className="py-2 text-end" dir="ltr">
-                      <span className={impl === 'mock' ? 'text-amber-700' : ''}>{impl}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-card max-w-2xl">
+              <table>
+                <tbody className="[&>tr:first-child]:border-t-0">
+                  {Object.entries(health.providers).map(([key, impl]) => (
+                    <tr key={key}>
+                      <td>{PROVIDER_LABELS[key] ?? key}</td>
+                      <td className="text-end" dir="ltr">
+                        {impl === 'mock' ? <Chip tone="mock">{impl}</Chip> : impl}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
       </section>

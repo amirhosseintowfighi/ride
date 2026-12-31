@@ -1,0 +1,48 @@
+/* What the web and the admin share beyond theme.css: how plain elements look, cards and links. */
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-bg font-sans text-body text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ui-accent-text);
+    outline-offset: 2px;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  /* the arrow of the browser sticks to the edge */
+  select {
+    appearance: none;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--ui-muted) 50%),
+      linear-gradient(-45deg, transparent 50%, var(--ui-muted) 50%);
+    background-position:
+      left 1rem center,
+      left 1.375rem center;
+    background-size: 0.375rem 0.375rem;
+    background-repeat: no-repeat;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--ui-accent);
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@utility card {
+  border-radius: var(--radius-card);
+  background-color: var(--ui-surface);
+  box-shadow: var(--ui-elevation);
+}
+@utility link {
+  color: var(--ui-accent-text);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}

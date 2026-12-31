@@ -32,7 +32,7 @@ export function LoginForm() {
         </>
       ) : (
         <>
-          <p className="text-sm text-zinc-600">
+          <p className="text-muted">
             کد پیامک‌شده به <span dir="ltr">{state.phone}</span> را وارد کن.
           </p>
           <Field label="کد ورود" htmlFor="code">
@@ -50,25 +50,13 @@ export function LoginForm() {
           <Button type="submit" disabled={pending} className="w-full">
             ورود
           </Button>
-          <div className="flex justify-between text-sm">
-            <button
-              type="submit"
-              name="intent"
-              value="resend"
-              formNoValidate
-              className="text-orange-800 underline"
-            >
+          <div className="flex flex-wrap justify-between">
+            <Button type="submit" name="intent" value="resend" formNoValidate variant="quiet">
               ارسال دوباره‌ی کد
-            </button>
-            <button
-              type="submit"
-              name="intent"
-              value="restart"
-              formNoValidate
-              className="text-zinc-600 underline"
-            >
+            </Button>
+            <Button type="submit" name="intent" value="restart" formNoValidate variant="quiet">
               تغییر شماره
-            </button>
+            </Button>
           </div>
         </>
       )}

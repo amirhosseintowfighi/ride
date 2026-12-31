@@ -2,6 +2,7 @@ import type { AdminPlace, AdsOverview, Me, PlaceCategory } from '@ride/shared';
 import { EMERGENCY_CATEGORIES } from '@ride/shared';
 import { notFound } from 'next/navigation';
 import { ApiError, apiForRender, canWriteAds, canWritePlaces } from '@/lib/session';
+import { PageHead } from '@/components/ui';
 import { deletePlaceAction, updatePlaceAction, uploadPhotoAction } from '../actions';
 import { SOURCE_FA } from '../fields';
 import { SponsorPanel } from '../../ads/SponsorPanel';
@@ -26,33 +27,37 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
   const canWrite = canWritePlaces(me);
   return (
     <main className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold">{place.name}</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          منبع: {SOURCE_FA[place.source]}
-          {place.osmId && (
-            <>
-              {' · '}
-              <a
-                href={`https://www.openstreetmap.org/${place.osmId}`}
-                dir="ltr"
-                className="underline"
-                rel="noreferrer"
-                target="_blank"
-              >
-                {place.osmId}
-              </a>{' '}
-              (© OpenStreetMap contributors, ODbL)
-            </>
-          )}
-        </p>
-        {place.source === 'osm' && canWrite && (
-          <p className="mt-1 text-sm text-zinc-500">
-            با ذخیره‌ی تغییرات، این مکان «ادمین» می‌شود و ورود دوباره‌ی داده‌ی OSM آن را بازنویسی
-            نمی‌کند.
-          </p>
-        )}
-      </div>
+      <PageHead
+        title={place.name}
+        note={
+          <>
+            <p>
+              منبع: {SOURCE_FA[place.source]}
+              {place.osmId && (
+                <>
+                  {' · '}
+                  <a
+                    href={`https://www.openstreetmap.org/${place.osmId}`}
+                    dir="ltr"
+                    className="link"
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {place.osmId}
+                  </a>{' '}
+                  (© OpenStreetMap contributors, ODbL)
+                </>
+              )}
+            </p>
+            {place.source === 'osm' && canWrite && (
+              <p>
+                با ذخیره‌ی تغییرات، این مکان «ادمین» می‌شود و ورود دوباره‌ی داده‌ی OSM آن را
+                بازنویسی نمی‌کند.
+              </p>
+            )}
+          </>
+        }
+      />
       <PlaceForm
         place={place}
         categories={categories}

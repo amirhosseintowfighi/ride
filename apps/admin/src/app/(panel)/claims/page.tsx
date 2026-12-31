@@ -12,6 +12,7 @@ import {
 import Link from 'next/link';
 import { Decide } from '@/components/Decide';
 import { Queue, queueParams, type QueueParams } from '@/components/Queue';
+import { Chip, Note, Warn } from '@/components/ui';
 import { apiForRender, canReviewBusiness } from '@/lib/session';
 import { decideAction } from '../businessActions';
 import { MODERATION_FA } from '../places/fields';
@@ -20,7 +21,7 @@ export default async function ClaimsPage({ searchParams }: { searchParams: Queue
   const { state, n } = await queueParams(searchParams, MODERATION_FA);
   const here = `/claims?state=${state}&page=${n}`;
   if (!canReviewBusiness(await apiForRender<Me>('/me', here)))
-    return <p>فقط ویراستارها درخواست‌ها را می‌بینند.</p>;
+    return <Note>فقط ویراستارها درخواست‌ها را می‌بینند.</Note>;
   const [page, categories] = await Promise.all([
     apiForRender<{ items: AdminClaim[]; total: number; pageSize: number }>(
       `/admin/place-claims?status=${state}&page=${n}`,
@@ -80,49 +81,40 @@ function Claim({
   const now = flat(c.current);
   const asked = flat(c.fields);
   return (
-    <li
-      data-testid="claim"
-      className="space-y-3 rounded-md border border-zinc-200 bg-white p-3 text-sm"
-    >
+    <li data-testid="claim" className="card space-y-3 p-4">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {c.placeId ? (
-          <Link
-            href={`/places/${c.placeId}`}
-            className="font-semibold text-orange-800 hover:underline"
-          >
+          <Link href={`/places/${c.placeId}`} className="link font-bold">
             {c.placeName}
           </Link>
         ) : (
-          <span className="font-semibold">{c.placeName}</span>
+          <span className="font-bold">{c.placeName}</span>
         )}
         <span>{CLAIM_KIND_FA[c.kind]}</span>
-        {c.dispute && <span className="font-semibold text-red-700">اعتراض</span>}
-        <span className="text-zinc-500">{formatJalaliDate(new Date(c.createdAt))}</span>
+        {c.dispute && <Chip tone="bad">اعتراض</Chip>}
+        <span className="text-muted">{formatJalaliDate(new Date(c.createdAt))}</span>
       </p>
       <p>
         کسب‌وکار: {c.business.name}، <bdi dir="ltr">{toPersianDigits(c.business.contactPhone)}</bdi>
         ،{' '}
-        <Link
-          href={`/businesses?state=${c.business.status}`}
-          className="text-orange-800 hover:underline"
-        >
+        <Link href={`/businesses?state=${c.business.status}`} className="link">
           {BUSINESS_STATUS_FA[c.business.status]}
         </Link>
       </p>
       {open && c.heldBy && (
-        <p className="font-semibold text-red-700">
+        <Warn>
           این مکان الان به نام «{c.heldBy}» است.
           {c.dispute && ' اگر تأیید کنی، از آن گرفته می‌شود و نشان سپانسری‌اش دیده نمی‌شود.'}
-        </p>
+        </Warn>
       )}
       {open && c.rivals > 0 && (
-        <p className="font-semibold text-red-700">
+        <Warn>
           {formatNumberFa(c.rivals)} درخواست دیگر برای همین مکان باز است. همه را با هم ببین.
-        </p>
+        </Warn>
       )}
       {c.proof && (
         <p data-testid="proof">
-          <span className="text-zinc-500">مدرک: </span>
+          <span className="text-muted">مدرک: </span>
           {CLAIM_PROOF_FA[c.proof]}
           {c.phoneCheck && <PhoneCheck check={c.phoneCheck} />}
           {open &&
@@ -132,11 +124,11 @@ function Claim({
         </p>
       )}
       <table className="w-full max-w-2xl text-start">
-        <thead className="text-zinc-500">
+        <thead className="text-muted">
           <tr>
             <td />
-            {now && <th className="p-1 text-start font-normal">الان</th>}
-            {asked && <th className="p-1 text-start font-normal">درخواست</th>}
+            {now && <th className="p-1 text-start text-caption">الان</th>}
+            {asked && <th className="p-1 text-start text-caption">درخواست</th>}
           </tr>
         </thead>
         <tbody>
@@ -145,14 +137,14 @@ function Claim({
             const ltr = key === 'at' || key === 'openingHours' || key === 'phone';
             return (
               <tr key={key}>
-                <th className="w-24 p-1 text-start font-normal text-zinc-500">{label}</th>
+                <th className="w-24 p-1 text-start text-caption text-muted">{label}</th>
                 {now && (
                   <td className="p-1">
                     <bdi dir={ltr ? 'ltr' : undefined}>{now[key] ?? '—'}</bdi>
                   </td>
                 )}
                 {asked && (
-                  <td className={changed ? 'bg-amber-100 p-1 font-semibold' : 'p-1'}>
+                  <td className={changed ? 'rounded-md bg-warning/15 p-1 font-bold' : 'p-1'}>
                     <bdi dir={ltr ? 'ltr' : undefined}>{asked[key] ?? '—'}</bdi>
                   </td>
                 )}
@@ -165,11 +157,7 @@ function Claim({
         <p>
           تا ۲۰۰ متری همین‌جا داریم:
           {c.nearby.map((p) => (
-            <Link
-              key={p.id}
-              href={`/places/${p.id}`}
-              className="ms-3 text-orange-800 hover:underline"
-            >
+            <Link key={p.id} href={`/places/${p.id}`} className="link ms-3">
               {p.name} ({formatNumberFa(p.distanceM)} متر)
             </Link>
           ))}
@@ -177,7 +165,7 @@ function Claim({
       )}
       {c.evidence && (
         <p className="whitespace-pre-wrap">
-          <span className="text-zinc-500">توضیح: </span>
+          <span className="text-muted">توضیح: </span>
           {c.evidence}
         </p>
       )}
@@ -187,11 +175,11 @@ function Claim({
             const label = p.purpose === 'evidence' ? 'مدرک' : 'عکس مکان';
             return (
               <li key={p.id}>
-                <a href={`/claim-photos/${p.id}`} target="_blank" rel="noreferrer">
+                <a href={`/claim-photos/${p.id}`} target="_blank" rel="noreferrer" className="link">
                   <img
                     src={`/claim-photos/${p.id}`}
                     alt={label}
-                    className="h-40 rounded object-contain"
+                    className="h-40 rounded-control object-contain"
                   />
                   {label}
                 </a>
@@ -200,7 +188,7 @@ function Claim({
           })}
         </ul>
       )}
-      {c.reason && <p className="text-red-700">دلیل رد: {c.reason}</p>}
+      {c.reason && <Warn>دلیل رد: {c.reason}</Warn>}
       {open && (
         <Decide
           action={decideAction.bind(null, { kind: 'claim', id: c.id, version: c.version })}

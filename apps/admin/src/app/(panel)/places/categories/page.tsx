@@ -1,5 +1,6 @@
 import type { Me, PlaceCategory } from '@ride/shared';
 import { apiForRender, canWritePlaces } from '@/lib/session';
+import { PageHead } from '@/components/ui';
 import { CategoryRows } from './CategoryRows';
 
 export default async function CategoriesPage() {
@@ -11,8 +12,8 @@ export default async function CategoriesPage() {
     ),
   ]);
   return (
-    <main>
-      <h1 className="mb-6 text-2xl font-bold">دسته‌های مکان</h1>
+    <main className="space-y-6">
+      <PageHead title="دسته‌های مکان" />
       <CategoryRows rows={rows} canWrite={canWritePlaces(me)} />
     </main>
   );

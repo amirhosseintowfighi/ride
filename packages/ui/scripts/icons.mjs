@@ -28,6 +28,7 @@ const WANTED = {
   share: 'share-2',
 
   // actions
+  menu: '',
   plus: '',
   minus: '',
   close: 'x',

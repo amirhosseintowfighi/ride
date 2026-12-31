@@ -3,7 +3,7 @@
 import { formatNumberFa, toPersianDigits, type AdminRoute } from '@ride/shared';
 import dynamic from 'next/dynamic';
 import { useState, useTransition } from 'react';
-import { Alert, Button } from '@/components/ui';
+import { Alert, Button, FileInput, Section } from '@/components/ui';
 import { saveLineAction, type RouteFormState } from '../actions';
 import { FACTOR_FA } from '../fields';
 import { gpxLine, type Line } from './gpx';
@@ -11,7 +11,7 @@ import type { Basemap, MapMode } from './RouteMap';
 
 const RouteMap = dynamic(() => import('./RouteMap').then((m) => m.RouteMap), {
   ssr: false,
-  loading: () => <div className="h-[28rem] rounded-md bg-zinc-100" />,
+  loading: () => <div className="h-[28rem] rounded-card bg-surface" />,
 });
 
 const fa = (n: number) => toPersianDigits(String(n).replace('.', '٫'));
@@ -54,8 +54,7 @@ export function LineEditor({
   const unknown = route.difficultyBreakdown.filter((f) => f.sub === null).map((f) => f.key);
 
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-bold">خط مسیر</h2>
+    <Section title="خط مسیر">
       {state.error && <Alert>{state.error}</Alert>}
       {state.ok && <Alert tone="info">{state.ok}</Alert>}
       {!readOnly && (
@@ -75,10 +74,9 @@ export function LineEditor({
           >
             {mode === 'edit' ? 'پایان جابه‌جایی' : 'جابه‌جا کردن نقطه‌ها'}
           </Button>
-          <label className="text-sm">
-            فایل GPX{' '}
-            <input
-              type="file"
+          <label className="flex max-w-full flex-wrap items-center gap-x-2">
+            فایل GPX
+            <FileInput
               accept=".gpx,application/gpx+xml"
               onChange={(e) => {
                 void readFile(e.target.files?.[0]);
@@ -97,7 +95,7 @@ export function LineEditor({
         </div>
       )}
       {mode === 'draw' && (
-        <p className="text-sm text-zinc-600">
+        <p className="text-muted">
           روی جاده کلیک کن. برای تمام کردن Enter بزن یا روی نقطه‌ی آخر دوباره کلیک کن.
         </p>
       )}
@@ -111,14 +109,14 @@ export function LineEditor({
           setMode('view');
         }}
       />
-      <p className="text-sm text-zinc-500">
+      <p className="text-muted">
         <span data-testid="route-points">{formatNumberFa(line.length)} نقطه</span>
         {changed && ' · ذخیره نشده'}
         {basemaps.length > 0
           ? ` · نقشه‌ی زمینه فقط برای ${basemaps.map((b) => b.nameFa).join('، ')}`
           : ' · نقشه‌ی زمینه نداریم: هنوز بسته‌ی آفلاینی ساخته نشده'}
       </p>
-      <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Fact label="مسافت" testId="route-distance">
           {route.distanceM === null ? '—' : `${fa(Math.round(route.distanceM / 100) / 10)} کیلومتر`}
         </Fact>
@@ -134,15 +132,17 @@ export function LineEditor({
           {unknown.length ? unknown.map((k) => FACTOR_FA[k] ?? k).join('، ') : '—'}
         </Fact>
       </dl>
-    </section>
+    </Section>
   );
 }
 
 function Fact(p: { label: string; testId: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-zinc-200 bg-white p-3">
-      <dt className="text-zinc-500">{p.label}</dt>
-      <dd data-testid={p.testId}>{p.children}</dd>
+    <div className="card p-4">
+      <dt className="text-caption text-muted">{p.label}</dt>
+      <dd className="font-bold" data-testid={p.testId}>
+        {p.children}
+      </dd>
     </div>
   );
 }

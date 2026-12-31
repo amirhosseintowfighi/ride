@@ -1,6 +1,7 @@
 import type { Me, MotorcycleModel } from '@ride/shared';
 import { notFound } from 'next/navigation';
 import { ApiError, apiForRender, canWriteCatalog } from '@/lib/session';
+import { PageHead } from '@/components/ui';
 import { deleteModelAction, updateModelAction } from '../actions';
 import { ModelForm } from '../ModelForm';
 
@@ -15,10 +16,8 @@ export default async function EditModelPage({ params }: { params: Promise<{ id: 
     throw e;
   }
   return (
-    <main>
-      <h1 className="mb-6 text-2xl font-bold" dir="ltr">
-        {model.make} {model.model}
-      </h1>
+    <main className="space-y-6">
+      <PageHead title={`${model.make} ${model.model}`} ltr />
       <ModelForm
         model={model}
         action={updateModelAction.bind(null, id)}

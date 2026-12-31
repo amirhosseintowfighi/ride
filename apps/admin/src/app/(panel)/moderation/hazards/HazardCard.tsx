@@ -8,6 +8,7 @@ import {
   toPersianDigits,
   type AdminHazard,
 } from '@ride/shared';
+import { Icon } from '@ride/ui/web';
 import { useActionState } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { moderateHazardAction } from '../../communityActions';
@@ -27,12 +28,12 @@ export function HazardCard({
     {},
   );
   return (
-    <li
-      className="space-y-2 rounded-md border border-zinc-200 bg-white p-3 text-sm"
-      data-hazard={h.id}
-    >
-      <p className="text-base font-semibold">{HAZARDS_FA[h.type]}</p>
-      <p className="text-zinc-500">
+    <li className="card space-y-3 p-4" data-hazard={h.id}>
+      <p className="flex items-center gap-2 font-bold">
+        <Icon name={h.type} className="shrink-0 text-accent-text" />
+        {HAZARDS_FA[h.type]}
+      </p>
+      <p className="text-muted">
         {h.author ?? 'بدون نام'} · {when(h.reportedAt)}
       </p>
       <p>
@@ -44,7 +45,7 @@ export function HazardCard({
           href={`https://www.openstreetmap.org/?mlat=${h.lat}&mlon=${h.lon}#map=15/${h.lat}/${h.lon}`}
           target="_blank"
           rel="noreferrer"
-          className="text-orange-800 underline"
+          className="link"
         >
           <span dir="ltr">
             {toPersianDigits(h.lat.toFixed(5))}, {toPersianDigits(h.lon.toFixed(5))}

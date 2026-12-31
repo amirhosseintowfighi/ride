@@ -2,30 +2,22 @@
 
 import type { AdminRoute } from '@ride/shared';
 import { useActionState } from 'react';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Alert, Button, Empty, Field, FileInput, Input, Section } from '@/components/ui';
 import { deleteRoutePhotoAction, uploadRoutePhotoAction } from '../actions';
 
 export function RoutePhotos({ route, canWrite }: { route: AdminRoute; canWrite: boolean }) {
   const [state, action, pending] = useActionState(uploadRoutePhotoAction.bind(null, route.id), {});
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-bold">عکس‌ها</h2>
-      <p className="text-sm text-zinc-500">
-        عکس اول، عکس روی فهرست است. اطلاعات EXIF و موقعیت GPS هنگام بارگذاری پاک می‌شود. فقط عکسی که
-        حق انتشارش را داری.
-      </p>
+    <Section
+      title="عکس‌ها"
+      note="عکس اول، عکس روی فهرست است. اطلاعات EXIF و موقعیت GPS هنگام بارگذاری پاک می‌شود. فقط عکسی که حق انتشارش را داری."
+    >
       {state.error && <Alert>{state.error}</Alert>}
       {state.ok && <Alert tone="info">{state.ok}</Alert>}
       {canWrite && (
-        <form action={action} className="flex flex-wrap items-end gap-3">
+        <form action={action} className="card flex flex-wrap items-end gap-4 p-4">
           <Field label="فایل عکس" htmlFor="file">
-            <input
-              id="file"
-              name="file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              className="text-sm"
-            />
+            <FileInput id="file" name="file" accept="image/jpeg,image/png,image/webp,image/avif" />
           </Field>
           <Field label="توضیح عکس" htmlFor="caption">
             <Input id="caption" name="caption" />
@@ -36,9 +28,9 @@ export function RoutePhotos({ route, canWrite }: { route: AdminRoute; canWrite: 
         </form>
       )}
       {route.photos.length === 0 ? (
-        <p className="text-sm text-zinc-500">هنوز عکسی ندارد.</p>
+        <Empty>هنوز عکسی ندارد.</Empty>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {route.photos.map((p) => (
             <Photo
               key={p.id}
@@ -50,7 +42,7 @@ export function RoutePhotos({ route, canWrite }: { route: AdminRoute; canWrite: 
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -60,20 +52,20 @@ function Photo(p: { routeId: string; id: string; caption: string | null; canWrit
     {},
   );
   return (
-    <li className="space-y-1 rounded-md border border-zinc-200 bg-white p-2" data-testid="photo">
+    <li className="card space-y-2 p-2" data-testid="photo">
       {/* plain img: staff-only proxy route, no image optimiser */}
       <img
         src={`/route-photos/${p.id}/thumb`}
         alt={p.caption ?? 'عکس مسیر'}
-        className="h-32 w-full rounded object-cover"
+        className="h-32 w-full rounded-control object-cover"
       />
-      {p.caption && <p className="text-xs text-zinc-600">{p.caption}</p>}
+      {p.caption && <p className="text-caption text-muted">{p.caption}</p>}
       {state.error && <Alert>{state.error}</Alert>}
       {p.canWrite && (
         <form action={action}>
-          <button type="submit" disabled={pending} className="text-xs text-red-700 underline">
+          <Button type="submit" variant="quietDanger" disabled={pending}>
             حذف عکس
-          </button>
+          </Button>
         </form>
       )}
     </li>

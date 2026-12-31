@@ -2,6 +2,7 @@ import { formatNumberFa, type AdminReply, type Me } from '@ride/shared';
 import Link from 'next/link';
 import { Decide } from '@/components/Decide';
 import { Queue, queueParams, type QueueParams } from '@/components/Queue';
+import { Warn } from '@/components/ui';
 import { apiForRender, canModerate } from '@/lib/session';
 import { decideAction } from '../../businessActions';
 import { MODERATION_FA } from '../../places/fields';
@@ -21,25 +22,22 @@ export default async function RepliesPage({ searchParams }: { searchParams: Queu
       title="پاسخ صاحب مکان‌ها"
       path="/moderation/replies"
       states={MODERATION_FA}
+      art="noReviews"
       {...{ state, n, page }}
     >
       {page.items.map((r) => (
-        <li
-          key={`${r.id}-${r.version}`}
-          data-testid="queue-item"
-          className="space-y-2 rounded-md border border-zinc-200 bg-white p-3 text-sm"
-        >
+        <li key={`${r.id}-${r.version}`} data-testid="queue-item" className="card space-y-3 p-4">
           <p>
-            <Link href={`/places/${r.placeId}`} className="text-orange-800 hover:underline">
+            <Link href={`/places/${r.placeId}`} className="link">
               {r.placeName}
             </Link>
             ، {r.businessName}
           </p>
-          <p className="border-s-4 border-zinc-200 ps-3 whitespace-pre-wrap text-zinc-500">
+          <p className="border-s-4 border-line ps-3 whitespace-pre-wrap text-muted">
             {formatNumberFa(r.review.stars)} از ۵: {r.review.text ?? 'بدون متن'}
           </p>
           <p className="whitespace-pre-wrap">{r.text}</p>
-          {r.rejectReason && <p className="text-red-700">دلیل رد: {r.rejectReason}</p>}
+          {r.rejectReason && <Warn>دلیل رد: {r.rejectReason}</Warn>}
           {canModerate(me) && (
             <Decide
               action={decideAction.bind(null, { kind: 'reply', id: r.id, version: r.version })}
