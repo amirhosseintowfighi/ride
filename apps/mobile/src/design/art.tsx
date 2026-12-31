@@ -56,22 +56,24 @@ export function Icon({
   name,
   size = 24,
   color,
+  filled = false,
   label,
   testID,
 }: {
   name: IconName;
   size?: number;
   color?: string;
+  filled?: boolean;
   label?: string;
   testID?: string;
 }) {
-  const { t } = useTheme();
-  const ink = color ?? t.ink;
+  const { c } = useTheme();
+  const ink = color ?? c.ink;
   return (
     <View {...named(label)} testID={testID}>
       <Svg width={size} height={size} viewBox="0 0 24 24">
-        <G stroke={ink} strokeWidth={ICON_STROKE} fill="none" {...round}>
-          {draw(icons[name], { ink, accent: t.accent, paper: 'none' })}
+        <G stroke={ink} strokeWidth={ICON_STROKE} fill={filled ? ink : 'none'} {...round}>
+          {draw(icons[name], { ink, accent: c.accent, paper: 'none' })}
         </G>
       </Svg>
     </View>
@@ -89,12 +91,12 @@ export function Illustration({
   label?: string;
   style?: ViewStyle;
 }) {
-  const { t } = useTheme();
+  const { c } = useTheme();
   return (
     <View {...named(label)} style={[{ aspectRatio: ART_SIZE[0] / ART_SIZE[1] }, style]}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${ART_SIZE.join(' ')}`}>
-        <G stroke={t.ink} strokeWidth={2} fill="none" {...round}>
-          {draw(illustrations[name], { ink: t.ink, accent: t.accent, paper: t[on] })}
+        <G stroke={c.ink} strokeWidth={2} fill="none" {...round}>
+          {draw(illustrations[name], { ink: c.ink, accent: c.accent, paper: c[on] })}
         </G>
       </Svg>
     </View>
@@ -103,7 +105,7 @@ export function Illustration({
 
 /** Fills its parent; behind sign-in and empty screens, never behind long text or while riding. */
 export function Contour({ opacity = 0.05 }: { opacity?: number }) {
-  const { t } = useTheme();
+  const { c } = useTheme();
   return (
     <View {...named()} style={{ position: 'absolute', inset: 0 }} pointerEvents="none">
       <Svg
@@ -115,7 +117,7 @@ export function Contour({ opacity = 0.05 }: { opacity?: number }) {
         <Path
           d={contour}
           fill="none"
-          stroke={t.ink}
+          stroke={c.ink}
           strokeWidth={1.5}
           strokeOpacity={Math.min(opacity, 0.06)}
         />
@@ -133,14 +135,14 @@ export function RouteStrip({
   heights: readonly number[] | null;
   label: string;
 }) {
-  const { t } = useTheme();
+  const { c } = useTheme();
   const d = routeStrip(line, heights);
   return (
     <View {...named(label)} style={{ aspectRatio: STRIP_SIZE[0] / STRIP_SIZE[1] }}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${STRIP_SIZE.join(' ')}`}>
         <G fill="none" {...round}>
-          {d.heights && <Path d={d.heights} stroke={t.muted} strokeWidth={1.5} />}
-          <Path d={d.road} stroke={t.accent} strokeWidth={3} />
+          {d.heights && <Path d={d.heights} stroke={c.muted} strokeWidth={1.5} />}
+          <Path d={d.road} stroke={c.accent} strokeWidth={3} />
         </G>
       </Svg>
     </View>

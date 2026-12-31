@@ -28,7 +28,7 @@ result crash-countdown ok "unanswered, it opens SOS"
 open_url 'rekab://ride'
 wait_for 60 'ride start' on_screen ride-start || fail "no screen to start a ride"
 layout "ride start"
-shot ride-1-start
+shot_both ride-1-start
 tap ride-start
 wait_for 30 'recording, no GPS yet' on_screen ride-waiting || fail "the recording did not start"
 layout "recording"
@@ -109,7 +109,7 @@ seen="" page=0
 while :; do
   ((++page))
   layout "saved ride, page $page"
-  shot "ride-7-saved-$page"
+  if ((page == 1)); then shot_both ride-7-saved-1; else shot "ride-7-saved-$page"; fi
   seen+="$(dump)"
   [[ $seen == *'"delete-ride"'* ]] && break
   ((page < 20)) || fail "the saved ride never ends"
@@ -154,7 +154,7 @@ type_into fill-odometer 1000
 tap fill-save
 wait_for 30 'fill-up in the account' on_screen 'fill-[0-9a-f]\{8\}-' || fail "the fill-up was not saved"
 layout "fill-ups"
-shot ride-10-fuel
+shot_both ride-10-fuel
 result fill-up ok "logged and answered by the API"
 
 log "no network and no API from here on"

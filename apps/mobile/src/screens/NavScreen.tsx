@@ -1,32 +1,43 @@
 import { Camera, Map, UserLocation } from '@maplibre/maplibre-react-native';
 import { sentence } from '@ride/nav';
+import { radius, space, target, type IconName } from '@ride/ui';
 import { formatTehranTime, t, type SavedTrip } from '@ride/shared';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi, usePacks } from '../AppContext';
 import { RouteLine } from '../map/RouteLine';
-import { MAP_ATTRIBUTION, mapStyle } from '../map/style';
+import { Attribution } from '../map/Attribution';
+import { mapStyle } from '../map/style';
 import { createNavigator, type Navigator, type NavigatorState } from '../nav/navigator';
 import { TurnArrow } from '../nav/TurnArrow';
 import { activePack } from '../packs/store';
 import { useSession } from '../session/session';
-import { colors, fonts, touch, type } from '../theme';
+import { Icon } from '../design/art';
+import { Glass } from '../design/Glass';
+import { themed, ThemeProvider, Txt, useTheme } from '../design/theme';
 import { durationFa, nearFa } from '../trips/format';
-import { BigButton, Screen } from '../ui';
+import { BigButton, Note, Screen } from '../ui';
 
-/** Turn-by-turn along a trip that is on the phone. */
-export function NavScreen({ id }: { id: string }) {
+/** Turn-by-turn along a trip that is on the phone. Dark by day too. */
+export function NavScreen(props: { id: string }) {
+  return (
+    <ThemeProvider name="ride">
+      <Nav {...props} />
+    </ThemeProvider>
+  );
+}
+
+function Nav({ id }: { id: string }) {
   const router = useRouter();
   const [trip] = useState(() => getAppDeps().trips.get(id));
   if (!trip) {
     return (
       <Screen title="مسیریابی" testID="nav-missing">
-        <Text style={type.body}>این سفر روی گوشی نیست. اول با اینترنت بازش کن.</Text>
+        <Txt>این سفر روی گوشی نیست. اول با اینترنت بازش کن.</Txt>
         <BigButton label="سفرها" onPress={() => router.replace('/trips')} testID="nav-to-trips" />
       </Screen>
     );
@@ -63,19 +74,20 @@ function useNavigator({ plan }: SavedTrip): Navigator {
 
 function Navigation({ trip }: { trip: SavedTrip }) {
   useKeepAwake();
+  const s = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const navigator = useNavigator(trip);
-  const s = useStore(navigator.store);
+  const state = useStore(navigator.store);
   const leave = () => (router.canGoBack() ? router.back() : router.replace(`/trips/${trip.id}`));
 
-  if (s.allowed === false) {
+  if (state.allowed === false) {
     return (
       <Screen title="مسیریابی" testID="nav-denied">
-        <Text style={type.body}>
+        <Txt>
           بدون موقعیت دقیق گوشی نمی‌شود راه را نشان داد. در تنظیمات، موقعیت «دقیق» را برای رکاب باز
           کن.
-        </Text>
+        </Txt>
         <BigButton
           label={t('common.retry')}
           onPress={() => void navigator.start()}
@@ -91,59 +103,62 @@ function Navigation({ trip }: { trip: SavedTrip }) {
       </Screen>
     );
   }
-  const { nav } = s;
+  const { nav } = state;
   return (
-    <View style={styles.root} testID="nav-screen">
-      <StatusBar style="light" />
-      <View style={[styles.top, { paddingTop: insets.top + 8 }, panelColor(s)]}>
-        <Panel s={s} />
+    <View style={s.root} testID="nav-screen">
+      <View style={[s.top, { paddingTop: insets.top + 8 }, s[look(state)]]}>
+        <Panel state={state} />
       </View>
-      <Strips s={s} />
-      <NavMap geometry={s.geometry} located={nav.shown !== null} />
-      <View style={styles.bottom}>
+      <Strips state={state} />
+      <NavMap geometry={state.geometry} located={nav.shown !== null}>
+        {nav.phase !== 'arrived' && <Remaining state={state} />}
+      </NavMap>
+      <View style={s.bottom}>
         {nav.phase === 'arrived' ? (
           <BigButton label="تمام" onPress={leave} testID="nav-done" />
         ) : (
-          <>
-            <Remaining s={s} />
-            <View style={styles.row}>
-              <MuteButton s={s} onPress={() => navigator.mute(!s.muted)} />
-              <Pressable
-                testID="report-hazard"
-                accessibilityRole="button"
-                accessibilityLabel="گزارش خطر"
-                onPress={() => router.push('/hazard')}
-                style={({ pressed }) => [styles.button, pressed && styles.dim]}
-              >
-                <Text style={styles.buttonText}>خطر</Text>
-              </Pressable>
-              <EndButton onEnd={leave} />
-            </View>
-          </>
+          <View style={s.row}>
+            <MuteButton state={state} onPress={() => navigator.mute(!state.muted)} />
+            <HudButton
+              icon="warning"
+              text="خطر"
+              label="گزارش خطر"
+              onPress={() => router.push('/hazard')}
+              testID="report-hazard"
+            />
+            <EndButton onEnd={leave} />
+          </View>
         )}
       </View>
     </View>
   );
 }
 
-const panelColor = ({ nav }: NavigatorState) => ({
-  backgroundColor:
-    nav.phase === 'off_route' || nav.phase === 'rerouting'
-      ? colors.danger
-      : nav.phase === 'arrived'
-        ? colors.ok
-        : colors.text,
-});
+const look = ({ nav }: NavigatorState) =>
+  nav.phase === 'off_route' || nav.phase === 'rerouting'
+    ? 'lost'
+    : nav.phase === 'arrived'
+      ? 'arrived'
+      : 'going';
 
 /** One thing at a time, readable at a glance: what to do, and how far. */
-function Panel({ s: { nav } }: { s: NavigatorState }) {
+function Panel({ state }: { state: NavigatorState }) {
+  const s = useStyles();
+  const { c } = useTheme();
+  const { nav } = state;
   const { phase, next, then, back } = nav;
   if (phase === 'arrived')
     return (
-      <Line arrow={<TurnArrow arrow="arrive" size={96} color="#FFFFFF" />}>
-        <Text style={styles.distance} testID="nav-action">
+      <Line arrow={<TurnArrow arrow="arrive" size={ARROW} color={c.dangerInk} />}>
+        <Txt
+          as="rideHuge"
+          tone="dangerInk"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          testID="nav-action"
+        >
           به مقصد رسیدی
-        </Text>
+        </Txt>
       </Line>
     );
   if (phase === 'off_route' || phase === 'rerouting')
@@ -152,150 +167,184 @@ function Panel({ s: { nav } }: { s: NavigatorState }) {
         <Line
           arrow={
             back && back.turnDeg !== null ? (
-              <TurnArrow arrow="straight" size={96} color="#FFFFFF" rotate={back.turnDeg} />
+              <TurnArrow arrow="straight" size={ARROW} color={c.dangerInk} rotate={back.turnDeg} />
             ) : null
           }
         >
-          <Text style={styles.distance} testID="nav-distance">
+          <Txt
+            as="rideHuge"
+            tone="dangerInk"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            testID="nav-distance"
+          >
             {back ? nearFa(back.distanceM) : ''}
-          </Text>
-          <Text style={styles.action} testID="nav-action">
+          </Txt>
+          <Txt as="rideTitle" tone="dangerInk" testID="nav-action">
             تا مسیر
-          </Text>
+          </Txt>
         </Line>
         {phase === 'rerouting' && (
-          <Text style={styles.action} testID="nav-rerouting">
+          <Txt as="rideTitle" tone="dangerInk" testID="nav-rerouting">
             مسیر جدید حساب می‌شود…
-          </Text>
+          </Txt>
         )}
         {nav.offline && (
           <>
-            <Text style={styles.action} testID="nav-offline">
+            <Txt as="rideTitle" tone="dangerInk" testID="nav-offline">
               {t('nav.offlineRerouteUnavailable')}
-            </Text>
-            <Text style={styles.small} testID="nav-queued">
+            </Txt>
+            <Txt tone="dangerInk" testID="nav-queued">
               {t('nav.rerouteQueued')}
-            </Text>
+            </Txt>
           </>
         )}
       </>
     );
   if (phase === 'locating')
     return (
-      <Text style={styles.action} testID="nav-locating">
+      <Txt as="rideTitle" testID="nav-locating">
         دنبال موقعیت تو می‌گردیم…
-      </Text>
+      </Txt>
     );
   if (!next)
     return (
-      <Line arrow={<TurnArrow arrow="straight" size={96} color="#FFFFFF" />}>
-        <Text style={styles.action} testID="nav-action">
+      <Line arrow={<TurnArrow arrow="straight" size={ARROW} color={c.accent} />}>
+        <Txt as="rideTitle" testID="nav-action">
           مسیر را ادامه بده
-        </Text>
+        </Txt>
       </Line>
     );
   return (
     <>
-      <Line arrow={<TurnArrow arrow={next.arrow} size={96} color="#FFFFFF" />}>
-        <Text style={styles.distance} testID="nav-distance">
+      <Line arrow={<TurnArrow arrow={next.arrow} size={ARROW} color={c.accent} />}>
+        <Txt as="rideHuge" numberOfLines={1} adjustsFontSizeToFit testID="nav-distance">
           {nearFa(next.inM)}
-        </Text>
-        <Text style={styles.action} numberOfLines={2} testID="nav-action">
+        </Txt>
+        <Txt as="rideTitle" numberOfLines={2} testID="nav-action">
           {sentence(next.soon)}
-        </Text>
+        </Txt>
       </Line>
       {next.roadName && (
-        <Text style={styles.small} numberOfLines={1} testID="nav-road">
+        <Txt numberOfLines={1} testID="nav-road">
           {next.roadName}
-        </Text>
+        </Txt>
       )}
       {then && (
-        <View style={styles.then} testID="nav-then">
-          <Text style={styles.small}>و بعد</Text>
-          <TurnArrow arrow={then.arrow} size={36} color="#FFFFFF" />
-          <Text style={styles.small}>{sentence(then.soon)}</Text>
+        <View style={s.then} testID="nav-then">
+          <Txt>و بعد</Txt>
+          <TurnArrow arrow={then.arrow} size={36} color={c.ink} />
+          <Txt>{sentence(then.soon)}</Txt>
         </View>
       )}
     </>
   );
 }
 
+const ARROW = 120;
 function Line({ arrow, children }: { arrow: ReactNode; children: ReactNode }) {
+  const s = useStyles();
   return (
-    <View style={styles.line}>
+    <View style={s.line}>
       {arrow}
-      <View style={styles.flex}>{children}</View>
+      <View style={s.flex}>{children}</View>
     </View>
   );
 }
 
 /** What the rider must know about the guide itself. */
-function Strips({ s }: { s: NavigatorState }) {
+function Strips({ state: { warnings, nav } }: { state: NavigatorState }) {
+  const s = useStyles();
   return (
     <>
-      {s.warnings.includes('mock_geometry') && (
-        <View style={styles.strip}>
-          <Text style={type.body} testID="nav-mock">
-            مسیر نمایشی است، نه جاده‌ی واقعی. دنبالش نرو.
-          </Text>
-        </View>
+      {warnings.includes('mock_geometry') && (
+        <Note style={s.strip} testID="nav-mock">
+          مسیر نمایشی است، نه جاده‌ی واقعی. دنبالش نرو.
+        </Note>
       )}
-      {s.warnings.includes('motorway_unchecked') && (
-        <View style={styles.strip}>
-          <Text style={type.body} testID="nav-motorway">
-            شاید این مسیر از آزادراه بگذرد. تابلوها را ببین.
-          </Text>
-        </View>
+      {warnings.includes('motorway_unchecked') && (
+        <Note style={s.strip} testID="nav-motorway">
+          شاید این مسیر از آزادراه بگذرد. تابلوها را ببین.
+        </Note>
       )}
-      {s.nav.gpsLost && (
-        <View style={styles.strip}>
-          <Text style={type.body} accessibilityRole="alert" testID="nav-gps-lost">
-            موقعیت پیدا نیست. فاصله‌ها به‌روز نیست.
-          </Text>
-        </View>
+      {nav.gpsLost && (
+        <Note alert style={s.strip} testID="nav-gps-lost">
+          موقعیت پیدا نیست. فاصله‌ها به‌روز نیست.
+        </Note>
       )}
     </>
   );
 }
 
-function Remaining({ s: { nav } }: { s: NavigatorState }) {
+function Remaining({ state: { nav } }: { state: NavigatorState }) {
+  const s = useStyles();
   const arrival = new Date(Date.now() + nav.remainingS * 1000);
   return (
-    <View style={styles.row}>
-      <Text style={styles.fact} testID="nav-remaining">
-        {nearFa(nav.remainingM)}
-      </Text>
-      <Text style={styles.fact} testID="nav-time">
-        {durationFa(nav.remainingS)}
-      </Text>
-      <Text style={styles.fact} testID="nav-arrival">
-        رسیدن {formatTehranTime(arrival)}
-      </Text>
-    </View>
+    <Glass over="map" style={s.remaining}>
+      <Txt testID="nav-remaining">{nearFa(nav.remainingM)}</Txt>
+      <Txt testID="nav-time">{durationFa(nav.remainingS)}</Txt>
+      <Txt testID="nav-arrival">رسیدن {formatTehranTime(arrival)}</Txt>
+    </Glass>
   );
 }
 
-function MuteButton({ s, onPress }: { s: NavigatorState; onPress: () => void }) {
-  // no Persian voice on this phone: say so instead of offering a switch that does nothing
-  const silent = s.voice === 'text';
+function HudButton({
+  icon,
+  text,
+  label,
+  role = 'button',
+  checked,
+  disabled = false,
+  kind,
+  onPress,
+  testID,
+}: {
+  icon: IconName;
+  text: string;
+  label?: string;
+  role?: 'button' | 'switch';
+  checked?: boolean;
+  disabled?: boolean;
+  kind?: 'on' | 'sure';
+  onPress: () => void;
+  testID: string;
+}) {
+  const s = useStyles();
+  const { c } = useTheme();
+  const tone = kind === 'on' ? 'accentInk' : kind === 'sure' ? 'dangerInk' : 'ink';
   return (
     <Pressable
-      testID="nav-mute"
-      accessibilityRole="switch"
-      accessibilityState={{ checked: !s.muted && !silent, disabled: silent }}
-      accessibilityLabel="صدای راهنما"
-      disabled={silent}
+      testID={testID}
+      accessibilityRole={role}
+      accessibilityState={role === 'switch' ? { checked, disabled } : undefined}
+      accessibilityLabel={label}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        s.muted && styles.on,
-        (pressed || silent) && styles.dim,
-      ]}
+      style={({ pressed }) => [s.button, kind && s[kind], (pressed || disabled) && s.dim]}
     >
-      <Text style={[styles.buttonText, s.muted && styles.onText]}>
-        {silent ? 'فقط نوشته' : s.muted ? 'صدا قطع است' : 'قطع صدا'}
-      </Text>
+      <Icon name={icon} size={28} color={c[tone]} />
+      <Txt tone={tone} style={s.buttonText}>
+        {text}
+      </Txt>
     </Pressable>
+  );
+}
+
+function MuteButton({ state, onPress }: { state: NavigatorState; onPress: () => void }) {
+  // no Persian voice on this phone: say so instead of offering a switch that does nothing
+  const silent = state.voice === 'text';
+  return (
+    <HudButton
+      icon={silent || state.muted ? 'muted' : 'sound'}
+      text={silent ? 'فقط نوشته' : state.muted ? 'صدا قطع است' : 'قطع صدا'}
+      label="صدای راهنما"
+      role="switch"
+      checked={!state.muted && !silent}
+      disabled={silent}
+      kind={state.muted ? 'on' : undefined}
+      onPress={onPress}
+      testID="nav-mute"
+    />
   );
 }
 
@@ -309,16 +358,13 @@ function EndButton({ onEnd }: { onEnd: () => void }) {
     return () => clearTimeout(timer);
   }, [asked]);
   return (
-    <Pressable
-      testID="nav-end"
-      accessibilityRole="button"
+    <HudButton
+      icon="flag"
+      text={asked ? 'تمام شود؟' : 'پایان'}
+      kind={asked ? 'sure' : undefined}
       onPress={() => (asked ? onEnd() : setAsked(true))}
-      style={({ pressed }) => [styles.button, asked && styles.sure, pressed && styles.dim]}
-    >
-      <Text style={[styles.buttonText, asked && styles.onText]}>
-        {asked ? 'تمام شود؟' : 'پایان'}
-      </Text>
-    </Pressable>
+      testID="nav-end"
+    />
   );
 }
 
@@ -327,7 +373,16 @@ function EndButton({ onEnd }: { onEnd: () => void }) {
  * that starts without following reports «not following», as if the rider had moved the map. So
  * following starts with a new camera.
  */
-function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; located: boolean }) {
+function NavMap({
+  geometry,
+  located,
+  children,
+}: {
+  geometry: NavigatorState['geometry'];
+  located: boolean;
+  children: ReactNode;
+}) {
+  const s = useStyles();
   const store = usePacks();
   const installed = useStore(store, (s) => s.installed);
   const reload = useStore(store, (s) => s.reload);
@@ -345,8 +400,8 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
     [geometry],
   );
   return (
-    <View style={styles.flex}>
-      <Map style={styles.flex} mapStyle={style} attribution={false} logo={false}>
+    <View style={s.flex}>
+      <Map style={s.flex} mapStyle={style} attribution={false} logo={false}>
         {located ? (
           <Camera
             key="follow"
@@ -362,59 +417,65 @@ function NavMap({ geometry, located }: { geometry: NavigatorState['geometry']; l
         <RouteLine data={line} theme="dark" riding testID="nav-line" />
         {located && <UserLocation heading />}
       </Map>
-      {!follow && (
-        <Pressable
-          testID="nav-follow"
-          accessibilityRole="button"
-          onPress={() => setFollow(true)}
-          style={[styles.button, styles.follow]}
-        >
-          <Text style={styles.buttonText}>جای من</Text>
-        </Pressable>
-      )}
-      {pack && <Text style={styles.attribution}>{MAP_ATTRIBUTION}</Text>}
+      <View style={s.over} pointerEvents="box-none">
+        <View style={s.row} pointerEvents="box-none">
+          {!follow ? (
+            <Pressable
+              testID="nav-follow"
+              accessibilityRole="button"
+              onPress={() => setFollow(true)}
+              style={[s.button, s.follow]}
+            >
+              <Icon name="locate" size={28} />
+              <Txt>جای من</Txt>
+            </Pressable>
+          ) : (
+            <View />
+          )}
+          {pack && <Attribution style={s.attribution} />}
+        </View>
+        {children}
+      </View>
     </View>
   );
 }
 
-const white = { color: '#FFFFFF' } as const;
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+const useStyles = themed((c) => ({
+  root: { flex: 1, backgroundColor: c.bg },
   flex: { flex: 1 },
-  top: { paddingHorizontal: 16, paddingBottom: 12, gap: 4 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  distance: { ...type.huge, ...white },
-  action: { ...type.title, ...white, fontSize: 26 },
-  small: { ...type.body, ...white, fontSize: 20 },
-  then: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  strip: { paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#FEF3C7' },
-  bottom: { padding: 12, gap: 8, backgroundColor: colors.bg },
-  row: { flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
-  fact: { ...type.body, fontFamily: fonts.bold, fontSize: 20 },
+  top: { paddingHorizontal: space[3], paddingBottom: space[2], gap: space[0] },
+  going: { backgroundColor: c.bg },
+  lost: { backgroundColor: c.danger },
+  arrived: { backgroundColor: c.success },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  then: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  strip: { borderWidth: 0, borderRadius: 0, paddingVertical: space[1] },
+  over: { position: 'absolute', bottom: space[2], start: space[2], end: space[2], gap: space[1] },
+  bottom: { padding: space[2], backgroundColor: c.bg },
+  row: { flexDirection: 'row', gap: space[2], justifyContent: 'space-between' },
+  remaining: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: space[2],
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+  },
   button: {
     flex: 1,
-    minHeight: touch.primary,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
+    minHeight: target.ride,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: c.controlLine,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: space[1],
   },
-  buttonText: { textAlign: 'center', ...type.body, fontFamily: fonts.bold, fontSize: 22 },
-  on: { backgroundColor: colors.text, borderColor: colors.text },
-  onText: white,
-  sure: { backgroundColor: colors.danger, borderColor: colors.danger },
+  buttonText: { textAlign: 'center' },
+  on: { backgroundColor: c.accent, borderColor: c.accent },
+  sure: { backgroundColor: c.danger, borderColor: c.danger },
   dim: { opacity: 0.6 },
-  follow: { position: 'absolute', bottom: 12, start: 12, flex: 0 },
-  attribution: {
-    ...type.body,
-    fontSize: 12,
-    position: 'absolute',
-    bottom: 12,
-    end: 12,
-    paddingHorizontal: 6,
-    backgroundColor: '#FFFFFFCC',
-  },
-});
+  follow: { flex: 0, flexDirection: 'row', gap: space[1], paddingHorizontal: space[3] },
+  attribution: { alignSelf: 'flex-end' },
+}));

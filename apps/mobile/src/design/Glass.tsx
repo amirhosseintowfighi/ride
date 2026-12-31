@@ -108,7 +108,7 @@ export function Glass({
   style?: ViewStyle;
   testID?: string;
 }) {
-  const { name, t } = useTheme();
+  const { name, c } = useTheme();
   const nested = useContext(InGlass);
   const target = useContext(SceneContext);
   const plain = usePlain();
@@ -119,7 +119,7 @@ export function Glass({
     !plain &&
     (Platform.OS === 'ios' ||
       (over === 'art' && target !== null && Number(Platform.Version) >= 31));
-  const fill = nested ? t.surface : blurs || (over === 'map' && !plain) ? g.fill : g.solid;
+  const fill = nested ? c.surface : blurs || (over === 'map' && !plain) ? g.fill : g.solid;
   return (
     <InGlass value={true}>
       <View

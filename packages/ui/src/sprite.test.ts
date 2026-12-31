@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { expect, it } from 'vitest';
 import { mapSymbols, SYMBOL_SIZE, symbolSvg } from './map';
+import { expectPicture, updating } from './pictures.testing';
 
 /**
  * The map in the app takes its symbols from one picture (a sprite): MapLibre can't read SVG.
@@ -10,9 +11,6 @@ import { mapSymbols, SYMBOL_SIZE, symbolSvg } from './map';
  */
 const DIR = fileURLToPath(new URL('../../../apps/mobile/assets/map/', import.meta.url));
 const COLUMNS = 6;
-const update = () =>
-  (expect.getState() as unknown as { snapshotState: { _updateSnapshot: string } }).snapshotState
-    ._updateSnapshot === 'all';
 
 async function sheet(theme: 'light' | 'dark', ratio: number) {
   const px = SYMBOL_SIZE * ratio;
@@ -44,7 +42,6 @@ async function sheet(theme: 'light' | 'dark', ratio: number) {
   );
   return { png, json: JSON.stringify(index) + '\n' };
 }
-const raw = (png: Buffer) => sharp(png).ensureAlpha().raw().toBuffer();
 
 // «@2x» is what every phone takes; three times the size inside, so that it stays sharp
 it.each([
@@ -55,16 +52,7 @@ it.each([
 ] as const)('the sprite in the app is up to date: %s%s', async (theme, suffix, ratio) => {
   const file = `${DIR}sprite-${theme}${suffix}`;
   const { png, json } = await sheet(theme, ratio);
-  if (update()) {
-    writeFileSync(`${file}.png`, png);
-    writeFileSync(`${file}.json`, json);
-  }
-  expect(existsSync(`${file}.png`)).toBe(true);
+  if (updating()) writeFileSync(`${file}.json`, json);
   expect(readFileSync(`${file}.json`, 'utf8')).toBe(json);
-  const [now, then] = [await raw(png), await raw(readFileSync(`${file}.png`))];
-  expect(then.length).toBe(now.length);
-  // another system may round an edge differently
-  let off = 0;
-  for (let i = 0; i < now.length; i++) off += Math.abs(now[i]! - then[i]!);
-  expect(off / now.length).toBeLessThan(1);
+  await expectPicture(`${file}.png`, png);
 });

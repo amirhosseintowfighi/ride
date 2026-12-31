@@ -19,7 +19,7 @@ done
 wait_for 30 'three points' on_screen remove-point-2 || fail "the trip has no three points"
 hide_keyboard
 layout planner
-shot 6a-plan-form
+shot_both 6a-plan-form
 tap option-unpaved-avoid # no road data here: the plan must say so
 tap make-plan
 wait_for 60 'planned trip' on_screen plan-result || fail "no plan"
@@ -28,7 +28,7 @@ seen="" page=0
 while :; do # down the whole plan, checking every screenful
   ((++page))
   layout "plan, page $page"
-  shot "6b-plan-$page"
+  if ((page == 1)); then shot_both "6b-plan-1"; else shot "6b-plan-$page"; fi
   ui="$(dump)"
   seen+="$ui"
   if ((page == 1)); then
@@ -61,6 +61,8 @@ launch
 wait_for 240 'home, offline' on_screen offline-banner || fail "no offline home screen"
 on_screen 'Sara' || fail "the offline home forgot the rider"
 result offline-home ok "still signed in, name kept"
+
+shot_both 6d-home-offline
 
 tap open-trips
 tap 'trip-[0-9a-f-]{36}'
@@ -98,18 +100,20 @@ shot 7-fuel-off
 off="$(colour_px 7-fuel-off "$map_area" "$fuel")"
 result fuel-filter "$([[ $on -ge 60 && $off -lt $((on / 10)) ]] && echo ok || echo FAIL)" "fuel pixels: on=$on off=$off, hidden before:${hid:-}"
 
-# the same map at night; the screens around it turn dark in D3
-open_url 'rekab://map?theme=dark'
-wait_for 60 'dark map' on_screen filter-fuel || fail "no dark map"
+tap filter-fuel
+
+# the same map at night
+night yes
 sleep 8
 shot 6-map-dark
+night no
 ink="$(colour_px 6-map-dark "$map_area" "$night_names")"
 result map-labels-dark "$([[ $ink -ge 300 ]] && echo ok || echo FAIL)" "$ink label pixels"
 
-open_url 'rekab://map?theme=light&q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87' # ماسوله
+open_url 'rekab://map?q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87' # ماسوله
 wait_for 60 'search results' on_screen 'hit-node/' || fail "«ماسوله» not found"
 hide_keyboard
-shot 8-search
+shot_both 8-search
 on_screen 'ماسوله' || fail "results without the name"
 result search ok "«ماسوله»: $(dump | grep -oE 'resource-id="hit-[^"]+"' | sort -u | wc -l) results"
 tap 'hit-[0-9a-f]{8}-[0-9a-f-]+' # the place, not the village (hit-node/…)
@@ -125,13 +129,10 @@ wait_for 30 'card from the map' on_screen place-card || fail "tapping the dot op
 result place-card ok "opened from search and by tapping the dot"
 
 # the same place at night: symbols and names
-open_url 'rekab://map?theme=dark&q=%D9%85%D8%A7%D8%B3%D9%88%D9%84%D9%87'
-wait_for 60 'search results' on_screen 'hit-node/' || fail "no results on the dark map"
-hide_keyboard
-tap 'hit-[0-9a-f]{8}-[0-9a-f-]+'
-wait_for 30 'place card' on_screen place-card || fail "no place card on the dark map"
+night yes
 sleep 5
 shot 9-place-dark
+night no
 ink="$(colour_px 9-place-dark "$place_area" "$night_names")"
 result place-labels-dark "$([[ $ink -ge 100 ]] && echo ok || echo FAIL)" "$ink label pixels at street level"
 

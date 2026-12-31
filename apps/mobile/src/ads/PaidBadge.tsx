@@ -1,17 +1,21 @@
-import { StyleSheet, Text } from 'react-native';
-import { colors, type } from '../theme';
+import { space } from '@ride/ui';
+import { themed, Txt } from '../design/theme';
 
 /** «تبلیغ» / «سپانسری»: the same look everywhere, unlike anything we recommend ourselves. */
 export function PaidBadge({ children }: { children: string }) {
-  return <Text style={styles.badge}>{children}</Text>;
+  return (
+    <Txt as="caption" style={useStyles().badge}>
+      {children}
+    </Txt>
+  );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((c) => ({
   badge: {
-    ...type.body,
-    paddingHorizontal: 8,
+    paddingHorizontal: space[1],
     borderWidth: 1,
     borderRadius: 6,
-    borderColor: colors.text,
+    borderColor: c.ink,
+    backgroundColor: c.surface,
   },
-});
+}));

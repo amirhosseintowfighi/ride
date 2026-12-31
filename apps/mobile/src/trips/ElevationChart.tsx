@@ -1,7 +1,7 @@
 import { formatNumberFa } from '@ride/shared';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
-import { colors, type } from '../theme';
+import { Txt, useTheme } from '../design/theme';
 
 const W = 600;
 const H = 160;
@@ -17,6 +17,7 @@ export function ElevationChart({
   /** positions to mark, e.g. fuel stops */
   marksM?: readonly number[];
 }) {
+  const { c } = useTheme();
   const total = distM.at(-1) || 1;
   const min = Math.min(...elevationM);
   const max = Math.max(...elevationM);
@@ -34,21 +35,20 @@ export function ElevationChart({
       accessibilityLabel={`نیمرخ ارتفاع، از ${formatNumberFa(Math.round(min))} تا ${formatNumberFa(Math.round(max))} متر`}
     >
       <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height={140} preserveAspectRatio="none">
-        <Path d={`${line}L0 ${H}L${W} ${H}Z`} fill="#FFEDD5" />
-        <Path d={line} stroke={colors.primary} strokeWidth={4} fill="none" />
+        <Path d={`${line}L0 ${H}L${W} ${H}Z`} fill={c.accent} fillOpacity={0.16} />
+        <Path d={line} stroke={c.accent} strokeWidth={3} fill="none" />
         {marksM.map((m) => (
-          <Line key={m} x1={x(m)} x2={x(m)} y1={0} y2={H} stroke={colors.ok} strokeWidth={4} />
+          <Line key={m} x1={x(m)} x2={x(m)} y1={0} y2={H} stroke={c.success} strokeWidth={4} />
         ))}
       </Svg>
-      <View style={styles.axis}>
-        <Text style={styles.label}>شروع</Text>
-        <Text style={styles.label}>پایان</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Txt as="caption" tone="muted">
+          شروع
+        </Txt>
+        <Txt as="caption" tone="muted">
+          پایان
+        </Txt>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  axis: { flexDirection: 'row', justifyContent: 'space-between' },
-  label: { ...type.body, fontSize: 14, color: colors.muted },
-});

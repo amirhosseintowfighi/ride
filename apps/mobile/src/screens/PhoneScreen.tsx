@@ -1,11 +1,11 @@
 import { normalizeIranMobile } from '@ride/shared';
 import { useState } from 'react';
-import { Text } from 'react-native';
+
 import { useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { useRouter } from 'expo-router';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Field, Screen } from '../ui';
+import { AuthHero } from '../design/AuthHero';
+import { BigButton, ErrorText, Field, Screen, Txt } from '../ui';
 
 export function PhoneScreen() {
   const api = useApi();
@@ -33,19 +33,19 @@ export function PhoneScreen() {
   };
 
   return (
-    <Screen title="ورود">
-      <Text style={[type.body, { color: colors.muted }]}>
-        با شماره موبایلت وارد شو. کد تأیید پیامک می‌شود.
-      </Text>
-      <Field
-        label="شماره موبایل"
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        placeholder="۰۹۱۲ ۱۲۳ ۴۵۶۷"
-        testID="phone-input"
-      />
+    <Screen>
+      <AuthHero title="ورود">
+        <Txt>با شماره موبایلت وارد شو. کد تأیید پیامک می‌شود.</Txt>
+        <Field
+          label="شماره موبایل"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          placeholder="۰۹۱۲ ۱۲۳ ۴۵۶۷"
+          testID="phone-input"
+        />
+      </AuthHero>
       <ErrorText>{error}</ErrorText>
       <BigButton
         label={busy ? 'در حال ارسال…' : 'دریافت کد'}
@@ -56,6 +56,7 @@ export function PhoneScreen() {
         label="آزمون‌های دستگاه"
         variant="secondary"
         onPress={() => router.push('/spike')}
+        icon="wrench"
         testID="open-spike"
       />
     </Screen>

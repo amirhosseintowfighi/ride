@@ -2,22 +2,14 @@ import { formatDecimalFa, formatNumberFa } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  PermissionsAndroid,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { useStore } from 'zustand';
 import { bikeName } from '../HomeScreen';
 import { getAppDeps, useApi } from '../AppContext';
 import { calibrationFa, clockFa, kmExactFa, kphFa } from '../rides/format';
 import { useSession } from '../session/session';
-import { colors, touch, type } from '../theme';
-import { BigButton, ErrorText, Row, Screen } from '../ui';
+import { ThemeProvider, Txt } from '../design/theme';
+import { BigButton, Card, Choice, ErrorText, Note, Row, Screen, ToggleRow } from '../ui';
 import { Fact } from '../ui/Fact';
 
 /** Without it the recording works too, only its notification stays hidden. */
@@ -28,7 +20,13 @@ async function askForNotifications() {
 
 export function RideScreen() {
   const active = useStore(getAppDeps().recorder, (s) => s.active);
-  return active ? <Recording /> : <Start />;
+  return active ? (
+    <ThemeProvider name="ride">
+      <Recording />
+    </ThemeProvider>
+  ) : (
+    <Start />
+  );
 }
 
 function Start() {
@@ -64,15 +62,15 @@ function Start() {
   return (
     <Screen title="ثبت سفر" testID="ride-start-screen">
       {endedEmpty && (
-        <Text style={styles.note} testID="ride-empty">
+        <Note kind="info" testID="ride-empty">
           حرکتی ثبت نشد، پس چیزی ذخیره نکردم.
-        </Text>
+        </Note>
       )}
       {autoSavedId && (
         <>
-          <Text style={styles.note} testID="auto-saved">
+          <Note kind="info" testID="auto-saved">
             یک ساعت حرکت نکردی، پس سفر را تا همان جا که ایستادی ذخیره کردم.
-          </Text>
+          </Note>
           <BigButton
             variant="secondary"
             label="دیدن آن سفر"
@@ -80,42 +78,33 @@ function Start() {
           />
         </>
       )}
-      <Text style={type.body}>
+      <Txt>
         مسیر، سرعت و ارتفاع فقط روی همین گوشی می‌ماند. صفحه را می‌توانی خاموش کنی. اگر بیش از ۳
         دقیقه بایستی، ساعت سفر هم می‌ایستد.
-      </Text>
+      </Txt>
       {(bikes.data?.length ?? 0) > 1 &&
         bikes.data!.map((b) => (
-          <Pressable
+          <Choice
             key={b.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: b.id === bike?.id }}
+            on={b.id === bike?.id}
             onPress={() => setPicked(b.id)}
-            style={[styles.bike, b.id === bike?.id && styles.picked]}
             testID={`ride-bike-${b.id}`}
           >
-            <Text style={type.body}>{bikeName(b)}</Text>
-          </Pressable>
+            <Txt>{bikeName(b)}</Txt>
+          </Choice>
         ))}
-      {!bike && (
-        <Text style={[type.body, styles.muted]}>
-          موتوری در گاراژ نیست، پس مصرف بنزین را نشان نمی‌دهم.
-        </Text>
-      )}
-      <View style={styles.crash}>
-        <Text style={[type.body, styles.crashText]}>
-          تشخیص تصادف (آزمایشی). فقط وقتی رکاب روی صفحه باز است کار می‌کند و ممکن است اشتباه کند.
-        </Text>
-        <Switch
-          value={crash}
-          onValueChange={(on) => {
-            crashSetting.set(on);
-            setCrash(on);
-          }}
-          accessibilityLabel="تشخیص تصادف"
-          testID="crash-switch"
-        />
-      </View>
+      {!bike && <Txt tone="muted">موتوری در گاراژ نیست، پس مصرف بنزین را نشان نمی‌دهم.</Txt>}
+      <ToggleRow
+        label="تشخیص تصادف"
+        value={crash}
+        onChange={(on) => {
+          crashSetting.set(on);
+          setCrash(on);
+        }}
+        testID="crash-switch"
+      >
+        تشخیص تصادف (آزمایشی). فقط وقتی رکاب روی صفحه باز است کار می‌کند و ممکن است اشتباه کند.
+      </ToggleRow>
       <ErrorText>{error}</ErrorText>
       <BigButton
         label="شروع ثبت"
@@ -145,6 +134,14 @@ const STATUS_FA = {
   silent: 'GPS قطع است. ثبت ادامه دارد.',
   paused: 'ثبت را نگه داشته‌ای.',
   stopped: 'بیش از ۳ دقیقه ایستاده‌ای و ساعت سفر ایستاد. راه بیفتی، خودش ادامه می‌دهد.',
+} as const;
+
+const STATUS_KIND = {
+  waiting: 'warning',
+  going: 'success',
+  silent: 'warning',
+  paused: 'info',
+  stopped: 'info',
 } as const;
 
 function Recording() {
@@ -179,39 +176,39 @@ function Recording() {
   return (
     <Screen title="در حال ثبت سفر" testID="ride-screen">
       {/* always there, so that the buttons don't move under a glove */}
-      <Text style={styles.note} testID={`ride-${status}`}>
+      <Note kind={STATUS_KIND[status]} testID={`ride-${status}`}>
         {STATUS_FA[status]}
-      </Text>
-      <Text style={styles.big} testID="ride-distance" adjustsFontSizeToFit numberOfLines={1}>
+      </Note>
+      <Txt as="display" testID="ride-distance" adjustsFontSizeToFit numberOfLines={1}>
         {kmExactFa(stats?.distanceM ?? 0)}
-      </Text>
-      <Row>
-        <Fact label="زمان سفر" value={clockFa(stats?.elapsedS ?? 0)} testID="ride-elapsed" />
-        <Fact label="در حرکت" value={clockFa(stats?.movingS ?? 0)} testID="ride-moving" />
-      </Row>
-      <Row>
-        <Fact label="میانگین سرعت" value={kphFa(stats?.avgKph ?? null)} testID="ride-avg" />
-        <Fact label="بیشترین سرعت" value={kphFa(stats?.maxKph ?? null)} testID="ride-max" />
-      </Row>
-      <Row>
-        <Fact
-          label="مجموع صعود"
-          value={stats?.gainM == null ? '—' : `${formatNumberFa(stats.gainM)} متر`}
-          testID="ride-gain"
-        />
-        <Fact
-          label="بنزین (تخمینی)"
-          value={
-            liveL === null || !calibration
-              ? '—'
-              : `${formatDecimalFa(liveL * calibration.factor)} لیتر`
-          }
-          testID="ride-fuel"
-        />
-      </Row>
-      {calibration && (
-        <Text style={[type.body, styles.muted]}>{calibrationFa(calibration.calibrated)}</Text>
-      )}
+      </Txt>
+      <Card>
+        <Row>
+          <Fact label="زمان سفر" value={clockFa(stats?.elapsedS ?? 0)} testID="ride-elapsed" />
+          <Fact label="در حرکت" value={clockFa(stats?.movingS ?? 0)} testID="ride-moving" />
+        </Row>
+        <Row>
+          <Fact label="میانگین سرعت" value={kphFa(stats?.avgKph ?? null)} testID="ride-avg" />
+          <Fact label="بیشترین سرعت" value={kphFa(stats?.maxKph ?? null)} testID="ride-max" />
+        </Row>
+        <Row>
+          <Fact
+            label="مجموع صعود"
+            value={stats?.gainM == null ? '—' : `${formatNumberFa(stats.gainM)} متر`}
+            testID="ride-gain"
+          />
+          <Fact
+            label="بنزین (تخمینی)"
+            value={
+              liveL === null || !calibration
+                ? '—'
+                : `${formatDecimalFa(liveL * calibration.factor)} لیتر`
+            }
+            testID="ride-fuel"
+          />
+        </Row>
+      </Card>
+      {calibration && <Txt tone="muted">{calibrationFa(calibration.calibrated)}</Txt>}
       <ErrorText>{error}</ErrorText>
       {paused ? (
         <BigButton
@@ -249,20 +246,3 @@ function Recording() {
 }
 
 const isSilent = (t: number) => Date.now() - t > 20_000;
-
-const styles = StyleSheet.create({
-  muted: { color: colors.muted },
-  big: { ...type.huge, fontSize: 60 },
-  note: { ...type.body, padding: 12, borderRadius: 12, backgroundColor: '#FEF3C7' },
-  bike: {
-    minHeight: touch.min,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
-  },
-  crash: { minHeight: touch.min, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  crashText: { flex: 1 },
-  picked: { borderColor: colors.primary },
-});

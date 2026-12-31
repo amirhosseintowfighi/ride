@@ -1,12 +1,13 @@
 import type { Ad, AdSlot as Slot } from '@ride/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
+import { radius, space, target } from '@ride/ui';
 import { useCallback, useRef } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View, type HostInstance } from 'react-native';
+import { Linking, Pressable, View, type HostInstance } from 'react-native';
 import { useStore } from 'zustand';
 import { getAppDeps, useApi } from '../AppContext';
 import { useSession } from '../session/session';
-import { colors, touch, type } from '../theme';
+import { themed, Txt } from '../design/theme';
 import { inView } from './inView';
 import { PaidBadge } from './PaidBadge';
 
@@ -38,6 +39,7 @@ function AdCard({ slot, ad }: { slot: Slot; ad: Ad }) {
   const card = useRef<HostInstance>(null);
   const counted = useRef(false);
   const { id } = ad;
+  const s = useStyles();
 
   // an ad below the fold has not been seen
   useFocusEffect(
@@ -65,30 +67,32 @@ function AdCard({ slot, ad }: { slot: Slot; ad: Ad }) {
       accessibilityRole="link"
       accessibilityLabel={`تبلیغ از ${ad.advertiser}: ${ad.title}. در مرورگر باز می‌شود.`}
       onPress={open}
-      style={styles.card}
+      style={s.card}
     >
-      <View style={styles.head}>
+      <View style={s.head}>
         <PaidBadge>تبلیغ</PaidBadge>
-        <Text style={[type.body, styles.muted]}>{ad.advertiser}</Text>
+        <Txt tone="muted" style={s.name}>
+          {ad.advertiser}
+        </Txt>
       </View>
-      <Text style={styles.title}>{ad.title}</Text>
-      {ad.body && <Text style={type.body}>{ad.body}</Text>}
+      <Txt as="h2">{ad.title}</Txt>
+      {ad.body && <Txt>{ad.body}</Txt>}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((c) => ({
   // away from the button above it: a tap with gloves must not land here
   card: {
-    minHeight: touch.primary,
-    marginTop: 32,
-    gap: 8,
-    padding: 16,
+    minHeight: target.ride,
+    marginTop: space[4],
+    gap: space[1],
+    padding: space[3],
     borderWidth: 1,
-    borderRadius: 12,
-    borderColor: colors.border,
+    borderRadius: radius.card,
+    borderColor: c.controlLine,
+    backgroundColor: c.surface,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  muted: { color: colors.muted, flex: 1 },
-  title: { ...type.title, fontSize: 20 },
-});
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  name: { flex: 1 },
+}));

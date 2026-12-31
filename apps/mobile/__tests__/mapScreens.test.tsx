@@ -2,6 +2,7 @@ import type { Reading } from '@ride/nav';
 import { normalizeFa } from '@ride/shared';
 import { mapColours } from '@ride/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as RN from 'react-native';
 import { Alert } from 'react-native';
 import { DatabaseSync } from 'node:sqlite';
 import { Linking } from 'react-native';
@@ -100,19 +101,22 @@ describe('map screen (offline)', () => {
     expect(screen.getByTestId('layer-poi-symbols').props.minzoom).toBe(11);
   });
 
-  it('is light like the screens around it; ?theme=dark shows the other one while developing', async () => {
+  it('is light or dark like the phone', async () => {
+    const phone = jest.spyOn(RN, 'useColorScheme').mockReturnValue('light');
     const { deps } = setup();
     const style = () => String(screen.getByTestId('maplibre').props.accessibilityHint);
     const r = await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
     await screen.findByTestId('filter-fuel');
     expect(style()).toContain(mapColours.light.land);
     await r.unmount();
-    await renderApp(fakeApi(), { url: '/map?theme=dark', status: 'offline', deps });
+    phone.mockReturnValue('dark');
+    await renderApp(fakeApi(), { url: '/map', status: 'offline', deps });
     await screen.findByTestId('filter-fuel');
     expect(style()).toContain(mapColours.dark.land);
     expect(screen.getByTestId('layer-poi-names').props.paint['text-color']).toBe(
       mapColours.dark.names,
     );
+    phone.mockRestore();
   });
 
   it('filters places by category', async () => {

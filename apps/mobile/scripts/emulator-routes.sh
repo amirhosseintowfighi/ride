@@ -28,7 +28,7 @@ open_url 'rekab://routes'
 wait_for 60 'route list' on_screen 'route-[0-9a-f]\{8\}-' || fail "no curated routes"
 sleep 4
 layout "route list"
-shot r1-routes
+shot_both r1-routes
 open_url "rekab://routes/$route"
 wait_for 60 'a route' on_screen route-screen || fail "the route does not open"
 sleep 6
@@ -36,7 +36,7 @@ seen="" page=0
 while :; do
   ((++page))
   layout "route, page $page"
-  shot "r2-route-$page"
+  if ((page == 1)); then shot_both r2-route-1; else shot "r2-route-$page"; fi
   seen+="$(dump)"
   [[ $seen == *'"open-reviews"'* ]] && break
   ((page < 15)) || fail "the route page never ends"

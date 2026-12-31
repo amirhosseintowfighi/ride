@@ -7,7 +7,7 @@ import fixture from '../../../packages/nav/fixtures/replay.json';
 import { ApiError } from '../src/api/client';
 import { clipVoice, firstThatCan, textOnly, ttsVoice, type VoiceProvider } from '../src/nav/voice';
 import { useSession } from '../src/session/session';
-import { touch } from '../src/theme';
+import { target } from '@ride/ui';
 import { fakeApi, ONBOARDED, renderApp } from '../test/helpers';
 import { fakePlan, fakeTrip, memoryTrips, TRIP_ID } from '../test/trip';
 
@@ -141,7 +141,7 @@ describe('navigation screen', () => {
     for (const id of ['nav-mute', 'nav-end'])
       expect(
         StyleSheet.flatten(screen.getByTestId(id).props.style).minHeight,
-      ).toBeGreaterThanOrEqual(touch.min);
+      ).toBeGreaterThanOrEqual(target.app);
   });
 
   it('mute stops the voice at once; the screen goes on', async () => {

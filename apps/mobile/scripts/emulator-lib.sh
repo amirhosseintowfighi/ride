@@ -8,6 +8,15 @@ shot() {
   base64 -w 200 "$out/$1.jpg"
   echo "IMG-END $1"
 }
+# the theme of the phone; the app follows it while it runs
+night() { adb shell "cmd uimode night $1" >/dev/null && sleep 3; }
+# the same screen by day and at night
+shot_both() {
+  shot "$1"
+  night yes
+  shot "$1-dark"
+  night no
+}
 fail() {
   log "FAIL: $*"
   shot failure

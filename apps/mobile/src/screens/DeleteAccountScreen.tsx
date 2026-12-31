@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
 import { useStore } from 'zustand';
 import { ApiError } from '../api/client';
 import { getAppDeps, useApi } from '../AppContext';
 import { errorFa } from '../errors';
 import { forgetRider } from '../session/forget';
 import { useSession } from '../session/session';
-import { colors, type } from '../theme';
-import { BigButton, ErrorText, Screen } from '../ui';
+import { BigButton, ErrorText, Screen, Txt } from '../ui';
 
 /** For good: on the server and on this phone (D-057). */
 export function DeleteAccountScreen() {
@@ -44,16 +43,16 @@ export function DeleteAccountScreen() {
   const buttons = () => {
     if (recording)
       return (
-        <Text style={type.title} testID="delete-needs-finish">
+        <Txt as="h2" testID="delete-needs-finish">
           یک سفر در حال ثبت است. اول تمامش کن.
-        </Text>
+        </Txt>
       );
-    if (busy) return <Text style={type.title}>در حال پاک کردن…</Text>;
+    if (busy) return <Txt as="h2">در حال پاک کردن…</Txt>;
     if (!online)
       return (
-        <Text style={type.title} testID="delete-needs-connection">
+        <Txt as="h2" testID="delete-needs-connection">
           برای حذف حساب باید به اینترنت وصل باشی.
-        </Text>
+        </Txt>
       );
     if (!asking)
       return (
@@ -68,7 +67,7 @@ export function DeleteAccountScreen() {
     return (
       <>
         <BigButton label="نه، نگهش دار" onPress={() => setAsking(false)} testID="keep-account" />
-        <Text style={type.title}>مطمئنی؟ این کار برگشت ندارد.</Text>
+        <Txt as="h2">مطمئنی؟ این کار برگشت ندارد.</Txt>
         <BigButton
           variant="danger"
           label="بله، برای همیشه پاک کن"
@@ -81,17 +80,15 @@ export function DeleteAccountScreen() {
 
   return (
     <Screen title="حذف حساب" testID="delete-account-screen">
-      <Text style={type.body}>
+      <Txt>
         از سرور ما پاک می‌شود: شماره، نام، وزن و همراه‌های اضطراری، موتورها و سوخت‌گیری‌ها، سفرهای
         ذخیره‌شده و پیوندهایشان، نظرها، عکس‌ها و خطرهایی که گزارش کرده‌ای.
-      </Text>
-      <Text style={type.body}>
+      </Txt>
+      <Txt>
         از این گوشی هم پاک می‌شود، همراه با سفرهای ثبت‌شده. اگر سفری را می‌خواهی، اول فایل GPX آن را
         برای خودت بفرست. نقشه‌های دانلودشده می‌مانند.
-      </Text>
-      <Text style={[type.body, { color: colors.muted }]}>
-        بعداً می‌توانی با همین شماره دوباره حساب بسازی، ولی خالی.
-      </Text>
+      </Txt>
+      <Txt tone="muted">بعداً می‌توانی با همین شماره دوباره حساب بسازی، ولی خالی.</Txt>
       <ErrorText testID="delete-error">{error}</ErrorText>
       {buttons()}
     </Screen>

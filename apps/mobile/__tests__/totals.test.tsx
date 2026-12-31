@@ -15,6 +15,12 @@ const ride = {
   endedAt: Date.UTC(2026, 11, 20, 22),
   distanceM: 12_345.6,
   movingS: 900.4,
+  lines: [
+    [
+      [51.4, 35.7],
+      [51.5, 35.8],
+    ],
+  ],
 } as unknown as SavedRide;
 
 describe('ride totals', () => {

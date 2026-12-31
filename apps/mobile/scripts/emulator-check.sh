@@ -19,6 +19,7 @@ log "android $(adb shell getprop ro.build.version.release), $(adb shell getprop 
 # a slow runner makes Android's own System UI "not respond"; that dialog would cover the app.
 # Crashes of our app still fail the run: the screen or the check result never appears.
 adb shell settings put global hide_error_dialogs 1
+night no
 adb install -r "$apk" >"$out/install.txt" 2>&1 || fail "install: $(tail -1 "$out/install.txt")"
 adb push "$pack" /data/local/tmp/spike.pmtiles >/dev/null
 adb shell "chmod 644 /data/local/tmp/spike.pmtiles; run-as $pkg mkdir -p files; run-as $pkg cp /data/local/tmp/spike.pmtiles files/spike.pmtiles" ||
@@ -40,9 +41,11 @@ adb reverse tcp:4000 tcp:4000
 
 adb logcat -c
 launch
+sleep 1
+shot 0-splash
 wait_for 300 'sign-in screen' on_screen 'open-spike' || fail "sign-in screen did not appear"
 sleep 3
-shot 1-sign-in
+shot_both 1-sign-in
 
 if [[ $part != screens ]]; then
   . scripts/emulator-signin.sh
