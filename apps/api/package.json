@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --project unit",
     "providers:check": "tsx --env-file-if-exists=../../.env scripts/providers-check.ts",
+    "zarinpal:check": "tsx --env-file-if-exists=../../.env scripts/zarinpal-check.ts",
     "test:live": "vitest run --project live",
     "test:integration": "prisma generate && vitest run --project integration --project integration-alone",
     "db:migrate": "prisma migrate deploy",
