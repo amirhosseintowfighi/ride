@@ -142,7 +142,7 @@ jobs:
         run: |
           mkdir -p device-report
           nohup pnpm preview:serve --data assets/gilan-data.tar.gz > device-report/api.txt 2>&1 &
-          for _ in $(seq 180); do grep -q READY device-report/api.txt && break; sleep 1; done
+          for _ in $(seq 180); do grep -qE 'READY|ELIFECYCLE' device-report/api.txt && break; sleep 1; done
           cat device-report/api.txt
           grep -q READY device-report/api.txt
           curl -sf "http://$(hostname -I | cut -d' ' -f1):4000/health"
